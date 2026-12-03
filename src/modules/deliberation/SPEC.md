@@ -17,6 +17,10 @@ C'est l'espace central de la plateforme : créer une délibération et lancer la
 | Dossier étudiant et décision (maquette 2) | `/deliberations/[id]/dossiers/[situationId]` (ou `Sheet` ouvert depuis le tableau de bord) | CU05, CU06 | consulter : `DOSSIER_CONSULTER` ; statuer : `DOSSIER_STATUER` sur cette délibération | `Sheet`, `CreditGauge`, `Collapsible`, `Alert` (options de relèvement), `DecisionRadioGroup`, `MultiSelect`, `Field` + `Textarea` (motif) |
 | Composition du jury | `/deliberations/[id]/jury` | CU17 | `JURY_CONSTITUER` | `DataGrid`, `Combobox`, `Dialog` |
 | Saisie des rattrapages et réclamations | `/deliberations/[id]/reclamations` | CU14 | `RECLAMATION_TRAITER` ; réouverture : président | `DataGrid`, `Sheet`, `Textarea`, `Timeline` |
+| Délibérations précédentes | `/deliberations-precedentes` | Consultation | `DOSSIER_CONSULTER` (droits de jury seuls : ses délibérations) | `Select`, `Combobox`, `FilterSearch`, `Alert`, `DataGrid` groupé par année, `Badge` |
+| Délibération précédente | `/deliberations-precedentes/[id]` | Consultation | Idem | `StatCard`, `Tabs` (décisions et motifs, procès-verbaux et listes, historique), `DataGrid` + `DecisionBadge`, `Sheet` (dossier), `ToggleGroup` (versions), `Timeline` |
+
+Maquettes : Figma, section « Écrans – Délibérations précédentes ».
 
 ## 3. Comportement attendu
 
@@ -60,6 +64,12 @@ C'est l'espace central de la plateforme : créer une délibération et lancer la
 - Enregistrement : étudiant, EC ou décision contestée, objet, motif ; délai vérifié par l'API (`RECLAMATION_HORS_DELAI`).
 - Réouverture demandée par le gestionnaire, **autorisée par le président** (`REOUVERTURE_AUTORISER`), avec motif ; historique en `Timeline`.
 
+### 3.7. Délibérations précédentes (lecture seule) [Proposition]
+- Liste des délibérations clôturées, groupées par année (année ouverte, clôturée, archivée ; une année archivée est repliée). Colonnes : délibération, clôture, président du jury, délibérés, admis, version du PV, statut. Filtres : année, cycle, niveau, président ; recherche. Pas de filtre par session : une délibération couvre la session normale et le rattrapage.
+- Consultation : rappel de lecture seule (et de la dernière réouverture s'il y en a eu une), indicateurs par décision ; onglet « Décisions et motifs » (proposition, décision du jury, motif, version de la situation) ; onglet « Procès-verbaux et listes » (PV en vigueur, versions antérieures conservées, listes et relevés) ; onglet « Historique ».
+- Dossier (`Sheet`) : choix de la version de la situation (`ToggleGroup`), situation de la version choisie, changement depuis la version précédente, historique des versions et des décisions ; relevé de situation en PDF.
+- Aucune action de modification : une correction passe par une réclamation et une réouverture de la délibération (section 3.6).
+
 ## 4. Contrat de l'API
 
 Routes du `SPEC.md` de l'API (section 10), **[Proposition]** tant qu'elles ne sont pas dans le Swagger :
@@ -74,6 +84,9 @@ Routes du `SPEC.md` de l'API (section 10), **[Proposition]** tant qu'elles ne so
 | GET | `/deliberations/{id}/situations?etat=&filiere=&ecart=` | Tableau de bord (paginé) |
 | GET | `/deliberations/{id}/cas-critiques` | Dossiers `A_DELIBERER` |
 | GET | `/situations/{id}` | Dossier, versions, options de relèvement, UE prioritaires |
+| GET | `/situations/{id}/versions/{numero}` | Version antérieure d'une situation (lecture seule) |
+| GET | `/deliberations?statut=CLOTUREE&anneeId=&cycleId=&niveauId=&presidentId=` | Délibérations précédentes |
+| GET | `/deliberations/{id}/proces-verbaux` | PV et versions (module `documents`) |
 | POST | `/propositions/{id}/decision` | Décision, avec `verrou` |
 | POST | `/resultats-ec/{id}/relevement` | Relèvement, avec `verrou` de la situation |
 | POST | `/deliberations/{id}/validation` | Valider et clôturer |
@@ -108,6 +121,7 @@ Données fictives tirées des scénarios du Project Scope :
 - Une réponse 409 recharge le dossier et affiche le message de conflit.
 - Une délibération clôturée n'offre plus aucune action de modification.
 - « Valider et clôturer » n'apparaît que pour le président et demande une confirmation.
+- Délibérations précédentes : aucune action de modification ; un membre de jury ne voit que ses délibérations ; changer de version dans le dossier affiche la situation de cette version.
 
 ## 7. Questions ouvertes
 
