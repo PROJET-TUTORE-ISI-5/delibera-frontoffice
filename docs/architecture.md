@@ -127,7 +127,26 @@ flowchart LR
 - Un membre du jury voit l'espace des délibérations même sans rôle, mais n'a ses droits (`DOSSIER_STATUER`, et pour le président `DELIB_VALIDER`, `PV_GENERER`, `REOUVERTURE_AUTORISER`) que sur **sa** délibération.
 - L'API vérifie chaque requête (algorithme A8) : l'interface n'est qu'un confort.
 
-## 6. Livraison
+## 6. États système
+
+Gabarits communs à tous les écrans. Maquettes : Figma, section « États système » (planche « États système – gabarits communs », écrans 403, 404, erreur du serveur et connexion perdue en séance).
+
+| Situation | Affichage |
+| --- | --- |
+| Chargement | `loading.tsx` et `Skeleton` qui reprennent la mise en page finale (cartes, lignes de tableau, graphique) : jamais d'écran blanc ni de toupie seule. Les compteurs du menu restent masqués jusqu'à la réponse. Au-delà de 10 s, une ligne sous le squelette : « Le chargement prend plus de temps que prévu. » **[Proposition]** |
+| Liste vide | `EmptyState` : une phrase qui dit pourquoi c'est vide et une action utile. Rien n'existe encore : action pour créer ou importer, selon les permissions. Les filtres ne trouvent rien : « Effacer les filtres ». |
+| 401 `SESSION_EXPIREE` | Retour automatique à la connexion, puis à la page demandée (section 3). |
+| 403 | `AccesRefuse` dans la zone de contenu, menu et barre supérieure conservés : « Accès non autorisé », ce que le rôle ne permet pas, à qui s'adresser (administrateur de l'école), retour au suivi de la délibération. Mention : la tentative est inscrite au journal d'audit (`REFUS_ACCES`, journalisé par l'API). |
+| 404 | `not-found.tsx` : « Page introuvable », sans fil d'Ariane, retour au suivi de la délibération (à l'accueil de l'espace pour un utilisateur sans délibération). |
+| 409 `MODIFICATION_CONCURRENTE` | Message dans le dossier et rechargement ; la saisie du motif est conservée (`SPEC.md` du module `deliberation`). |
+| 400, 422 | Erreur sous le champ concerné (`detail` de l'API), jamais un toast. |
+| 502 `API_INJOIGNABLE` au chargement | `error.tsx` : « Le serveur de la plateforme est injoignable », « Réessayer », et une référence (statut, code, date et heure) à transmettre à l'administrateur de l'école. Les décisions déjà enregistrées ne sont pas perdues. |
+| 502 pendant une action | Toast d'erreur (« La décision n'a pas pu être enregistrée ») ; la saisie reste en place. |
+| Connexion perdue en séance **[Proposition]** | `Alert` (ton danger) dans le dossier : « Connexion perdue · nouvelle tentative dans 5 s ». Envoi bloqué (« Enregistrer la décision » désactivé), saisie conservée dans la page, nouvelle tentative automatique. La décision part au retour de la connexion avec son `verrou` : un 409 suit alors le traitement habituel. Rien n'est conservé après la fermeture du dossier, et l'alerte le dit. |
+
+Toasts **[Proposition]** : en bas, au centre de la zone de contenu. Un succès disparaît après 5 s ; une erreur reste jusqu'à ce qu'on la ferme. Jamais pour une erreur de champ ni pour une information à relire (`Alert`).
+
+## 7. Livraison
 
 ```mermaid
 flowchart LR
