@@ -12,6 +12,7 @@ C'est l'espace central de la plateforme : créer une délibération et lancer la
 | Écran | Route du client [Proposition] | Cas | Accès | Composants du design system |
 | --- | --- | --- | --- | --- |
 | Liste des délibérations | `/deliberations` | CU04 | `DOSSIER_CONSULTER`, `PREDELIB_LANCER`, `JURY_CONSTITUER` ou membre d'un jury | `PageHeader`, `DataGrid`, `Badge` (statut), `Button` |
+| Sélecteur de délibération [Proposition] | barre latérale de l'espace (`AppShell`), groupe « Délibération » | CU04 (consultation) | même accès que la liste | `Combobox` (recherche, groupes par année), `Badge` (statut), `EmptyState`, `Skeleton` |
 | Nouvelle délibération | `/deliberations/nouvelle` | CU04 | `PREDELIB_LANCER` | `Combobox` (année, niveau), `Card` (paramètres et règles actifs) |
 | Tableau de bord (maquette 1) | `/deliberations/[id]` | CU04, CU05, CU08 | `DOSSIER_CONSULTER` ou jury de cette délibération | `AppShell`, `PageHeader` + `Breadcrumb`, `Filter`, `SelectMenu`, `StatCard` par état, `DataGrid` + `DecisionBadge`, `PageActions`, `ConfirmButton` |
 | Dossier étudiant et décision (maquette 2) | `/deliberations/[id]/dossiers/[situationId]` (ou `Sheet` ouvert depuis le tableau de bord) | CU05, CU06 | consulter : `DOSSIER_CONSULTER` ; statuer : `DOSSIER_STATUER` sur cette délibération | `Sheet`, `CreditGauge`, `Collapsible`, `Alert` (options de relèvement), `DecisionRadioGroup`, `MultiSelect`, `Field` + `Textarea` (motif) |
@@ -20,7 +21,7 @@ C'est l'espace central de la plateforme : créer une délibération et lancer la
 | Délibérations précédentes | `/deliberations-precedentes` | Consultation | `DOSSIER_CONSULTER` (droits de jury seuls : ses délibérations) | `Select`, `Combobox`, `FilterSearch`, `Alert`, `DataGrid` groupé par année, `Badge` |
 | Délibération précédente | `/deliberations-precedentes/[id]` | Consultation | Idem | `StatCard`, `Tabs` (décisions et motifs, procès-verbaux et listes, historique), `DataGrid` + `DecisionBadge`, `Sheet` (dossier), `ToggleGroup` (versions), `Timeline` |
 
-Maquettes : Figma, section « Écrans – Délibérations précédentes ».
+Maquettes : Figma, sections « Écrans – Délibérations précédentes » et « Sélecteur de délibération ».
 
 ## 3. Comportement attendu
 
@@ -70,6 +71,14 @@ Maquettes : Figma, section « Écrans – Délibérations précédentes ».
 - Dossier (`Sheet`) : choix de la version de la situation (`ToggleGroup`), situation de la version choisie, changement depuis la version précédente, historique des versions et des décisions ; relevé de situation en PDF.
 - Aucune action de modification : une correction passe par une réclamation et une réouverture de la délibération (section 3.6).
 
+### 3.8. Sélecteur de délibération (barre latérale) [Proposition]
+- En haut du groupe « Délibération » de la barre latérale : la délibération courante (« Ing 1 · 2025-2026 »). C'est celle de l'adresse (`/deliberations/[id]/…`) ; ailleurs, la dernière ouverte par l'utilisateur, sinon la plus récente de ses délibérations en cours.
+- Liste ouverte : délibérations des années ouvertes et clôturées, groupées par année (« 2025-2026 · année ouverte », « 2024-2025 · année clôturée »), la plus récente d'abord. Chaque option donne le niveau et le cycle, le statut (`Badge`) et la qualité de l'utilisateur dans le jury (« vous présidez le jury ») ; la délibération courante est cochée. Les délibérations clôturées d'une année clôturée peuvent être repliées en une ligne (« Ing 2 à Ing 5 · 4 délibérations clôturées »).
+- Pied de liste : une délibération couvre la session normale et le rattrapage (pas de regroupement par session) ; les années archivées sont dans « Délibérations précédentes ».
+- Recherche (« Rechercher une délibération ») sur le niveau, le cycle et l'année, dans la liste déjà chargée, avec le nombre de résultats ; navigation au clavier (flèches, Entrée).
+- Aucune délibération : le sélecteur affiche « Aucune délibération » ; la liste, « Aucune délibération disponible » et ce qu'on y verra (délibérations du périmètre et des jurys où l'on est désigné). L'accueil de l'espace montre un `EmptyState` avec, selon les permissions, « Créer une délibération » (`PREDELIB_LANCER`) et « Importer des notes » (`DONNEES_IMPORTER`).
+- Changement de délibération : le même écran (suivi, dossiers, rattrapage…) s'ouvre pour la délibération choisie, avec ses filtres par défaut ; `Skeleton` pendant le chargement, compteurs du menu masqués jusqu'à la réponse.
+
 ## 4. Contrat de l'API
 
 Routes du `SPEC.md` de l'API (section 10), **[Proposition]** tant qu'elles ne sont pas dans le Swagger :
@@ -86,6 +95,7 @@ Routes du `SPEC.md` de l'API (section 10), **[Proposition]** tant qu'elles ne so
 | GET | `/situations/{id}` | Dossier, versions, options de relèvement, UE prioritaires |
 | GET | `/situations/{id}/versions/{numero}` | Version antérieure d'une situation (lecture seule) |
 | GET | `/deliberations?statut=CLOTUREE&anneeId=&cycleId=&niveauId=&presidentId=` | Délibérations précédentes |
+| GET | `/deliberations?anneeStatut=OUVERTE,CLOTUREE` | Sélecteur de délibération |
 | GET | `/deliberations/{id}/proces-verbaux` | PV et versions (module `documents`) |
 | POST | `/propositions/{id}/decision` | Décision, avec `verrou` |
 | POST | `/resultats-ec/{id}/relevement` | Relèvement, avec `verrou` de la situation |
@@ -122,11 +132,12 @@ Données fictives tirées des scénarios du Project Scope :
 - Une délibération clôturée n'offre plus aucune action de modification.
 - « Valider et clôturer » n'apparaît que pour le président et demande une confirmation.
 - Délibérations précédentes : aucune action de modification ; un membre de jury ne voit que ses délibérations ; changer de version dans le dossier affiche la situation de cette version.
+- Sélecteur de délibération : un membre de jury n'y voit que les délibérations de ses jurys ; aucune délibération d'une année archivée ; changer de délibération rouvre le même écran pour la délibération choisie.
 
 ## 7. Questions ouvertes
 
 1. Qui ouvre la séance (`PRE_DELIBEREE` → `EN_SEANCE`), avec quelle permission ? (question 1 de l'API)
 2. Qui publie les résultats ? (question 2 de l'API)
 3. Décision en lot : critères et route (question 3 de l'API).
-4. Plusieurs délibérations pour un même niveau et une même année (par filière) ? (question 5 de l'API) : impact sur la liste et le fil d'Ariane.
+4. Plusieurs délibérations pour un même niveau et une même année (par filière) ? (question 5 de l'API) : impact sur la liste, le sélecteur et le fil d'Ariane.
 5. Dossier étudiant : page dédiée ou panneau latéral (`Sheet`) sur le tableau de bord ? La maquette 2 montre un panneau.
