@@ -15,6 +15,8 @@ Saisir sans code les **règles de passage** (qui passe) et les **jeux de paramè
 | Éditeur de règle (maquette 4) | `/regles/nouvelle`, `/regles/[code]` | CU02 | `REGLE_GERER` | `Combobox` (portée), `ToggleGroup` (ET / OU), `Select` (variable, opérateur), `Switch` (dérogeable), `Button` `dashed` (ajouter une condition), `Card` (lecture en clair), `Badge` (version) |
 | Paramètres de délibération | `/parametres` | CU13 | `PARAM_GERER` | `SettingsPanel`, `Switch`, `Slider`, `DatePicker`, `Select` |
 
+Les écrans de « Règles et paramètres » partagent trois onglets : « Règles de passage », « Paramètres de délibération » et « École » (réglages de l'école, module `ecoles`, `PARAM_GERER`) **[Proposition]**. Un onglet n'apparaît que si l'utilisateur détient sa permission.
+
 ## 3. Comportement attendu
 
 ### 3.1. Éditeur de règle (maquette 4, CU02)
