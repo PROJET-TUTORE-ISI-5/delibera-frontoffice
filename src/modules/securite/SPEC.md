@@ -21,12 +21,17 @@ Connecter les utilisateurs et tenir leur session (côté client : cookies, renou
 | Changement imposé | `/mon-compte/mot-de-passe` | CU00 (première connexion) | connecté | `InputField` |
 | Utilisateurs | `/utilisateurs` | CU12 | `UTILISATEUR_GERER` | `DataGrid`, `Combobox`, `Dialog`, `DropdownMenu`, `DatePicker` |
 | Rôles et permissions | `/roles` | CU16 | `ROLE_GERER` | `DataGrid`, `CheckboxTree`, `Dialog` |
-| Menu utilisateur | barre supérieure | CU00 (déconnexion) | connecté | `NavUser` |
+| Menu utilisateur | barre supérieure | CU00 (déconnexion) | connecté | `DropdownMenu` : identité, rôle et périmètre, école, « Mon compte », « Se déconnecter » |
+| Mon compte | `/mon-compte` [Proposition] | Gérer son compte | connecté | `Card`, `List`, `Button`, `Dialog` (mot de passe, application), `InputField`, `InputOTP` |
+| Fiche d'un utilisateur | `Sheet` depuis `/utilisateurs` [Proposition] | CU12 | `UTILISATEUR_GERER` | `Sheet`, `List`, `Button`, `AlertDialog`, `Toast` |
+
+Maquettes : Figma, sections « Écrans – Gestion des utilisateurs » et « Écrans – Barre supérieure et Mon compte ».
 
 ## 3. Comportement attendu
 
 ### 3.1. Connexion (en place)
-- Message d'échec **neutre** : « Adresse e-mail ou mot de passe incorrect, ou compte indisponible. » Jamais de distinction entre compte inconnu, mot de passe faux, compte verrouillé ou école suspendue.
+- Message d'échec **neutre** : « Adresse e-mail ou mot de passe incorrect, ou compte indisponible. » Jamais de distinction entre compte inconnu, mot de passe faux ou compte verrouillé.
+- **[Proposition, à implémenter]** Mot de passe correct, mais compte désactivé ou école suspendue : l'API répond 403 `COMPTE_DESACTIVE` ou `ECOLE_SUSPENDUE`, et le client affiche l'écran dédié (Figma : « Compte désactivé », « Connexion refusée – école suspendue »). Aucun motif ; invitation à contacter l'école ; bouton « Retour à la connexion ». Avec un mot de passe faux, le message reste neutre.
 - L'e-mail saisi est conservé après un échec ; le mot de passe ne l'est jamais.
 - `?suite=` ramène à la page demandée après connexion (`suiteSure`).
 - Double authentification : `jetonIntermediaire` gardé 5 min dans le cookie `delibera_code`, puis `/connexion/code`.
@@ -40,8 +45,21 @@ Connecter les utilisateurs et tenir leur session (côté client : cookies, renou
 ### 3.3. Utilisateurs (CU12, à construire)
 - Tableau des comptes **de l'école** : nom, prénom, e-mail, rôles avec périmètre et période, statut (actif, en attente d'activation, verrouillé, désactivé), dernière connexion. Filtres par rôle, statut et périmètre ; recherche par nom ou e-mail.
 - Création : nom, prénom, e-mail, puis un ou plusieurs rôles, chacun avec un type de périmètre (`ECOLE`, `CYCLE`, `NIVEAU`), le périmètre visé (liste issue du référentiel M3) et une période (date de début, date de fin facultative). Message de confirmation : un lien d'activation valable 72 h est envoyé.
-- Actions par compte (menu) : modifier, affecter ou retirer un rôle, désactiver ou réactiver (avec `ConfirmButton` qui rappelle que les sessions sont révoquées immédiatement), renvoyer le lien d'activation **[Proposition]**.
+- Actions par compte (menu `DropdownMenu`, selon le statut) **[Proposition]** :
+  - tous : voir la fiche, modifier le compte, voir le journal du compte ;
+  - verrouillé : « Déverrouiller le compte », sans confirmation, avec un message ;
+  - en attente d'activation : « Renvoyer le lien d'activation » (message : nouveau lien de 72 h, l'ancien ne fonctionne plus) ;
+  - application d'authentification enregistrée : « Réinitialiser la double authentification », confirmation `AlertDialog` (destructive) qui rappelle de vérifier l'identité, la fermeture des sessions et le nouveau QR code ;
+  - actif : « Désactiver le compte », confirmation `AlertDialog` (destructive) qui rappelle la fermeture des sessions ; désactivé : « Réactiver le compte ».
+- Fiche (`Sheet`) : statut, dernière connexion et échecs, sessions ouvertes, rôles avec périmètre et période, jurys, état de la double authentification avec le bouton de réinitialisation.
 - Le maquettage Figma « Utilisateurs – comptes » (équipe Delibera Plateform) sert de référence visuelle.
+
+### 3.3 bis. Menu de l'utilisateur et « Mon compte » [Proposition]
+- Barre supérieure : logo et sigle de l'école (repli : sigle dans un carré si aucun logo) ; le nom complet de l'école est dans le menu de l'utilisateur.
+- Menu : nom, e-mail, rôle et périmètre, école ; « Mon compte » ; « Se déconnecter ».
+- « Mon compte » : informations en lecture seule (nom, e-mail, école, création du compte), rôles et périmètres, jurys ; mot de passe (date de dernière modification, « Changer le mot de passe ») ; application d'authentification (date d'enregistrement, « Changer d'application ») ; sessions ouvertes (appareil, début, dernière activité, « Fermer », « Fermer les autres sessions »).
+- Changer le mot de passe (`Dialog`) : actuel, nouveau avec robustesse et règles, confirmation ; « Enregistrer » désactivé tant que le formulaire n'est pas valide ; rappel que les autres sessions seront fermées.
+- Changer d'application : code de l'application actuelle, puis QR code et code de la nouvelle application (mêmes composants que l'enrôlement de la première connexion).
 
 ### 3.4. Rôles et permissions (CU16, à construire)
 - Matrice rôles × permissions (`CheckboxTree` groupé par module M1 à M10).
@@ -65,6 +83,9 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 | GET | `/moi` | `serveur.ts` (`lireMoi`) | — | `Moi { id, nom, prenom, email, ecole?, permissions[], affectations[], jurys[{ deliberationId, qualite }], doitChangerMotDePasse }` |
 | GET, POST, PATCH | `/utilisateurs`, `/utilisateurs/{id}` | CU12 | | |
 | POST | `/utilisateurs/{id}/desactivation`, `/reactivation` | CU12 | | |
+| POST | `/utilisateurs/{id}/deverrouillage`, `/reinitialisation-double-authentification`, `/lien-activation` | CU12 | — | 204 **[Proposition]** |
+| GET, DELETE, POST | `/moi/sessions`, `/moi/sessions/{id}`, `/moi/sessions/fermeture-des-autres` | Mon compte | | **[Proposition]** |
+| POST | `/moi/application-authentification`, `/moi/application-authentification/confirmation` | Mon compte | `{ code }` | QR code et clé, puis 204 **[Proposition]** |
 | POST, DELETE | `/utilisateurs/{id}/affectations[/{affectationId}]` | CU12 | | |
 | GET, POST, PUT, DELETE | `/roles`, `/roles/{id}`, `/roles/{id}/duplication` | CU16 | | |
 | GET | `/permissions` | CU16 | | |
@@ -74,14 +95,19 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 2. **`expireDans`** (secondes) dans `JetonsSession`, pour faire expirer le cookie avant le jeton.
 3. **`/moi`** doit renvoyer les **jurys** (délibération et qualité) en plus des permissions des rôles, et `doitChangerMotDePasse`.
 4. Un libellé de rôle lisible dans `affectations` (affiché sous le nom de l'utilisateur).
+5. Dans `/moi` : `motDePasseModifieLe` et `doubleAuthentification { exigee, enregistreeLe }` pour « Mon compte » ; le sigle et la présence d'un logo dans `ecole` pour la barre supérieure. **[Proposition]**
 
 ## 5. Erreurs à gérer
 
 | Code ou statut | Où | Affichage |
 | --- | --- | --- |
-| 400, 401, 403, 404, 422, 423 sur `/auth/connexion` | Connexion | Message neutre (section 3.1) |
+| 400, 401, 404, 422, 423 sur `/auth/connexion` | Connexion | Message neutre (section 3.1) |
+| 403 `COMPTE_DESACTIVE`, `ECOLE_SUSPENDUE` sur `/auth/connexion` | Connexion | Écran dédié, sans motif (section 3.1) **[Proposition]** |
 | 502 `API_INJOIGNABLE` | Partout | « Le serveur de la plateforme est injoignable. Réessayez dans un instant. » |
 | `EMAIL_DEJA_UTILISE` | Création d'un compte | Erreur sur le champ e-mail |
+| `MOT_DE_PASSE_ACTUEL_INCORRECT` | Mon compte | Erreur sur le champ « Mot de passe actuel » **[Proposition]** |
+| `CODE_INVALIDE` | Changer d'application | Erreur sur le code **[Proposition]** |
+| `COMPTE_NON_VERROUILLE`, `COMPTE_DEJA_ACTIVE` | Utilisateurs | `detail` de l'API, puis rechargement de la liste **[Proposition]** |
 | Rôle attribué, code déjà utilisé | Rôles | `detail` de l'API |
 | 401 ailleurs | Toute page | Retour à `/connexion?suite=…` (automatique) |
 
@@ -89,6 +115,7 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 
 - Sans session, toute page de l'espace renvoie vers `/connexion?suite=<page>` ; après connexion, l'utilisateur arrive sur cette page. *(en place, vérifié)*
 - Un échec de connexion affiche le message neutre et conserve l'e-mail. *(en place)*
+- Mot de passe correct et école suspendue : écran « Accès de l'école suspendu » ; mot de passe faux pour le même compte : message neutre. *(à implémenter)*
 - Un jeton d'accès expiré avec un jeton de renouvellement valide : la page s'affiche sans repasser par la connexion, avec de nouveaux cookies. *(en place, vérifié)*
 - Un jeton de renouvellement refusé : cookies effacés, retour à la connexion. *(en place, vérifié)*
 - Le relais refuse `/v1/auth/**`, une modification venue d'un autre site et un chemin hors `v1`. *(en place, tests `route.test.ts`)*
@@ -96,6 +123,9 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 - `/utilisateurs` sans `UTILISATEUR_GERER` affiche « Accès non autorisé ».
 - La création d'un compte avec un e-mail déjà utilisé affiche l'erreur sur le champ.
 - La désactivation d'un compte demande une confirmation qui rappelle la révocation des sessions.
+- Le menu d'un compte verrouillé propose « Déverrouiller le compte » ; celui d'un compte en attente propose « Renvoyer le lien d'activation ».
+- « Réinitialiser la double authentification » demande une confirmation qui rappelle la vérification d'identité.
+- « Mon compte » : changer le mot de passe garde la session courante ouverte ; « Fermer » une autre session la retire de la liste.
 - `ECOLE_GERER` n'apparaît pas dans la matrice d'une école ; un rôle prédéfini n'est pas modifiable.
 
 ## 7. Questions ouvertes
