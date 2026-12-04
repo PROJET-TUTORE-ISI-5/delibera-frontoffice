@@ -1,6 +1,7 @@
 # M4 – Règles et paramètres : spécifications du client web
 
 > **Sources** : cahier d'analyse v2.3 (CU02, CU13), cahier de conception (version en ligne de fin novembre 2026 : tableau 8 « Éditeur de règle de passage » et « Paramètres de délibération », maquette 4, algorithme A2), `SPEC.md` du module `regles` de `delibera-core-api`, Project Scope (§6, §11).
+> **Maquettes Figma** : [Règles de passage (section « Procès-verbaux, réclamations et règles de passage »)](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=142-25515) · [Écrans – Paramètres de délibération (CU13)](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=163-28354).
 > Les éléments marqués **[Proposition]** ne figurent pas dans les cahiers : faites-les valider avant de les implémenter.
 
 ## 1. Rôle
@@ -14,6 +15,8 @@ Saisir sans code les **règles de passage** (qui passe) et les **jeux de paramè
 | Règles de passage | `/regles` | CU02 | `REGLE_GERER` (lecture aussi avec `DOSSIER_CONSULTER`) | `DataGrid`, `Badge` (version, active) |
 | Éditeur de règle (maquette 4) | `/regles/nouvelle`, `/regles/[code]` | CU02 | `REGLE_GERER` | `Combobox` (portée), `ToggleGroup` (ET / OU), `Select` (variable, opérateur), `Switch` (dérogeable), `Button` `dashed` (ajouter une condition), `Card` (lecture en clair), `Badge` (version) |
 | Paramètres de délibération | `/parametres` | CU13 | `PARAM_GERER` | `SettingsPanel`, `Switch`, `Slider`, `DatePicker`, `Select` |
+
+Les écrans de « Règles et paramètres » partagent trois onglets : « Règles de passage », « Paramètres de délibération » et « École » (réglages de l'école, module `ecoles`, `PARAM_GERER`) **[Proposition]**. Un onglet n'apparaît que si l'utilisateur détient sa permission.
 
 ## 3. Comportement attendu
 
