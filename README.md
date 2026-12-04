@@ -62,8 +62,9 @@ La session fictive est ignorée en production. Avec elle, les appels de données
 
 ```
 src/
-├── proxy.ts              garde de navigation : session absente -> /connexion ; renouvellement transparent
+├── proxy.ts              garde de navigation : session absente -> /bienvenue (accueil) ou /connexion ; renouvellement transparent
 ├── app/                  routes (pages minces)
+│   ├── (vitrine)/        page d'accueil publique (/bienvenue)
 │   ├── (public)/         CU00, CU18 : connexion, code, mot de passe oublié, réinitialisation, activation
 │   ├── (compte)/         changement de mot de passe imposé
 │   ├── (espace)/         espace connecté : tableau de bord et un espace par module
@@ -87,7 +88,7 @@ src/
 | `documents` | M8 Documents et statistiques | PV, listes, statistiques | 4 |
 | `audit` | M9 Audit | Journal d'audit | 4 |
 
-Ce qui est en place : l'authentification complète côté client (connexion, double authentification, renouvellement, déconnexion, mot de passe oublié, activation, changement imposé), la coquille de l'espace connecté avec le menu filtré par permissions, le relais vers l'API, et une page par espace qui en donne le cadre. Les écrans métier arrivent avec les itérations.
+Ce qui est en place : la page d'accueil publique et l'authentification complète côté client, aux maquettes Figma (connexion, connexion avec Google [Proposition], double authentification, verrouillage, renouvellement, session expirée, déconnexion, mot de passe oublié, première connexion avec enrôlement TOTP, changement imposé ; voir `src/modules/securite/README.md`), la coquille de l'espace connecté avec le menu filtré par permissions, le relais vers l'API, et une page par espace qui en donne le cadre. Les écrans métier arrivent avec les itérations.
 
 ## Architecture en bref
 
@@ -105,7 +106,7 @@ Détails et diagrammes : [docs/architecture.md](docs/architecture.md).
 | Étape | Où | Détail |
 | --- | --- | --- |
 | 1. Vérifications | GitHub Actions | ESLint, types, Prettier, tests Vitest avec couverture, construction Next.js |
-| 2. Image | GitHub Actions | Construction du `Dockerfile`, puis test de fumée avec `deploy/compose.prod.yaml` : `/app/sante` annonce la bonne version, `/app` renvoie vers la connexion, le relais répond 401 sans session |
+| 2. Image | GitHub Actions | Construction du `Dockerfile`, puis test de fumée avec `deploy/compose.prod.yaml` : `/app/sante` annonce la bonne version, `/app` renvoie vers la page d'accueil publique (`/app/bienvenue`), le relais répond 401 sans session |
 | 3. Publication | GitHub Actions → ghcr.io | `ghcr.io/projet-tutore-isi-5/delibera-frontoffice:<commit>` (et `:main`) |
 | 4. Activation | EC2 | Nouvelle version dans `/opt/delibera-front/releases/<commit>`, lien `current` basculé, `docker compose up -d` |
 | 5. Contrôle de santé | EC2 | `/app/sante` doit répondre `UP` en moins de 90 s, **sinon retour automatique à la version précédente** |
