@@ -1,6 +1,7 @@
 # M8 – Documents et statistiques : spécifications du client web
 
 > **Sources** : cahier d'analyse v2.3 (CU09, CU10, BF13, BF14), cahier de conception (version en ligne de fin novembre 2026 : tableau 8, « Console » et statistiques), `SPEC.md` du module `documents` de `delibera-core-api`, maquettes Figma (section « Modèles des documents générés (PDF A4 et XLSX) »).
+> **Maquettes Figma** : [Procès-verbaux (section « Procès-verbaux, réclamations et règles de passage »)](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=137-23086) · [Écrans – Statistiques](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=75-2798) · [Modèles des documents générés (PDF A4 et XLSX)](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=222-43459).
 > Les éléments marqués **[Proposition]** ne figurent pas dans les cahiers : faites-les valider avant de les implémenter.
 
 ## 1. Rôle

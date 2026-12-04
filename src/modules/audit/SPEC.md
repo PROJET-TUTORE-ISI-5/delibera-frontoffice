@@ -1,6 +1,7 @@
 # M9 – Audit : spécifications du client web
 
 > **Sources** : cahier d'analyse v2.3 (CU11, BNF03), cahier de conception (version en ligne de fin novembre 2026 : tableau 8 « Journal d'audit »), `SPEC.md` du module `audit` de `delibera-core-api`.
+> **Maquettes Figma** : [Écrans – Journal d’audit (CU11)](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=186-32660).
 > Les éléments marqués **[Proposition]** ne figurent pas dans les cahiers : faites-les valider avant de les implémenter.
 
 ## 1. Rôle

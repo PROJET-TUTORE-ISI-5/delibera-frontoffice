@@ -129,7 +129,7 @@ flowchart LR
 
 ## 6. États système
 
-Gabarits communs à tous les écrans. Maquettes : Figma, section « États système » (planche « États système – gabarits communs », écrans 403, 404, erreur du serveur et connexion perdue en séance).
+Gabarits communs à tous les écrans. Maquettes : [Écrans – États système](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=219-42240) ; accessibilité et tablette : [Revue d’accessibilité et adaptation tablette](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=259-43077). Section « États système » (planche « États système – gabarits communs », écrans 403, 404, erreur du serveur et connexion perdue en séance).
 
 | Situation | Affichage |
 | --- | --- |

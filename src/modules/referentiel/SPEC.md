@@ -1,6 +1,7 @@
 # M3 – Référentiel et maquettes : spécifications du client web
 
 > **Sources** : cahier d'analyse v2.3 (CU01, BF01 à BF03, contraintes §4.2.7), cahier de conception (version en ligne de fin novembre 2026 : §6.1.2), `SPEC.md` du module `referentiel` de `delibera-core-api`.
+> **Maquettes Figma** : [Écrans – Référentiel académique (CU01)](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=163-31094).
 > Les éléments marqués **[Proposition]** ne figurent pas dans les cahiers : faites-les valider avant de les implémenter.
 
 ## 1. Rôle

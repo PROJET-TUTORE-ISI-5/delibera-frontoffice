@@ -1,6 +1,8 @@
 # M5 – Import : spécifications du client web
 
 > **Sources** : cahier d'analyse v2.3 (CU03, CU07), cahier de conception (version en ligne de fin novembre 2026 : §2.2 « Fichiers d'import », tableau 8 « Import des données », maquette 3), `SPEC.md` du module `importation` de `delibera-core-api`.
+> **Maquettes Figma** : [Écrans – Import des données](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=122-14419) · [Rattrapage – saisie des notes (section « Préparation et clôture »)](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=133-18472).
+> **Prototype Figma** : [import des notes → pré-délibération](https://www.figma.com/proto/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=122-14421&starting-point-node-id=122%3A14421).
 > Les éléments marqués **[Proposition]** ne figurent pas dans les cahiers : faites-les valider avant de les implémenter.
 
 ## 1. Rôle

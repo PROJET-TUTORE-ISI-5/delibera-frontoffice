@@ -1,6 +1,7 @@
 # M2 – Écoles clientes : spécifications du client web
 
 > **Sources** : cahier d'analyse v2.3 (CU15, BF19), cahier de conception (version en ligne de fin novembre 2026 : §2.3 « Service partagé », tableau 8 « Console de la plateforme »), `SPEC.md` du module `ecole` de `delibera-core-api`.
+> **Maquettes Figma** : [Écrans – Console de la plateforme (CU15)](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=202-35899) · [Écrans – Paramètres de l’école](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=185-32015) · [Écrans – Barre supérieure et Mon compte](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=213-40275).
 > Les éléments marqués **[Proposition]** ne figurent pas dans les cahiers : faites-les valider avant de les implémenter.
 
 ## 1. Rôle
