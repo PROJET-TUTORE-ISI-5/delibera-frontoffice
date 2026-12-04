@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { estRoutePublique, ROUTES, suiteSure, valeurParametre } from "./routes";
+import {
+  destinationApresGoogle,
+  estRoutePublique,
+  estRouteVisiteur,
+  ROUTES,
+  suiteSure,
+  valeurParametre,
+} from "./routes";
 
 describe("suiteSure", () => {
   it("garde un chemin interne avec ses paramètres", () => {
@@ -47,5 +54,33 @@ describe("valeurParametre", () => {
     expect(valeurParametre(["a", "b"])).toBe("a");
     expect(valeurParametre(undefined)).toBe("");
     expect(valeurParametre([])).toBe("");
+  });
+});
+
+describe("destinationApresGoogle", () => {
+  it("autorise l'écran du code et la connexion après le retour de Google", () => {
+    expect(destinationApresGoogle(ROUTES.codeConnexion)).toBe(ROUTES.codeConnexion);
+    expect(destinationApresGoogle(ROUTES.connexion)).toBe(ROUTES.connexion);
+  });
+
+  it("garde une page de travail demandée", () => {
+    expect(destinationApresGoogle("/deliberations/12")).toBe("/deliberations/12");
+  });
+
+  it("refuse une adresse d'un autre site", () => {
+    expect(destinationApresGoogle("https://exemple.org")).toBe(ROUTES.accueil);
+    expect(destinationApresGoogle(null)).toBe(ROUTES.accueil);
+  });
+});
+
+describe("estRouteVisiteur", () => {
+  it("reconnaît la couverture et la connexion, pas leurs sous-pages", () => {
+    expect(estRouteVisiteur(ROUTES.bienvenue)).toBe(true);
+    expect(estRouteVisiteur(ROUTES.connexion)).toBe(true);
+    expect(estRouteVisiteur(ROUTES.codeConnexion)).toBe(false);
+  });
+
+  it("compte la couverture parmi les pages publiques", () => {
+    expect(estRoutePublique(ROUTES.bienvenue)).toBe(true);
   });
 });

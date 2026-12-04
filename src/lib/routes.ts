@@ -4,12 +4,19 @@
  */
 export const ROUTES = {
   accueil: "/",
+  /** Page d'accueil publique (couverture) : point d'entrée d'un visiteur sans session. */
+  bienvenue: "/bienvenue",
   connexion: "/connexion",
   codeConnexion: "/connexion/code",
+  plusDAcces: "/connexion/code/plus-d-acces",
+  connexionGoogle: "/connexion/google",
+  retourGoogle: "/connexion/google/retour",
+  finGoogle: "/connexion/google/termine",
   motDePasseOublie: "/mot-de-passe-oublie",
   reinitialisation: "/reinitialisation",
   activation: "/activation",
   changerMotDePasse: "/mon-compte/mot-de-passe",
+  vosAcces: "/mon-compte/acces",
   deliberations: "/deliberations",
   importation: "/import",
   referentiel: "/referentiel",
@@ -24,6 +31,7 @@ export const ROUTES = {
 
 /** Pages accessibles sans session (CU00, CU18, activation d'un compte CU12). */
 export const ROUTES_PUBLIQUES: readonly string[] = [
+  ROUTES.bienvenue,
   ROUTES.connexion,
   ROUTES.codeConnexion,
   ROUTES.motDePasseOublie,
@@ -45,6 +53,21 @@ export function suiteSure(suite: string | null | undefined): string {
   }
   if (estRoutePublique(suite.split("?")[0] ?? "")) return ROUTES.accueil;
   return suite;
+}
+
+/**
+ * Où aller après le retour de Google (page /connexion/google/termine) : l'écran du code ou la
+ * connexion (refus signalé) sont permis en plus des chemins acceptés par `suiteSure`.
+ */
+export function destinationApresGoogle(vers: string | null | undefined): string {
+  const chemin = (vers ?? "").split("?")[0];
+  if (vers && (chemin === ROUTES.codeConnexion || chemin === ROUTES.connexion)) return vers;
+  return suiteSure(vers);
+}
+
+/** Pages réservées aux visiteurs sans session : un utilisateur connecté est renvoyé à l'accueil. */
+export function estRouteVisiteur(chemin: string): boolean {
+  return chemin === ROUTES.connexion || chemin === ROUTES.bienvenue;
 }
 
 /** Première valeur d'un paramètre d'adresse (`?suite=…`, `?jeton=…`) ; chaîne vide s'il manque. */

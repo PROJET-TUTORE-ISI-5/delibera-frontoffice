@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { formaterCredits, formaterDate, formaterDateHeure, formaterNote } from "./format";
+import {
+  formaterCredits,
+  formaterDate,
+  formaterDateHeure,
+  formaterDateLongue,
+  formaterNote,
+} from "./format";
 
 describe("formaterNote (charte : virgule et deux décimales)", () => {
   it.each([
@@ -35,5 +41,24 @@ describe("formaterDate (UTC stocké, fuseau de l'école à l'affichage)", () => 
   it("affiche un tiret pour une date absente ou illisible", () => {
     expect(formaterDate(null)).toBe("—");
     expect(formaterDate("pas une date")).toBe("—");
+  });
+});
+
+describe("formaterDateLongue", () => {
+  it("écrit le premier jour du mois « 1er »", () => {
+    // Étant donné une date au 1er septembre, minuit à Douala
+    const iso = "2026-08-31T23:00:00Z";
+    // Quand on la met en forme
+    const texte = formaterDateLongue(iso);
+    // Alors le jour est écrit en ordinal
+    expect(texte).toBe("1er septembre 2026");
+  });
+
+  it("écrit les autres jours en chiffres", () => {
+    expect(formaterDateLongue("2027-08-31T12:00:00Z")).toBe("31 août 2027");
+  });
+
+  it("renvoie un tiret sans date", () => {
+    expect(formaterDateLongue(undefined)).toBe("—");
   });
 });

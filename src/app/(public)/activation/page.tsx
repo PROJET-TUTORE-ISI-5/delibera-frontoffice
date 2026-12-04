@@ -1,36 +1,36 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { FormulaireNouveauMotDePasse } from "@/components/espace/formulaire-mot-de-passe";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { MessageFormulaire } from "@/components/espace/formulaire";
 import { Skeleton } from "@/components/ui/skeleton";
 import { valeurParametre } from "@/lib/routes";
-import { activer } from "@/modules/securite/actions";
+import { LienRetour } from "@/modules/securite/composants/elements";
+import { EcranLienExpire } from "@/modules/securite/composants/ecrans-mot-de-passe";
+import { ParcoursActivation } from "@/modules/securite/composants/parcours-activation";
+import { lireContexteActivation } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Activer votre compte" };
+export const metadata: Metadata = { title: "Première connexion" };
 
-/** CU12 – Activation d'un compte créé par l'administrateur de l'école. */
+/** CU12 – première connexion : activation d'un compte créé par l'administrateur (lien de 72 h). */
 export default function PageActivation({ searchParams }: PageProps<"/activation">) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Activer votre compte</CardTitle>
-        <CardDescription>
-          Choisissez le mot de passe de votre compte. Le lien d&apos;activation est valable 72
-          heures.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Suspense fallback={<Skeleton className="h-48 w-full" />}>
-          {searchParams.then(({ jeton }) => (
-            <FormulaireNouveauMotDePasse
-              action={activer}
-              libelleBouton="Activer mon compte"
-              jeton={valeurParametre(jeton)}
-            />
-          ))}
-        </Suspense>
-      </CardContent>
-    </Card>
+    <Suspense fallback={<Skeleton className="h-[28rem] w-full" />}>
+      <Activation searchParams={searchParams} />
+    </Suspense>
   );
+}
+
+async function Activation({ searchParams }: Pick<PageProps<"/activation">, "searchParams">) {
+  const jeton = valeurParametre((await searchParams).jeton);
+  const lien = await lireContexteActivation(jeton);
+  if (lien.etat === "expire") return <EcranLienExpire lien="activation" />;
+  if (lien.etat === "indisponible") {
+    return (
+      <div className="flex flex-col gap-4">
+        <MessageFormulaire message={lien.message} />
+        <LienRetour />
+      </div>
+    );
+  }
+  return <ParcoursActivation jeton={jeton} contexte={lien.contexte} />;
 }

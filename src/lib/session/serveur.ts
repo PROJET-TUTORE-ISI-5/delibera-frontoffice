@@ -52,3 +52,8 @@ export async function memoriserCodeEnAttente(jetonIntermediaire: string): Promis
 export async function lireCodeEnAttente(): Promise<string | undefined> {
   return (await cookies()).get(COOKIE_CODE_EN_ATTENTE)?.value;
 }
+
+/** Abandon de l'étape du code (« Changer », compte verrouillé, étape expirée). */
+export async function oublierCodeEnAttente(): Promise<void> {
+  (await cookies()).delete({ name: COOKIE_CODE_EN_ATTENTE, path: config.basePath || "/" });
+}

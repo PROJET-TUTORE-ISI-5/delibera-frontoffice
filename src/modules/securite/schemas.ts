@@ -22,14 +22,62 @@ export const schemaDemandeReinitialisation = z.object({
   email: z.email({ error: "Saisissez une adresse e-mail valide." }).trim().toLowerCase(),
 });
 
+/**
+ * Critères affichés sous le champ « Nouveau mot de passe » (maquettes « Nouveau mot de passe » et
+ * « Première connexion – mot de passe »). [Proposition] à aligner sur la politique de l'API (BNF05).
+ */
+export const CRITERES_MOT_DE_PASSE = [
+  {
+    cle: "longueur",
+    libelle: `${LONGUEUR_MIN_MOT_DE_PASSE} caractères au moins`,
+    respecte: (m: string) => m.length >= LONGUEUR_MIN_MOT_DE_PASSE,
+  },
+  {
+    cle: "casse",
+    libelle: "Une majuscule et une minuscule",
+    respecte: (m: string) => /\p{Lu}/u.test(m) && /\p{Ll}/u.test(m),
+  },
+  { cle: "chiffre", libelle: "Un chiffre", respecte: (m: string) => /\d/.test(m) },
+] as const;
+
+export type NiveauMotDePasse = "vide" | "faible" | "moyen" | "robuste";
+
+/**
+ * Indication de robustesse pour l'utilisateur (jauge sous le champ) : nombre de critères remplis.
+ * Ce n'est qu'une aide à la saisie : l'API reste seule juge de la politique de mot de passe.
+ */
+export function evaluerMotDePasse(motDePasse: string): {
+  niveau: NiveauMotDePasse;
+  criteres: Record<(typeof CRITERES_MOT_DE_PASSE)[number]["cle"], boolean>;
+} {
+  const criteres = Object.fromEntries(
+    CRITERES_MOT_DE_PASSE.map((c) => [c.cle, c.respecte(motDePasse)]),
+  ) as Record<(typeof CRITERES_MOT_DE_PASSE)[number]["cle"], boolean>;
+  const remplis = Object.values(criteres).filter(Boolean).length;
+  const niveau: NiveauMotDePasse =
+    motDePasse.length === 0
+      ? "vide"
+      : remplis === CRITERES_MOT_DE_PASSE.length
+        ? "robuste"
+        : remplis === CRITERES_MOT_DE_PASSE.length - 1
+          ? "moyen"
+          : "faible";
+  return { niveau, criteres };
+}
+
 export const schemaNouveauMotDePasse = z
   .object({
-    motDePasse: z.string().min(LONGUEUR_MIN_MOT_DE_PASSE, {
-      error: `Au moins ${LONGUEUR_MIN_MOT_DE_PASSE} caractères.`,
-    }),
+    motDePasse: z
+      .string()
+      .min(LONGUEUR_MIN_MOT_DE_PASSE, {
+        error: `Au moins ${LONGUEUR_MIN_MOT_DE_PASSE} caractères.`,
+      })
+      .refine((m) => CRITERES_MOT_DE_PASSE.every((c) => c.respecte(m)), {
+        error: "Le mot de passe doit contenir une majuscule, une minuscule et un chiffre.",
+      }),
     confirmation: z.string(),
   })
   .refine((d) => d.motDePasse === d.confirmation, {
-    error: "Les deux mots de passe sont différents.",
+    error: "Les deux mots de passe ne correspondent pas.",
     path: ["confirmation"],
   });

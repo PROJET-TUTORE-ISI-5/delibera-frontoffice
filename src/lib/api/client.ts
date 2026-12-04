@@ -1,3 +1,5 @@
+import { signalerSessionExpiree } from "@/lib/session/evenements";
+
 import { CODES_CLIENT, erreurDepuisReponse, ErreurApi } from "./probleme";
 
 /**
@@ -50,9 +52,14 @@ async function envoyer<T>(
   }
   if (!reponse.ok) {
     const erreur = await erreurDepuisReponse(reponse);
-    if (erreur.estSessionExpiree && typeof window !== "undefined") {
-      // Session expirée : rechargement complet vers la connexion (proxy.ts doit s'exécuter de
-      // nouveau et effacer la session), puis retour à la page en cours.
+    if (
+      erreur.estSessionExpiree &&
+      typeof window !== "undefined" &&
+      // Dans l'espace connecté, la boîte « Session expirée » propose de se reconnecter sur place.
+      !signalerSessionExpiree()
+    ) {
+      // Sinon : rechargement complet vers la connexion (proxy.ts doit s'exécuter de nouveau et
+      // effacer la session), puis retour à la page en cours.
       const suite =
         window.location.pathname.replace(process.env.NEXT_PUBLIC_BASE_PATH ?? "", "") || "/";
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- rechargement voulu
