@@ -26,7 +26,7 @@ Connecter les utilisateurs et tenir leur session (côté client : cookies, renou
 | Vos accès | `/mon-compte/acces` | CU12 | connecté | `Stepper`, `Card` |
 | Changement imposé | `/mon-compte/mot-de-passe` | CU00 (première connexion) | connecté | `InputField`, `Progress` |
 | Session expirée | toute page de l'espace (boîte de dialogue) | CU00 | connecté | `Dialog`, `InputField` |
-| Utilisateurs | `/utilisateurs` | CU12 | `UTILISATEUR_GERER` | `DataGrid`, `Combobox`, `Dialog`, `DropdownMenu`, `DatePicker` |
+| Utilisateurs (comptes, fiche, création, modification, actions) | `/utilisateurs`, `/utilisateurs?compte=<id>` | CU12 | `UTILISATEUR_GERER` | `PageHeader`, `StatCard`, `FilterBar`, `SelectMenu`, `DataGrid`, `Badge`, `Avatar`, `DropdownMenu`, `Sheet`, `Dialog`, `Select`, `DateField`, `AlertDialog`, `Toast` |
 | Rôles et permissions | `/roles` | CU16 | `ROLE_GERER` | `DataGrid`, `CheckboxTree`, `Dialog` |
 | Menu utilisateur | barre supérieure | CU00 (déconnexion) | connecté | `NavUser` |
 
@@ -56,11 +56,17 @@ Connecter les utilisateurs et tenir leur session (côté client : cookies, renou
 - Lien expiré ou déjà utilisé (lecture du contexte ou envoi refusé) : écran « Ce lien a expiré », qui invite à demander un nouveau lien.
 - Activation (première connexion) : étapes « Mot de passe », « Vérification » (si l'école exige la double authentification : QR code, clé secrète copiable, code à 6 chiffres) et « Vos accès » (rôles, périmètres et périodes lus dans `/moi`).
 
-### 3.3. Utilisateurs (CU12, à construire)
+### 3.3. Utilisateurs (CU12, en place, maquettes « Utilisateurs – … »)
 - Tableau des comptes **de l'école** : nom, prénom, e-mail, rôles avec périmètre et période, statut (actif, en attente d'activation, verrouillé, désactivé), dernière connexion. Filtres par rôle, statut et périmètre ; recherche par nom ou e-mail.
 - Création : nom, prénom, e-mail, puis un ou plusieurs rôles, chacun avec un type de périmètre (`ECOLE`, `CYCLE`, `NIVEAU`), le périmètre visé (liste issue du référentiel M3) et une période (date de début, date de fin facultative). Message de confirmation : un lien d'activation valable 72 h est envoyé.
 - Actions par compte (menu) : modifier, affecter ou retirer un rôle, désactiver ou réactiver (avec `ConfirmButton` qui rappelle que les sessions sont révoquées immédiatement), renvoyer le lien d'activation **[Proposition]**.
 - Le maquettage Figma « Utilisateurs – comptes » (équipe Delibera Plateform) sert de référence visuelle.
+- Quatre indicateurs en tête (actifs, en attente d'activation, verrouillés, désactivés) ; un clic filtre le tableau sur ce statut.
+- Menu « … » selon le statut : actif (fiche, modifier, journal, désactiver) ; en attente (modifier, **renvoyer le lien d'activation**, journal, désactiver) ; verrouillé (« verrouillé jusqu'à 10:47 », fiche, modifier, **déverrouiller**, **réinitialiser la double authentification**, journal, désactiver) ; désactivé (fiche, **réactiver**, journal). On ne peut pas désactiver son propre compte.
+- Fiche latérale (`?compte=<id>`) : statut, dernière connexion et échecs depuis, sessions ouvertes, rôles avec périmètre et période, jurys (qualité, délibération, état), double authentification (exigée ou non, date d'enregistrement) avec « Réinitialiser » après vérification de l'identité.
+- Désactivation et réinitialisation de la double authentification : boîte de confirmation qui rappelle les conséquences (sessions fermées, rôles conservés, nouveau QR code). Chaque action se termine par une notification.
+- Formulaire : prénom, nom, adresse (non modifiable ensuite : identifiant de connexion), rôles (rôle, type de périmètre, cycle ou niveau, du … au …), case « Envoyer le lien d'activation maintenant ». Aucun rôle n'est obligatoire : un membre de jury peut n'avoir aucun rôle.
+- « Voir le journal du compte » ouvre `/audit?utilisateur=<id>` (écran du module audit, à construire).
 
 ### 3.4. Rôles et permissions (CU16, à construire)
 - Matrice rôles × permissions (`CheckboxTree` groupé par module M1 à M10).
@@ -88,9 +94,14 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 | POST | `/auth/google/connexion` | `google.ts` | `{ code, redirection }` | **[Proposition]** `ResultatConnexion` (comme `/auth/connexion`) |
 | PUT | `/moi/mot-de-passe` | `actions.ts` | `{ ancienMotDePasse, nouveauMotDePasse }` | 204 |
 | GET | `/moi` | `serveur.ts` (`lireMoi`) | — | `Moi { id, nom, prenom, email, ecole?, permissions[], affectations[], jurys[{ deliberationId, qualite }], doitChangerMotDePasse }` |
-| GET, POST, PATCH | `/utilisateurs`, `/utilisateurs/{id}` | CU12 | | |
-| POST | `/utilisateurs/{id}/desactivation`, `/reactivation` | CU12 | | |
-| POST, DELETE | `/utilisateurs/{id}/affectations[/{affectationId}]` | CU12 | | |
+| GET | `/utilisateurs` | `utilisateurs/serveur.ts` | — | **[Proposition]** `CompteResume[]` : tous les comptes de l'école du jeton `{ id, prenom, nom, email, statut, affectations[{ id, roleId, roleCode, role, typePerimetre, perimetreId?, perimetre?, debut, fin? }], derniereConnexion?, verrouilleJusqua? }` |
+| GET | `/utilisateurs/{id}` | `utilisateurs/serveur.ts` | — | **[Proposition]** `CompteDetail` : `CompteResume` + `{ creeLe, creePar?, echecsDepuisConnexion, sessionsOuvertes, jurys[{ deliberationId, libelle, qualite, etat }], doubleAuthentification { exigee, enregistreeLe? } }` |
+| POST | `/utilisateurs` | `utilisateurs/actions.ts` | `{ prenom, nom, email, affectations[{ roleId, typePerimetre, perimetreId?, debut, fin? }], envoyerLien }` | 201 ; `EMAIL_DEJA_UTILISE` (409) |
+| PUT | `/utilisateurs/{id}` | `utilisateurs/actions.ts` | `{ prenom, nom, affectations[…] }` (remplace les affectations) | 200 ou 204 **[Proposition]**, à la place de `PATCH` + `/affectations` |
+| POST | `/utilisateurs/{id}/desactivation`, `/reactivation` | `utilisateurs/actions.ts` | — | 204 |
+| POST | `/utilisateurs/{id}/deverrouillage`, `/lien-activation`, `/double-authentification/reinitialisation` | `utilisateurs/actions.ts` | — | **[Proposition]** 204 |
+| GET | `/roles?attribuables=true` | `utilisateurs/serveur.ts` | — | **[Proposition]** `[{ id, code, libelle }]` sans `ECOLE_GERER` |
+| GET | `/referentiel/perimetres` | `utilisateurs/serveur.ts` | — | **[Proposition]** `[{ id, type: CYCLE \| NIVEAU, libelle }]` (référentiel M3) |
 | GET, POST, PUT, DELETE | `/roles`, `/roles/{id}`, `/roles/{id}/duplication` | CU16 | | |
 | GET | `/permissions` | CU16 | | |
 
@@ -125,9 +136,10 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 - Un jeton de renouvellement refusé : cookies effacés, retour à la connexion. *(en place, vérifié)*
 - Le relais refuse `/v1/auth/**`, une modification venue d'un autre site et un chemin hors `v1`. *(en place, tests `route.test.ts`)*
 - Le menu d'un gestionnaire ne montre ni « Utilisateurs », ni « Journal d'audit », ni « Écoles clientes » ; celui d'un membre de jury sans rôle montre « Délibérations ». *(en place, tests `navigation.test.ts`)*
-- `/utilisateurs` sans `UTILISATEUR_GERER` affiche « Accès non autorisé ».
-- La création d'un compte avec un e-mail déjà utilisé affiche l'erreur sur le champ.
-- La désactivation d'un compte demande une confirmation qui rappelle la révocation des sessions.
+- `/utilisateurs` sans `UTILISATEUR_GERER` affiche « Accès non autorisé ». *(en place)*
+- La création d'un compte avec un e-mail déjà utilisé affiche l'erreur sur le champ. *(en place)*
+- La désactivation d'un compte demande une confirmation qui rappelle la révocation des sessions. *(en place)*
+- Le menu d'un compte dépend de son statut ; on ne peut pas désactiver son propre compte. *(en place, tests `menu-compte.test.tsx`)*
 - `ECOLE_GERER` n'apparaît pas dans la matrice d'une école ; un rôle prédéfini n'est pas modifiable.
 
 ## 7. Questions ouvertes
@@ -137,4 +149,6 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 5. Connexion avec Google : à valider avec l'équipe backend (client OAuth, rattachement par adresse e-mail, double authentification après Google).
 6. Critères du mot de passe affichés (majuscule, minuscule, chiffre) : à aligner sur la politique réelle de l'API (BNF05).
 3. Durée de vie du jeton de renouvellement (question ouverte de l'API) : le cookie dure 8 h par défaut (`DELIBERA_DUREE_RENOUVELLEMENT`).
+7. Contrat des comptes (section 4) : `PUT /utilisateurs/{id}` qui remplace les affectations, routes de déverrouillage, de renvoi du lien et de réinitialisation de la double authentification, liste des périmètres.
+8. Un compte sans aucun rôle (membre de jury seulement) est-il permis à la création ?
 4. Écran « Mon profil » (menu utilisateur) : prévu par le design system (`NavUser`), absent des cahiers.

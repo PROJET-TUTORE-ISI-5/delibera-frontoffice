@@ -1,0 +1,147 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  compterParStatut,
+  filtrerComptes,
+  FILTRES_VIDES,
+  libelleDerniereConnexion,
+  libellePerimetre,
+  libellePeriode,
+  peutDesactiver,
+  varianteRole,
+} from "./libelles";
+import type { Affectation, CompteResume } from "./types";
+
+const FUSEAU = "Africa/Douala";
+
+function affectation(partiel: Partial<Affectation> = {}): Affectation {
+  return {
+    id: 1,
+    roleId: 2,
+    roleCode: "GESTIONNAIRE",
+    role: "Gestionnaire académique",
+    typePerimetre: "ECOLE",
+    debut: "2025-09-01",
+    ...partiel,
+  };
+}
+
+function compte(partiel: Partial<CompteResume> = {}): CompteResume {
+  return {
+    id: 1,
+    prenom: "Awa",
+    nom: "Fictive",
+    email: "a.fictive@exemple.test",
+    statut: "ACTIF",
+    affectations: [affectation()],
+    ...partiel,
+  };
+}
+
+describe("libelleDerniereConnexion", () => {
+  // 5 décembre 2026, 10 h à Douala (UTC+1).
+  const maintenant = new Date("2026-12-05T09:00:00Z");
+
+  it("dit « Aujourd’hui » pour une connexion du jour, à l'heure de l'école", () => {
+    expect(libelleDerniereConnexion("2026-12-05T07:12:00Z", maintenant, FUSEAU)).toBe(
+      "Aujourd’hui, 08:12",
+    );
+  });
+
+  it("dit « Hier » pour la veille", () => {
+    expect(libelleDerniereConnexion("2026-12-04T16:30:00Z", maintenant, FUSEAU)).toBe(
+      "Hier, 17:30",
+    );
+  });
+
+  it("donne la date pour une connexion plus ancienne", () => {
+    expect(libelleDerniereConnexion("2026-11-24T15:02:00Z", maintenant, FUSEAU)).toBe(
+      "24/11/2026, 16:02",
+    );
+  });
+
+  it("signale un compte qui ne s'est jamais connecté", () => {
+    expect(libelleDerniereConnexion(undefined, maintenant, FUSEAU)).toBe("Jamais connecté");
+  });
+});
+
+describe("libellés des rôles", () => {
+  it("colore l'administrateur en violet, l'auditeur en gris et les autres en bleu", () => {
+    expect(varianteRole("ADMIN_ECOLE")).toBe("violet");
+    expect(varianteRole("AUDITEUR")).toBe("neutral");
+    expect(varianteRole("GESTIONNAIRE")).toBe("blue");
+  });
+
+  it("présente le périmètre et la période", () => {
+    expect(libellePerimetre(affectation())).toBe("Toute l’école");
+    expect(libellePerimetre(affectation({ typePerimetre: "NIVEAU", perimetre: "Ing 3" }))).toBe(
+      "Ing 3",
+    );
+    expect(libellePeriode(affectation(), FUSEAU)).toBe("Depuis le 01/09/2025");
+    expect(libellePeriode(affectation({ fin: "2027-08-31" }), FUSEAU)).toBe(
+      "Du 01/09/2025 au 31/08/2027",
+    );
+  });
+});
+
+describe("compterParStatut", () => {
+  it("compte les comptes de chaque statut, y compris ceux à zéro", () => {
+    const comptes = [compte(), compte({ id: 2 }), compte({ id: 3, statut: "VERROUILLE" })];
+    expect(compterParStatut(comptes)).toEqual({
+      ACTIF: 2,
+      EN_ATTENTE_ACTIVATION: 0,
+      VERROUILLE: 1,
+      DESACTIVE: 0,
+    });
+  });
+});
+
+describe("filtrerComptes", () => {
+  const comptes = [
+    compte({
+      id: 1,
+      prenom: "Hervé",
+      nom: "Talla",
+      email: "h.talla@exemple.test",
+      statut: "DESACTIVE",
+    }),
+    compte({
+      id: 2,
+      prenom: "Joseph",
+      nom: "Nana",
+      email: "j.nana@exemple.test",
+      statut: "EN_ATTENTE_ACTIVATION",
+      affectations: [
+        affectation({ typePerimetre: "NIVEAU", perimetreId: 13, perimetre: "Ing 3" }),
+        affectation({ id: 2, roleId: 3, roleCode: "AUDITEUR", role: "Auditeur" }),
+      ],
+    }),
+  ];
+
+  it("garde tout sans filtre", () => {
+    expect(filtrerComptes(comptes, FILTRES_VIDES)).toHaveLength(2);
+  });
+
+  it("cherche dans le nom sans tenir compte des accents ni de la casse", () => {
+    const resultat = filtrerComptes(comptes, { ...FILTRES_VIDES, recherche: "herve" });
+    expect(resultat.map((c) => c.id)).toEqual([1]);
+  });
+
+  it("filtre par statut, par rôle et par périmètre", () => {
+    expect(
+      filtrerComptes(comptes, { ...FILTRES_VIDES, statut: "DESACTIVE" }).map((c) => c.id),
+    ).toEqual([1]);
+    expect(filtrerComptes(comptes, { ...FILTRES_VIDES, role: "3" }).map((c) => c.id)).toEqual([2]);
+    expect(
+      filtrerComptes(comptes, { ...FILTRES_VIDES, perimetre: "NIVEAU:13" }).map((c) => c.id),
+    ).toEqual([2]);
+  });
+});
+
+describe("peutDesactiver", () => {
+  it("interdit de désactiver son propre compte ou un compte déjà désactivé", () => {
+    expect(peutDesactiver({ id: 4, statut: "ACTIF" }, 4)).toBe(false);
+    expect(peutDesactiver({ id: 5, statut: "DESACTIVE" }, 4)).toBe(false);
+    expect(peutDesactiver({ id: 5, statut: "VERROUILLE" }, 4)).toBe(true);
+  });
+});
