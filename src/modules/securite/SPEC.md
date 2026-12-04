@@ -30,7 +30,10 @@ Maquettes : Figma, sections « Écrans – Gestion des utilisateurs » et « Éc
 ## 3. Comportement attendu
 
 ### 3.1. Connexion (en place)
-- Message d'échec **neutre** : « Adresse e-mail ou mot de passe incorrect, ou compte indisponible. » Jamais de distinction entre compte inconnu, mot de passe faux ou compte verrouillé.
+- E-mail et mot de passe sur le même écran ; rien n'est envoyé avant « Se connecter » (décidé le 04/12/2026) (Figma : « Connexion », « Connexion – échec (message neutre) »).
+- Message d'échec **neutre** : « Adresse e-mail ou mot de passe incorrect, ou compte indisponible. » Jamais de distinction entre compte inconnu, mot de passe faux, compte non activé ou compte verrouillé, ni de nombre de tentatives restantes.
+- **[Proposition]** Après vérification du mot de passe seulement, l'écran du code peut être explicite : `CODE_INVALIDE` avec `tentativesRestantes` (« Il vous reste 3 tentatives »), puis 423 `COMPTE_VERROUILLE` avec `verrouilleJusqua` → écran « Compte verrouillé » (Figma).
+- Connexion Google refusée : l'adresse Google non rattachée peut être citée, car seule la personne qui vient de s'authentifier chez Google la voit (Figma : « Connexion – compte Google non rattaché »).
 - **[Proposition, à implémenter]** Mot de passe correct, mais compte désactivé ou école suspendue : l'API répond 403 `COMPTE_DESACTIVE` ou `ECOLE_SUSPENDUE`, et le client affiche l'écran dédié (Figma : « Compte désactivé », « Connexion refusée – école suspendue »). Aucun motif ; invitation à contacter l'école ; bouton « Retour à la connexion ». Avec un mot de passe faux, le message reste neutre.
 - L'e-mail saisi est conservé après un échec ; le mot de passe ne l'est jamais.
 - `?suite=` ramène à la page demandée après connexion (`suiteSure`).
@@ -102,6 +105,7 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 | Code ou statut | Où | Affichage |
 | --- | --- | --- |
 | 400, 401, 404, 422, 423 sur `/auth/connexion` | Connexion | Message neutre (section 3.1) |
+| 422 `CODE_INVALIDE`, 423 `COMPTE_VERROUILLE` sur `/auth/code` | Code de vérification | Tentatives restantes ; écran « Compte verrouillé » avec l'heure de fin **[Proposition]** |
 | 403 `COMPTE_DESACTIVE`, `ECOLE_SUSPENDUE` sur `/auth/connexion` | Connexion | Écran dédié, sans motif (section 3.1) **[Proposition]** |
 | 502 `API_INJOIGNABLE` | Partout | « Le serveur de la plateforme est injoignable. Réessayez dans un instant. » |
 | `EMAIL_DEJA_UTILISE` | Création d'un compte | Erreur sur le champ e-mail |
@@ -115,6 +119,7 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 
 - Sans session, toute page de l'espace renvoie vers `/connexion?suite=<page>` ; après connexion, l'utilisateur arrive sur cette page. *(en place, vérifié)*
 - Un échec de connexion affiche le message neutre et conserve l'e-mail. *(en place)*
+- Adresse inconnue, mot de passe faux, compte non activé et compte verrouillé affichent exactement le même message, sans nombre de tentatives.
 - Mot de passe correct et école suspendue : écran « Accès de l'école suspendu » ; mot de passe faux pour le même compte : message neutre. *(à implémenter)*
 - Un jeton d'accès expiré avec un jeton de renouvellement valide : la page s'affiche sans repasser par la connexion, avec de nouveaux cookies. *(en place, vérifié)*
 - Un jeton de renouvellement refusé : cookies effacés, retour à la connexion. *(en place, vérifié)*
@@ -131,6 +136,6 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 ## 7. Questions ouvertes
 
 1. Contrat de la double authentification (`jetonIntermediaire`, section 4) : à valider avec l'équipe backend.
-2. Enrôlement TOTP (QR code) : quel écran, et quand (première connexion si l'école l'exige) ?
+2. Enrôlement TOTP (QR code) : quel écran, et quand (première connexion si l'école l'exige) ? Les maquettes proposent l'étape « Vérification » de la première connexion (« Activez la double authentification » : QR code, clé à saisir, code de confirmation), reprise à la connexion qui suit une réinitialisation par l'administrateur **[Proposition]**.
 3. Durée de vie du jeton de renouvellement (question ouverte de l'API) : le cookie dure 8 h par défaut (`DELIBERA_DUREE_RENOUVELLEMENT`).
 4. Écran « Mon profil » (menu utilisateur) : prévu par le design system (`NavUser`), absent des cahiers.
