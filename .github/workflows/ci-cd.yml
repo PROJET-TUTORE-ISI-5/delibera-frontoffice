@@ -3,7 +3,7 @@
 #  - push sur main ou develop, demande de fusion vers main ou develop :
 #      1. vérifications : ESLint, types TypeScript, tests Vitest (couverture), Prettier, construction Next.js
 #      2. image Docker, puis test de fumée : l'image démarre avec deploy/compose.prod.yaml,
-#         /app/sante répond UP, /app renvoie vers la connexion, le relais répond 401 sans session
+#         /app/sante répond UP, /app renvoie vers la page d'accueil publique, le relais répond 401 sans session
 #  - push sur main : publication de l'image sur ghcr.io (étiquette = commit), puis déploiement sur l'EC2
 #      nouvelle version, contrôle de santé, retour arrière automatique, puis vérification depuis Internet
 #  - lancement manuel (Actions > CI/CD > Run workflow) sur main :
@@ -157,7 +157,7 @@ jobs:
           echec() { "${compose[@]}" logs --no-color --tail 100 front; echo "::error::$1"; exit 1; }
           case "$sante" in *"\"version\":\"$VERSION\""*) echo "✔ santé : $sante" ;; *) echec "l'image ne démarre pas (santé : ${sante:-aucune réponse})" ;; esac
           code="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$base")"
-          case "$code" in "307 "*"/app/connexion") echo "✔ /app renvoie vers la connexion" ;; *) echec "/app : $code" ;; esac
+          case "$code" in "307 "*"/app/bienvenue") echo "✔ /app renvoie vers la page d'accueil publique" ;; *) echec "/app : $code" ;; esac
           # Pas de « curl | grep -q » : grep s'arrête au premier résultat, curl reçoit SIGPIPE et pipefail fait échouer l'étape.
           page="$(curl -fsS "$base/connexion")" || echec "page de connexion : pas de réponse"
           case "$page" in *"Se connecter"*) echo "✔ formulaire de connexion présent dans le HTML" ;; *) echec "formulaire de connexion absent du HTML rendu par le serveur" ;; esac
