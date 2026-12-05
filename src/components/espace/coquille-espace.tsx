@@ -12,6 +12,7 @@ import { ROUTES } from "@/lib/routes";
 import { lireMoi } from "@/modules/securite/serveur";
 import { libelleRole } from "@/modules/securite/types";
 
+import { DialogueSessionExpiree } from "./dialogue-session-expiree";
 import { MenuUtilisateur } from "./menu-utilisateur";
 import { NavigationLaterale } from "./navigation-laterale";
 
@@ -86,7 +87,10 @@ async function NomEcole() {
 async function Utilisateur() {
   const moi = await lireMoi();
   return (
-    <MenuUtilisateur nom={`${moi.prenom} ${moi.nom}`} role={libelleRole(moi)} email={moi.email} />
+    <>
+      <MenuUtilisateur nom={`${moi.prenom} ${moi.nom}`} role={libelleRole(moi)} email={moi.email} />
+      <DialogueSessionExpiree prenom={moi.prenom} nom={moi.nom} email={moi.email} />
+    </>
   );
 }
 

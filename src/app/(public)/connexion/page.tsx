@@ -1,29 +1,23 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { valeurParametre } from "@/lib/routes";
-
-import { FormulaireConnexion } from "./formulaire-connexion";
+import { EcranConnexion } from "@/modules/securite/composants/ecran-connexion";
+import { lireIssueGoogle } from "@/modules/securite/serveur";
 
 export const metadata: Metadata = { title: "Connexion" };
 
-/** CU00 – S'authentifier. */
+/** CU00 – S'authentifier (e-mail et mot de passe, ou compte Google rattaché). */
 export default function PageConnexion({ searchParams }: PageProps<"/connexion">) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Connexion</CardTitle>
-        <CardDescription>Accédez à l&apos;espace de délibération de votre école.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Suspense fallback={<Skeleton className="h-56 w-full" />}>
-          {searchParams.then(({ suite }) => (
-            <FormulaireConnexion suite={valeurParametre(suite)} />
-          ))}
-        </Suspense>
-      </CardContent>
-    </Card>
+    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Connexion searchParams={searchParams} />
+    </Suspense>
   );
+}
+
+async function Connexion({ searchParams }: Pick<PageProps<"/connexion">, "searchParams">) {
+  const [{ suite }, issueGoogle] = await Promise.all([searchParams, lireIssueGoogle()]);
+  return <EcranConnexion suite={valeurParametre(suite)} issueGoogle={issueGoogle} />;
 }

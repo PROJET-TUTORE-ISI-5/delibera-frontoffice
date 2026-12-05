@@ -50,3 +50,20 @@ export function formaterDateHeure(
     timeStyle: "short",
   }).format(d);
 }
+
+/** Date ISO -> « 1er septembre 2026 » dans le fuseau de l'école (périodes d'affectation). */
+export function formaterDateLongue(
+  iso: string | null | undefined,
+  fuseau = FUSEAU_PAR_DEFAUT,
+): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  const parties = new Intl.DateTimeFormat("fr-FR", {
+    timeZone: fuseau,
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).formatToParts(d);
+  return parties.map((p) => (p.type === "day" && p.value === "1" ? "1er" : p.value)).join("");
+}

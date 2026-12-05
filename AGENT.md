@@ -278,7 +278,7 @@ Ce qui diffère, avec la décision correspondante (docs/decisions/).
 
 ### 10.3. Décisions
 
-Tout écart par rapport au cahier de conception, tout choix technique notable et toute nouvelle dépendance font l'objet d'une fiche `docs/decisions/NNNN-titre-court.md` : contexte, décision, conséquences, alternatives écartées. Les fiches 0001 à 0005 expliquent les choix déjà faits (Next.js, Cache Components, chemin `/app`, jetons en cookies, Vitest).
+Tout écart par rapport au cahier de conception, tout choix technique notable et toute nouvelle dépendance font l'objet d'une fiche `docs/decisions/NNNN-titre-court.md` : contexte, décision, conséquences, alternatives écartées. Les fiches 0001 à 0006 expliquent les choix déjà faits (Next.js, Cache Components, chemin `/app`, jetons en cookies, Vitest, connexion avec Google).
 
 ### 10.4. README racine
 

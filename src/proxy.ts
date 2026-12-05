@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { config as reglages } from "@/lib/config";
-import { estRoutePublique, ROUTES } from "@/lib/routes";
+import { estRoutePublique, estRouteVisiteur, ROUTES } from "@/lib/routes";
 import {
   COOKIE_ACCES,
   COOKIE_RENOUVELLEMENT,
@@ -15,7 +15,8 @@ import { renouvelerJetons } from "@/lib/session/renouvellement";
  *  - page protégée sans session : redirection vers /connexion?suite=<page demandée> ;
  *  - jeton d'accès expiré mais jeton de renouvellement présent : renouvellement transparent, puis
  *    la page est rendue avec les nouveaux cookies ;
- *  - utilisateur déjà connecté sur /connexion : retour à l'accueil.
+ *  - visiteur sans session sur l'accueil : page d'accueil publique (/bienvenue) ;
+ *  - utilisateur déjà connecté sur /connexion ou /bienvenue : retour à l'accueil.
  *
  * Ce n'est qu'un confort de navigation : l'API vérifie chaque requête (algorithme A8). Les appels
  * du navigateur passent par le relais src/app/api/[...chemin]/route.ts, exclu d'ici, qui gère sa
@@ -31,7 +32,7 @@ export async function proxy(request: NextRequest) {
   const renouvellement = request.cookies.get(COOKIE_RENOUVELLEMENT)?.value;
 
   if (acces) {
-    if (chemin === ROUTES.connexion) return rediriger(request, ROUTES.accueil);
+    if (estRouteVisiteur(chemin)) return rediriger(request, ROUTES.accueil);
     return NextResponse.next();
   }
 
@@ -52,10 +53,9 @@ export async function proxy(request: NextRequest) {
           Object.fromEntries(nouveaux.map((c) => [c.name, c.value])),
         ),
       );
-      const reponse =
-        chemin === ROUTES.connexion
-          ? rediriger(request, ROUTES.accueil)
-          : NextResponse.next({ request: { headers: enTetes } });
+      const reponse = estRouteVisiteur(chemin)
+        ? rediriger(request, ROUTES.accueil)
+        : NextResponse.next({ request: { headers: enTetes } });
       for (const c of nouveaux) reponse.cookies.set(c.name, c.value, c.options);
       return reponse;
     }
@@ -68,11 +68,10 @@ export async function proxy(request: NextRequest) {
   }
 
   const suite = `${chemin}${request.nextUrl.search}`;
-  const reponse = rediriger(
-    request,
-    ROUTES.connexion,
-    chemin === ROUTES.accueil ? undefined : suite,
-  );
+  const reponse =
+    chemin === ROUTES.accueil
+      ? rediriger(request, ROUTES.bienvenue)
+      : rediriger(request, ROUTES.connexion, suite);
   if (renouvellement) effacerSession(reponse);
   return reponse;
 }
