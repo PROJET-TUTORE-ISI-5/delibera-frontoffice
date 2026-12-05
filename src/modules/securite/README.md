@@ -19,7 +19,7 @@ Spécifications : [SPEC.md](SPEC.md). Les appels marqués **[Proposition]** atte
 | Changement imposé | `/mon-compte/mot-de-passe` | CU00 | fait | idem |
 | Session expirée (boîte de dialogue) | toute page de l'espace | CU00 | fait | idem |
 | Utilisateurs : comptes, filtres, fiche, création, modification, désactivation, déverrouillage, lien, double authentification | `/utilisateurs` | CU12 | fait, contrat à valider | `feature/securite-utilisateurs` |
-| Rôles et permissions | `/roles` | CU16 | à construire | — |
+| Rôles et permissions : liste, matrice des permissions, création, modification, duplication, suppression | `/roles` | CU16 | fait, contrat à valider | `feature/securite-utilisateurs` |
 
 ## Appels à l'API
 
@@ -41,6 +41,10 @@ Spécifications : [SPEC.md](SPEC.md). Les appels marqués **[Proposition]** atte
 | GET | `/roles?attribuables=true`, `/referentiel/perimetres` | `utilisateurs/serveur.ts` | error.tsx de l'espace |
 | POST, PUT | `/utilisateurs`, `/utilisateurs/{id}` | `utilisateurs/actions.ts` (`enregistrerCompte`) | `EMAIL_DEJA_UTILISE` sur le champ, violations par champ |
 | POST | `/utilisateurs/{id}/desactivation`, `/reactivation`, `/deverrouillage`, `/lien-activation`, `/double-authentification/reinitialisation` | `utilisateurs/actions.ts` | message de l'API en notification |
+| GET | `/roles`, `/permissions` | `roles/serveur.ts` | 401 (session), 403 (« Accès non autorisé »), error.tsx de l'espace |
+| POST, PUT | `/roles`, `/roles/{id}` | `roles/actions.ts` (`enregistrerRole`) | `ROLE_LIBELLE_DEJA_UTILISE` sur le champ [Proposition], violations par champ |
+| POST | `/roles/{id}/duplication` | `roles/actions.ts` (`dupliquerRole`) | message de l'API en notification |
+| DELETE | `/roles/{id}` | `roles/actions.ts` (`supprimerRole`) | rôle attribué ou prédéfini : message de l'API en notification |
 | POST | `/auth/google/autorisation` | `google.ts` (`debuterConnexionGoogle`) | échec : message sur la connexion |
 | POST | `/auth/google/connexion` | `google.ts` (`terminerConnexionGoogle`) | `COMPTE_GOOGLE_NON_RATTACHE`, `COMPTE_DESACTIVE`, `ECOLE_SUSPENDUE` |
 
@@ -54,9 +58,11 @@ Composants du module (`composants/`) :
 
 Comptes de l'école (`utilisateurs/composants/`) : `ecran-utilisateurs` (indicateurs, filtres, tableau), `menu-compte`, `fiche-compte`, `dialogue-compte` (formulaire react-hook-form), `confirmation`. En session fictive, `utilisateurs/fictif.ts` tient des comptes inventés en mémoire.
 
+Rôles de l'école (`roles/composants/`) : `ecran-roles` (liste des rôles, rôle ouvert dans `?role=<id>` ou `?role=nouveau`, confirmation de suppression) et `editeur-role` (libellé, matrice `CheckboxTree` sur deux colonnes, lecture seule pour un rôle prédéfini). En session fictive, `roles/fictif.ts` tient les rôles et les 17 permissions de la maquette en mémoire.
+
 Hors module : `components/espace/dialogue-session-expiree.tsx` (boîte « Session expirée »).
 
-Design system : `DataGrid`, `SelectMenu`, `FilterBar`, `Sheet`, `DropdownMenu`, `Select`, `DateField` (installé pour l'écran), `AlertDialog`, `Toast`, `Breadcrumb`, `PageHeader`, `Badge`, `LinearBackground`, `BrandLogo`, `InputField`, `Button`, `Alert`, `InputOTP`, `Avatar`, `Progress`, `Stepper`, `CopyButton`, `Dialog`, `StatCard`, `DecisionBadge`, `Skeleton`.
+Design system : `CheckboxTree` (installé pour l'écran des rôles), `DataGrid`, `SelectMenu`, `FilterBar`, `Sheet`, `DropdownMenu`, `Select`, `DateField` (installé pour l'écran), `AlertDialog`, `Toast`, `Breadcrumb`, `PageHeader`, `Badge`, `LinearBackground`, `BrandLogo`, `InputField`, `Button`, `Alert`, `InputOTP`, `Avatar`, `Progress`, `Stepper`, `CopyButton`, `Dialog`, `StatCard`, `DecisionBadge`, `Skeleton`.
 
 ## Tests
 
@@ -72,6 +78,8 @@ Design system : `DataGrid`, `SelectMenu`, `FilterBar`, `Sheet`, `DropdownMenu`, 
 | `utilisateurs/schemas.test.ts` | formulaire du compte (périmètre exigé, période, adresse normalisée), dates |
 | `utilisateurs/composants/menu-compte.test.tsx` | actions proposées selon le statut |
 | `utilisateurs/composants/dialogue-compte.test.tsx` | rôle exigé avant l'envoi, adresse en lecture seule à la modification |
+| `roles/libelles.test.ts` | regroupement sans ECOLE_GERER, deux colonnes de la maquette, résumés, date de création, compteur, tri des rôles |
+| `roles/composants/editeur-role.test.tsx` | rôle prédéfini en lecture seule avec « Dupliquer », libellé exigé, cochage d'un groupe, erreur de libellé de l'API |
 | `src/lib/routes.test.ts` | `destinationApresGoogle`, `estRouteVisiteur`, couverture publique |
 
 ## Écarts avec le SPEC.md
@@ -79,4 +87,7 @@ Design system : `DataGrid`, `SelectMenu`, `FilterBar`, `Sheet`, `DropdownMenu`, 
 - Connexion avec Google : absente des cahiers, présente dans les maquettes. Contrat proposé, voir [0006](../../../docs/decisions/0006-connexion-google.md).
 - Utilisateurs : `Select` au lieu de `Combobox` pour le cycle ou le niveau, et `DateField` (saisie jj/mm/aaaa) au lieu de `DatePicker` : `Combobox` et `DatePicker` ajouteraient deux dépendances (`cmdk`, `react-day-picker`), qui demandent une décision. À revoir si une école dépasse 10 niveaux.
 - Utilisateurs : modification des rôles par `PUT /utilisateurs/{id}` (liste complète) plutôt que `POST`/`DELETE` par affectation : une seule action, un seul enregistrement au journal [Proposition].
+- Rôles : la maquette ne montre que le libellé ; le SPEC.md cite aussi un code. Le client n'envoie que `{ libelle, permissions }` et l'API attribue le code [Proposition].
+- Rôles : `GET /permissions` renvoie `{ code, libelle, groupe }`, et l'écran regroupe par `groupe` dans l'ordre reçu [Proposition]. Les libellés et les cinq groupes viennent de la maquette.
+- Rôles : « Dupliquer » (SPEC.md) et « Supprimer le rôle » n'apparaissent pas dans la maquette, qui ne montre qu'un rôle personnalisé ; ils sont placés dans le pied de l'éditeur. « Dupliquer » est aussi proposé pour un rôle personnalisé.
 - Couverture `/bienvenue` : un visiteur sans session y arrive au lieu de `/connexion` (choix validé pendant la réalisation des maquettes).
