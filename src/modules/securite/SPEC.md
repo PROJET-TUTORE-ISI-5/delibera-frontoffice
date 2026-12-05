@@ -1,6 +1,8 @@
 # M1 – Sécurité et accès : spécifications du client web
 
 > **Sources** : cahier d'analyse v2.3 (CU00, CU12, CU16, CU18, §3.5), cahier de conception (version en ligne de fin novembre 2026 : §2.2, §6.1.7, §6.3, tableau 8 « Connexion et double authentification », « Comptes, rôles et composition du jury »), `SPEC.md` du module `securite` de `delibera-core-api`.
+> **Maquettes Figma** : [Écrans – Authentification](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=92-5100) · [Connexion – règles de confidentialité](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=243-42698) · [Écrans – Gestion des utilisateurs](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=34-1155) · [Écrans – Barre supérieure et Mon compte](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=213-40275).
+> **Prototype Figma** : [connexion et double authentification](https://www.figma.com/proto/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=92-5107&starting-point-node-id=92%3A5107).
 > Les éléments marqués **[Proposition]** ne figurent pas dans les cahiers : faites-les valider avant de les implémenter.
 
 ## 1. Rôle
@@ -28,12 +30,20 @@ Connecter les utilisateurs et tenir leur session (côté client : cookies, renou
 | Session expirée | toute page de l'espace (boîte de dialogue) | CU00 | connecté | `Dialog`, `InputField` |
 | Utilisateurs (comptes, fiche, création, modification, actions) | `/utilisateurs`, `/utilisateurs?compte=<id>` | CU12 | `UTILISATEUR_GERER` | `PageHeader`, `StatCard`, `FilterBar`, `SelectMenu`, `DataGrid`, `Badge`, `Avatar`, `DropdownMenu`, `Sheet`, `Dialog`, `Select`, `DateField`, `AlertDialog`, `Toast` |
 | Rôles et permissions | `/roles` | CU16 | `ROLE_GERER` | `DataGrid`, `CheckboxTree`, `Dialog` |
-| Menu utilisateur | barre supérieure | CU00 (déconnexion) | connecté | `NavUser` |
+| Menu utilisateur | barre supérieure | CU00 (déconnexion) | connecté | `DropdownMenu` : identité, rôle et périmètre, école, « Mon compte », « Se déconnecter » |
+| Mon compte | `/mon-compte` [Proposition] | Gérer son compte | connecté | `Card`, `List`, `Button`, `Dialog` (mot de passe, application), `InputField`, `InputOTP` |
+| Fiche d'un utilisateur | `Sheet` depuis `/utilisateurs` [Proposition] | CU12 | `UTILISATEUR_GERER` | `Sheet`, `List`, `Button`, `AlertDialog`, `Toast` |
+
+Maquettes : Figma, sections « Écrans – Gestion des utilisateurs » et « Écrans – Barre supérieure et Mon compte ».
 
 ## 3. Comportement attendu
 
 ### 3.1. Connexion (en place)
-- Message d'échec **neutre** : « Adresse e-mail ou mot de passe incorrect, ou compte indisponible. » Jamais de distinction entre compte inconnu, mot de passe faux, compte verrouillé ou école suspendue.
+- E-mail et mot de passe sur le même écran ; rien n'est envoyé avant « Se connecter » (décidé le 04/12/2026) (Figma : « Connexion », « Connexion – échec (message neutre) »).
+- Message d'échec **neutre** : « Adresse e-mail ou mot de passe incorrect, ou compte indisponible. » Jamais de distinction entre compte inconnu, mot de passe faux, compte non activé ou compte verrouillé, ni de nombre de tentatives restantes.
+- **[Proposition]** Après vérification du mot de passe seulement, l'écran du code peut être explicite : `CODE_INVALIDE` avec `tentativesRestantes` (« Il vous reste 3 tentatives »), puis 423 `COMPTE_VERROUILLE` avec `verrouilleJusqua` → écran « Compte verrouillé » (Figma).
+- Connexion Google refusée : l'adresse Google non rattachée peut être citée, car seule la personne qui vient de s'authentifier chez Google la voit (Figma : « Connexion – compte Google non rattaché »).
+- **[Proposition, à implémenter]** Mot de passe correct, mais compte désactivé ou école suspendue : l'API répond 403 `COMPTE_DESACTIVE` ou `ECOLE_SUSPENDUE`, et le client affiche l'écran dédié (Figma : « Compte désactivé », « Connexion refusée – école suspendue »). Aucun motif ; invitation à contacter l'école ; bouton « Retour à la connexion ». Avec un mot de passe faux, le message reste neutre.
 - L'e-mail saisi est conservé après un échec ; le mot de passe ne l'est jamais.
 - `?suite=` ramène à la page demandée après connexion (`suiteSure`).
 - Double authentification : `jetonIntermediaire` gardé 5 min dans le cookie `delibera_code`, puis `/connexion/code`.
@@ -59,7 +69,13 @@ Connecter les utilisateurs et tenir leur session (côté client : cookies, renou
 ### 3.3. Utilisateurs (CU12, en place, maquettes « Utilisateurs – … »)
 - Tableau des comptes **de l'école** : nom, prénom, e-mail, rôles avec périmètre et période, statut (actif, en attente d'activation, verrouillé, désactivé), dernière connexion. Filtres par rôle, statut et périmètre ; recherche par nom ou e-mail.
 - Création : nom, prénom, e-mail, puis un ou plusieurs rôles, chacun avec un type de périmètre (`ECOLE`, `CYCLE`, `NIVEAU`), le périmètre visé (liste issue du référentiel M3) et une période (date de début, date de fin facultative). Message de confirmation : un lien d'activation valable 72 h est envoyé.
-- Actions par compte (menu) : modifier, affecter ou retirer un rôle, désactiver ou réactiver (avec `ConfirmButton` qui rappelle que les sessions sont révoquées immédiatement), renvoyer le lien d'activation **[Proposition]**.
+- Actions par compte (menu `DropdownMenu`, selon le statut) **[Proposition]** :
+  - tous : voir la fiche, modifier le compte, voir le journal du compte ;
+  - verrouillé : « Déverrouiller le compte », sans confirmation, avec un message ;
+  - en attente d'activation : « Renvoyer le lien d'activation » (message : nouveau lien de 72 h, l'ancien ne fonctionne plus) ;
+  - application d'authentification enregistrée : « Réinitialiser la double authentification », confirmation `AlertDialog` (destructive) qui rappelle de vérifier l'identité, la fermeture des sessions et le nouveau QR code ;
+  - actif : « Désactiver le compte », confirmation `AlertDialog` (destructive) qui rappelle la fermeture des sessions ; désactivé : « Réactiver le compte ».
+- Fiche (`Sheet`) : statut, dernière connexion et échecs, sessions ouvertes, rôles avec périmètre et période, jurys, état de la double authentification avec le bouton de réinitialisation.
 - Le maquettage Figma « Utilisateurs – comptes » (équipe Delibera Plateform) sert de référence visuelle.
 - Quatre indicateurs en tête (actifs, en attente d'activation, verrouillés, désactivés) ; un clic filtre le tableau sur ce statut.
 - Menu « … » selon le statut : actif (fiche, modifier, journal, désactiver) ; en attente (modifier, **renvoyer le lien d'activation**, journal, désactiver) ; verrouillé (« verrouillé jusqu'à 10:47 », fiche, modifier, **déverrouiller**, **réinitialiser la double authentification**, journal, désactiver) ; désactivé (fiche, **réactiver**, journal). On ne peut pas désactiver son propre compte.
@@ -67,6 +83,13 @@ Connecter les utilisateurs et tenir leur session (côté client : cookies, renou
 - Désactivation et réinitialisation de la double authentification : boîte de confirmation qui rappelle les conséquences (sessions fermées, rôles conservés, nouveau QR code). Chaque action se termine par une notification.
 - Formulaire : prénom, nom, adresse (non modifiable ensuite : identifiant de connexion), rôles (rôle, type de périmètre, cycle ou niveau, du … au …), case « Envoyer le lien d'activation maintenant ». Aucun rôle n'est obligatoire : un membre de jury peut n'avoir aucun rôle.
 - « Voir le journal du compte » ouvre `/audit?utilisateur=<id>` (écran du module audit, à construire).
+
+### 3.3 bis. Menu de l'utilisateur et « Mon compte » [Proposition]
+- Barre supérieure : logo et sigle de l'école (repli : sigle dans un carré si aucun logo) ; le nom complet de l'école est dans le menu de l'utilisateur.
+- Menu : nom, e-mail, rôle et périmètre, école ; « Mon compte » ; « Se déconnecter ».
+- « Mon compte » : informations en lecture seule (nom, e-mail, école, création du compte), rôles et périmètres, jurys ; mot de passe (date de dernière modification, « Changer le mot de passe ») ; application d'authentification (date d'enregistrement, « Changer d'application ») ; sessions ouvertes (appareil, début, dernière activité, « Fermer », « Fermer les autres sessions »).
+- Changer le mot de passe (`Dialog`) : actuel, nouveau avec robustesse et règles, confirmation ; « Enregistrer » désactivé tant que le formulaire n'est pas valide ; rappel que les autres sessions seront fermées.
+- Changer d'application : code de l'application actuelle, puis QR code et code de la nouvelle application (mêmes composants que l'enrôlement de la première connexion).
 
 ### 3.4. Rôles et permissions (CU16, à construire)
 - Matrice rôles × permissions (`CheckboxTree` groupé par module M1 à M10).
@@ -125,6 +148,9 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 | `COMPTE_GOOGLE_NON_RATTACHE` (`email`) | Retour de Google | Message sur la page de connexion |
 | 502 `API_INJOIGNABLE` | Partout | « Le serveur de la plateforme est injoignable. Réessayez dans un instant. » |
 | `EMAIL_DEJA_UTILISE` | Création d'un compte | Erreur sur le champ e-mail |
+| `MOT_DE_PASSE_ACTUEL_INCORRECT` | Mon compte | Erreur sur le champ « Mot de passe actuel » **[Proposition]** |
+| `CODE_INVALIDE` | Changer d'application | Erreur sur le code **[Proposition]** |
+| `COMPTE_NON_VERROUILLE`, `COMPTE_DEJA_ACTIVE` | Utilisateurs | `detail` de l'API, puis rechargement de la liste **[Proposition]** |
 | Rôle attribué, code déjà utilisé | Rôles | `detail` de l'API |
 | 401 ailleurs | Toute page | Boîte « Session expirée » dans l'espace ; sinon retour à `/connexion?suite=…` |
 
@@ -132,6 +158,8 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 
 - Sans session, toute page de l'espace renvoie vers `/connexion?suite=<page>` ; après connexion, l'utilisateur arrive sur cette page. *(en place, vérifié)*
 - Un échec de connexion affiche le message neutre et conserve l'e-mail. *(en place)*
+- Adresse inconnue, mot de passe faux, compte non activé et compte verrouillé affichent exactement le même message, sans nombre de tentatives.
+- Mot de passe correct et école suspendue : écran « Accès de l'école suspendu » ; mot de passe faux pour le même compte : message neutre. *(à implémenter)*
 - Un jeton d'accès expiré avec un jeton de renouvellement valide : la page s'affiche sans repasser par la connexion, avec de nouveaux cookies. *(en place, vérifié)*
 - Un jeton de renouvellement refusé : cookies effacés, retour à la connexion. *(en place, vérifié)*
 - Le relais refuse `/v1/auth/**`, une modification venue d'un autre site et un chemin hors `v1`. *(en place, tests `route.test.ts`)*
@@ -140,6 +168,9 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 - La création d'un compte avec un e-mail déjà utilisé affiche l'erreur sur le champ. *(en place)*
 - La désactivation d'un compte demande une confirmation qui rappelle la révocation des sessions. *(en place)*
 - Le menu d'un compte dépend de son statut ; on ne peut pas désactiver son propre compte. *(en place, tests `menu-compte.test.tsx`)*
+- Le menu d'un compte verrouillé propose « Déverrouiller le compte » ; celui d'un compte en attente propose « Renvoyer le lien d'activation ».
+- « Réinitialiser la double authentification » demande une confirmation qui rappelle la vérification d'identité.
+- « Mon compte » : changer le mot de passe garde la session courante ouverte ; « Fermer » une autre session la retire de la liste.
 - `ECOLE_GERER` n'apparaît pas dans la matrice d'une école ; un rôle prédéfini n'est pas modifiable.
 
 ## 7. Questions ouvertes
@@ -148,6 +179,7 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 2. Enrôlement TOTP : proposé à l'étape « Vérification » de la première connexion (maquettes). Reste à confirmer le contrat (`/auth/activation` qui renvoie `enrolement`, puis `/auth/totp/activation`).
 5. Connexion avec Google : à valider avec l'équipe backend (client OAuth, rattachement par adresse e-mail, double authentification après Google).
 6. Critères du mot de passe affichés (majuscule, minuscule, chiffre) : à aligner sur la politique réelle de l'API (BNF05).
+2. Enrôlement TOTP (QR code) : quel écran, et quand (première connexion si l'école l'exige) ? Les maquettes proposent l'étape « Vérification » de la première connexion (« Activez la double authentification » : QR code, clé à saisir, code de confirmation), reprise à la connexion qui suit une réinitialisation par l'administrateur **[Proposition]**.
 3. Durée de vie du jeton de renouvellement (question ouverte de l'API) : le cookie dure 8 h par défaut (`DELIBERA_DUREE_RENOUVELLEMENT`).
 7. Contrat des comptes (section 4) : `PUT /utilisateurs/{id}` qui remplace les affectations, routes de déverrouillage, de renvoi du lien et de réinitialisation de la double authentification, liste des périmètres.
 8. Un compte sans aucun rôle (membre de jury seulement) est-il permis à la création ?
