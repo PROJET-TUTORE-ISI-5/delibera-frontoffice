@@ -5,7 +5,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { cn } from "@/lib/utils";
 
 /** Les trois garanties de la plateforme (maquette « Auth/Panneau »). */
-export const GARANTIES: ReadonlyArray<{ icone: LucideIcon; texte: string }> = [
+const GARANTIES: ReadonlyArray<{ icone: LucideIcon; texte: string }> = [
   { icone: Scale, texte: "Règles de passage paramétrées pour chaque école et chaque niveau" },
   { icone: Gavel, texte: "Décisions du jury motivées, situations recalculées en direct" },
   { icone: History, texte: "Chaque modification consignée au journal d’audit" },

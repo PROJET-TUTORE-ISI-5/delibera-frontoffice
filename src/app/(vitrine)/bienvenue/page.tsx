@@ -1,4 +1,3 @@
-import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -6,15 +5,13 @@ import { BrandLogo } from "@/components/ui/brand-logo";
 import { buttonVariants } from "@/components/ui/button";
 import { LinearBackground } from "@/components/ui/linear-background";
 import { ROUTES } from "@/lib/routes";
-import { cn } from "@/lib/utils";
-import { GARANTIES } from "@/modules/securite/composants/panneau-promesse";
 
 export const metadata: Metadata = { title: "Bienvenue" };
 
 /**
  * Page d'accueil publique (couverture) : point d'entrée d'un visiteur sans session, qui arrive ici
  * depuis l'accueil (src/proxy.ts). Reprend la couverture de la bibliothèque Figma : barre
- * d'accent, nom de la plateforme, écoles clientes ; et la promesse du panneau de connexion.
+ * d'accent, nom de la plateforme, écoles clientes ; « Se connecter » dans l'en-tête.
  * Page statique : aucune donnée, aucune lecture de session.
  */
 export default function PageBienvenue() {
@@ -39,36 +36,6 @@ export default function PageBienvenue() {
           Plateforme de délibération des étudiants — Saint Jean Ingénieur · Saint Jean School of
           Management
         </p>
-
-        <div className="mt-10 flex flex-wrap items-center gap-3">
-          <Link
-            href={ROUTES.connexion}
-            className={cn(buttonVariants({ variant: "primary", size: "lg" }), "px-4")}
-          >
-            Accéder à mon espace
-            <ArrowRight aria-hidden />
-          </Link>
-          <Link href={ROUTES.motDePasseOublie} className={buttonVariants({ variant: "ghost" })}>
-            Mot de passe oublié ?
-          </Link>
-        </div>
-
-        <ul className="mt-16 grid gap-4 sm:grid-cols-3">
-          {GARANTIES.map(({ icone: Icone, texte }) => (
-            <li
-              key={texte}
-              className="flex flex-col gap-3 rounded-(--radius-row) bg-bg-surface p-4 shadow-(--shadow-card)"
-            >
-              <span
-                aria-hidden
-                className="flex size-9 items-center justify-center rounded-full bg-brand-blue-soft text-brand-blue"
-              >
-                <Icone className="size-[18px]" />
-              </span>
-              <p className="text-sm leading-5 text-fg-ink">{texte}</p>
-            </li>
-          ))}
-        </ul>
       </main>
 
       <footer className="mx-auto w-full max-w-6xl px-4 py-6 text-xs text-fg-tertiary sm:px-8 lg:px-[120px]">
