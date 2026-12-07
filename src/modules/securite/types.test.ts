@@ -2,7 +2,69 @@ import { describe, expect, it } from "vitest";
 
 import { fabriquerMoi } from "@/test/fixtures/moi";
 
-import { initiales, libelleRole, titulaireDe } from "./types";
+import { initiales, libelleRole, moiDepuisApi, titulaireDe } from "./types";
+
+describe("moiDepuisApi", () => {
+  const reponse = {
+    id: 12,
+    prenom: "Awa",
+    nom: "Exemple",
+    email: "a.exemple@ecole.test",
+    creeLe: "2026-09-01T08:00:00Z",
+    ecole: { id: 3, nom: "École d'exemple", sigle: "EDE" },
+    administrateurPlateforme: false,
+    roles: [
+      {
+        code: "GESTIONNAIRE_ACADEMIQUE",
+        libelle: "Gestionnaire académique",
+        perimetre: { type: "NIVEAU", id: 30, libelle: "Niveau 3 · Cycle A" },
+        dateDebut: "2026-09-01",
+        dateFin: null,
+      },
+    ],
+    permissions: ["DONNEES_IMPORTER", "STATS_CONSULTER"],
+    jurys: [],
+    motDePasseModifieLe: null,
+    doubleAuthentification: { active: false },
+  };
+
+  it("lit MonCompteReponse : école par son sigle, rôles en affectations, permissions", () => {
+    const moi = moiDepuisApi(reponse, "Africa/Douala");
+    expect(moi).toEqual({
+      id: 12,
+      prenom: "Awa",
+      nom: "Exemple",
+      email: "a.exemple@ecole.test",
+      ecole: { id: 3, code: "EDE", nom: "École d'exemple", fuseauHoraire: "Africa/Douala" },
+      permissions: ["DONNEES_IMPORTER", "STATS_CONSULTER"],
+      affectations: [
+        {
+          role: "Gestionnaire académique",
+          typePerimetre: "NIVEAU",
+          perimetre: "Niveau 3 · Cycle A",
+          debut: "2026-09-01",
+          fin: undefined,
+        },
+      ],
+      jurys: [],
+      doitChangerMotDePasse: false,
+    });
+    expect(libelleRole(moi)).toBe("Gestionnaire académique");
+  });
+
+  it("présente l'administrateur de la plateforme (école nulle, aucun rôle)", () => {
+    const moi = moiDepuisApi({ ...reponse, ecole: null, roles: [] }, "Africa/Douala");
+    expect(moi.ecole).toBeUndefined();
+    expect(libelleRole(moi)).toBe("Administrateur de la plateforme");
+  });
+
+  it("ne plante pas sur une réponse incomplète", () => {
+    const moi = moiDepuisApi({ id: 1, prenom: "Awa", nom: "Exemple" }, "Africa/Douala");
+    expect(moi.affectations).toEqual([]);
+    expect(moi.permissions).toEqual([]);
+    expect(moi.jurys).toEqual([]);
+  });
+});
 
 describe("libelleRole", () => {
   it("affiche le rôle de la première affectation", () => {

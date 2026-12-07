@@ -26,7 +26,7 @@ Spécifications : [SPEC.md](SPEC.md). Les appels marqués **[Proposition]** atte
 
 | Verbe | Route de l'API | Où (serveur.ts, api.ts, actions.ts) | Erreurs traitées |
 | --- | --- | --- | --- |
-| GET | `/moi` | `serveur.ts` (`lireMoi`) | 401 (session) — **[Proposition], route absente de l'API** |
+| GET | `/moi` | `serveur.ts` (`lireMoi`) | 401 (session). Réponse `MonCompteReponse` (Swagger) convertie par `moiDepuisApi` : `roles` -> `affectations`, `ecole.sigle` -> `ecole.code`, fuseau par défaut (absent de l'API) |
 | POST | `/auth/connexion` | `actions.ts` (`connecter`) | `IDENTIFIANTS_INVALIDES` et tout 4xx : message neutre ; `COMPTE_DESACTIVE`, `ECOLE_SUSPENDUE` : écran dédié |
 | POST | `/auth/code` | `actions.ts` (`verifierCode`) | `CODE_INVALIDE` (`tentativesRestantes`), `COMPTE_VERROUILLE` (`verrouilleJusqua`, UTC), `COMPTE_DESACTIVE`, `ECOLE_SUSPENDUE`, `JETON_ETAPE_INVALIDE` |
 | POST | `/auth/mot-de-passe-initial` | `actions.ts` (`changerMotDePasse`) | `MOT_DE_PASSE_NON_CONFORME` (`reglesNonRespectees`) sur le champ, `JETON_ETAPE_INVALIDE` |
@@ -68,7 +68,7 @@ Design system : `CheckboxTree` (installé pour l'écran des rôles), `DataGrid`,
 
 | Fichier | Couvre |
 | --- | --- |
-| `types.test.ts` | `libelleRole`, `titulaireDe`, `initiales` |
+| `types.test.ts` | `moiDepuisApi` (réponse de `/moi`, administrateur de la plateforme, réponse incomplète), `libelleRole`, `titulaireDe`, `initiales` |
 | `schemas.test.ts` | jauge de robustesse, critères, confirmation du nouveau mot de passe |
 | `messages.test.ts` | message du code faux et nombre d'essais restants, règles du mot de passe refusées |
 | `etape.test.ts` | lecture d'une réponse `ETAPE_REQUISE`, cookie de l'étape, page de chaque étape, date UTC du verrouillage |
