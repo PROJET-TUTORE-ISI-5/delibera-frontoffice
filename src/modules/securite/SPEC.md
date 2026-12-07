@@ -124,7 +124,7 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 | POST | `/utilisateurs/{id}/desactivation`, `/reactivation` | `utilisateurs/actions.ts` | — | 204 |
 | POST | `/utilisateurs/{id}/deverrouillage`, `/lien-activation`, `/double-authentification/reinitialisation` | `utilisateurs/actions.ts` | — | **[Proposition]** 204 |
 | GET | `/roles?attribuables=true` | `utilisateurs/serveur.ts` | — | **[Proposition]** `[{ id, code, libelle }]` sans `ECOLE_GERER` |
-| GET | `/referentiel/perimetres` | `utilisateurs/serveur.ts` | — | **[Proposition]** `[{ id, type: CYCLE \| NIVEAU, libelle }]` (référentiel M3) |
+| GET | `/cycles`, `/niveaux` (M3) | `utilisateurs/serveur.ts` | — | Pages `CycleResponse` et `NiveauResponse` (Swagger). Le client en tire les périmètres `{ id, type: CYCLE \| NIVEAU, libelle }` (`versPerimetres`) : l'API n'a pas de route `/referentiel/perimetres` (décision du 08/12/2026, `docs/integration-m3-referentiel.md` § 7) |
 | GET, POST, PUT, DELETE | `/roles`, `/roles/{id}`, `/roles/{id}/duplication` | CU16 | | |
 | GET | `/permissions` | CU16 | | |
 

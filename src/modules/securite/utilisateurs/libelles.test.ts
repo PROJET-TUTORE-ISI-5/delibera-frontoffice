@@ -9,7 +9,10 @@ import {
   libellePeriode,
   peutDesactiver,
   varianteRole,
+  versPerimetres,
 } from "./libelles";
+import type { Cycle, Niveau } from "@/modules/referentiel/types";
+
 import type { Affectation, CompteResume } from "./types";
 
 const FUSEAU = "Africa/Douala";
@@ -143,5 +146,60 @@ describe("peutDesactiver", () => {
     expect(peutDesactiver({ id: 4, statut: "ACTIF" }, 4)).toBe(false);
     expect(peutDesactiver({ id: 5, statut: "DESACTIVE" }, 4)).toBe(false);
     expect(peutDesactiver({ id: 5, statut: "VERROUILLE" }, 4)).toBe(true);
+  });
+});
+
+describe("versPerimetres", () => {
+  const cycles: Cycle[] = [
+    { id: 2, code: "LIC", libelle: "Licence" },
+    { id: 3, code: "MAS", libelle: "Master" },
+  ];
+  const niveau = (id: number, code: string, numero: number, cycle: Cycle): Niveau => ({
+    id,
+    code,
+    numero,
+    libelle: code,
+    diplomant: false,
+    cycleId: cycle.id,
+    cycleCode: cycle.code,
+    cycleLibelle: cycle.libelle,
+    niveauSuivantId: null,
+    niveauSuivantCode: null,
+  });
+  const [licence, master] = cycles as [Cycle, Cycle];
+
+  it("donne les cycles puis les niveaux, nommés « niveau · cycle » comme les affectations", () => {
+    expect(versPerimetres(cycles, [niveau(21, "L1", 1, licence)])).toEqual([
+      { id: 2, type: "CYCLE", libelle: "Licence" },
+      { id: 3, type: "CYCLE", libelle: "Master" },
+      { id: 21, type: "NIVEAU", libelle: "L1 · Licence" },
+    ]);
+  });
+
+  it("regroupe les niveaux par cycle, dans l'ordre des cycles, puis par numéro", () => {
+    // GET /niveaux trie par numéro, tous cycles confondus.
+    const niveaux = [
+      niveau(31, "M1", 1, master),
+      niveau(21, "L1", 1, licence),
+      niveau(32, "M2", 2, master),
+      niveau(22, "L2", 2, licence),
+    ];
+    const ids = versPerimetres(cycles, niveaux)
+      .filter((p) => p.type === "NIVEAU")
+      .map((p) => p.id);
+    expect(ids).toEqual([21, 22, 31, 32]);
+  });
+
+  it("garde un niveau dont le cycle n'est pas dans la liste, en dernier", () => {
+    const inconnu = { id: 9, code: "X", libelle: "Autre" };
+    const perimetres = versPerimetres(cycles, [
+      niveau(91, "X1", 1, inconnu),
+      niveau(21, "L1", 1, licence),
+    ]);
+    expect(perimetres.map((p) => p.id)).toEqual([2, 3, 21, 91]);
+  });
+
+  it("renvoie une liste vide pour une école sans structure", () => {
+    expect(versPerimetres([], [])).toEqual([]);
   });
 });

@@ -1,10 +1,12 @@
 import type { BadgeProps } from "@/components/ui/badge";
 import { formaterDate, FUSEAU_PAR_DEFAUT } from "@/lib/format";
+import type { Cycle, Niveau } from "@/modules/referentiel/types";
 
 import type {
   Affectation,
   CompteResume,
   EtatDeliberation,
+  PerimetreAttribuable,
   StatutCompte,
   TypePerimetre,
 } from "./types";
@@ -168,4 +170,29 @@ export function peutDesactiver(
   moiId: number,
 ): boolean {
   return compte.id !== moiId && compte.statut !== "DESACTIVE";
+}
+
+/**
+ * Périmètres proposés dans le formulaire, tirés du référentiel (M3) : cycles dans l'ordre reçu,
+ * puis niveaux regroupés par cycle et rangés par numéro. Un niveau est nommé « niveau · cycle »,
+ * comme le `perimetreLibelle` que l'API renvoie pour une affectation. Remplace la route
+ * GET /referentiel/perimetres, que l'API n'expose pas (docs/integration-m3-referentiel.md, § 7).
+ */
+export function versPerimetres(
+  cycles: readonly Cycle[],
+  niveaux: readonly Niveau[],
+): PerimetreAttribuable[] {
+  const rangCycle = new Map(cycles.map((c, i) => [c.id, i]));
+  const rang = (n: Niveau) => rangCycle.get(n.cycleId) ?? cycles.length;
+  const niveauxRanges = [...niveaux].sort(
+    (a, b) => rang(a) - rang(b) || a.numero - b.numero || a.code.localeCompare(b.code),
+  );
+  return [
+    ...cycles.map((c): PerimetreAttribuable => ({ id: c.id, type: "CYCLE", libelle: c.libelle })),
+    ...niveauxRanges.map((n): PerimetreAttribuable => ({
+      id: n.id,
+      type: "NIVEAU",
+      libelle: `${n.libelle} · ${n.cycleLibelle}`,
+    })),
+  ];
 }

@@ -38,7 +38,7 @@ Spécifications : [SPEC.md](SPEC.md). Les appels marqués **[Proposition]** atte
 | POST | `/auth/reinitialisation` | `actions.ts` (`reinitialiser`) | 204 ; `LIEN_INVALIDE`, `MOT_DE_PASSE_NON_CONFORME` sur le champ |
 | POST | `/auth/activation` | `actions.ts` (`activer`) | `LIEN_INVALIDE`, `MOT_DE_PASSE_NON_CONFORME` sur le champ |
 | GET | `/utilisateurs`, `/utilisateurs/{id}` | `utilisateurs/serveur.ts` | 401 (session), 403 (« Accès non autorisé ») |
-| GET | `/roles?attribuables=true`, `/referentiel/perimetres` | `utilisateurs/serveur.ts` | error.tsx de l'espace |
+| GET | `/roles?attribuables=true`, `/cycles`, `/niveaux` (périmètres, par `referentiel/serveur.ts`) | `utilisateurs/serveur.ts` | error.tsx de l'espace |
 | POST, PUT | `/utilisateurs`, `/utilisateurs/{id}` | `utilisateurs/actions.ts` (`enregistrerCompte`) | `EMAIL_DEJA_UTILISE` sur le champ, violations par champ |
 | POST | `/utilisateurs/{id}/desactivation`, `/reactivation`, `/deverrouillage`, `/lien-activation`, `/double-authentification/reinitialisation` | `utilisateurs/actions.ts` | message de l'API en notification |
 | GET | `/roles`, `/permissions` | `roles/serveur.ts` | 401 (session), 403 (« Accès non autorisé »), error.tsx de l'espace |
