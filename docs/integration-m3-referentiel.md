@@ -198,6 +198,8 @@ Avant chaque push : `pnpm verifier`.
 
 Pour chaque bloc, on ne le branche qu'une fois les routes présentes dans le **Swagger**. On peut construire les écrans avant, avec `fictif.ts`.
 
+**Étape préalable (07/12/2026)** : aucune branche de `delibera-core-api` n'expose encore ces routes, et leur SPEC ne donne que les URL. Les corps, les réponses et les codes d'erreur proposés sont écrits dans `src/modules/referentiel/SPEC.md`, § 4.1, avec les questions à trancher (§ 4.1 H). On attend leur validation par l'équipe backend avant de coder les onglets.
+
 | Onglet | Routes [Proposition] du SPEC | Points d'attention côté client |
 | --- | --- | --- |
 | **Années** | `GET/POST /annees-academiques`, `POST …/{id}/ouverture`, `/cloture`, `/archivage`, `GET/POST …/{id}/semestres`, `…/sessions-evaluation` | `Badge` de statut (`EN_PREPARATION`, `OUVERTE`, `CLOTUREE`, `ARCHIVEE`). **`ConfirmButton`** pour clôturer et archiver (test d'acceptation). Rappeler que l'import (M5) exige une année `OUVERTE`. `DatePicker` pour les dates. |
