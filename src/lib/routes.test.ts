@@ -40,11 +40,16 @@ describe("estRoutePublique", () => {
     expect(estRoutePublique("/activation")).toBe(true);
   });
 
+  it("laisse accessibles sans session les étapes qui précèdent l'ouverture de la session", () => {
+    expect(estRoutePublique(ROUTES.changerMotDePasse)).toBe(true);
+    expect(estRoutePublique(ROUTES.enrolement)).toBe(true);
+  });
+
   it("refuse les pages de travail et les préfixes trompeurs", () => {
     expect(estRoutePublique("/")).toBe(false);
     expect(estRoutePublique("/deliberations")).toBe(false);
     expect(estRoutePublique("/connexionpiege")).toBe(false);
-    expect(estRoutePublique(ROUTES.changerMotDePasse)).toBe(false);
+    expect(estRoutePublique(ROUTES.vosAcces)).toBe(false);
   });
 });
 

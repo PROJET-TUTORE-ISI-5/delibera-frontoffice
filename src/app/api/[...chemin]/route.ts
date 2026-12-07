@@ -4,6 +4,7 @@ import { type NextRequest } from "next/server";
 import { config } from "@/lib/config";
 import { CODES_CLIENT, reponseProbleme } from "@/lib/api/probleme";
 import { COOKIE_ACCES, COOKIE_RENOUVELLEMENT, cookiesDeSession } from "@/lib/session/cookies";
+import { origineClient } from "@/lib/session/origine";
 import { renouvelerJetons } from "@/lib/session/renouvellement";
 
 /**
@@ -57,10 +58,15 @@ async function relayer(request: NextRequest, { params }: Contexte): Promise<Resp
   let nouveauxCookies: ReturnType<typeof cookiesDeSession> = [];
 
   if (!jeton && renouvellement && !config.sessionFictive) {
-    const jetons = await renouvelerJetons(config.apiUrl, renouvellement, config.delaiApi);
-    if (jetons) {
-      jeton = jetons.jetonAcces;
-      nouveauxCookies = cookiesDeSession(jetons, {
+    const issue = await renouvelerJetons(
+      config.apiUrl,
+      renouvellement,
+      config.delaiApi,
+      origineClient(request.headers, request.nextUrl),
+    );
+    if (issue.statut === "renouvele") {
+      jeton = issue.jetons.jetonAcces;
+      nouveauxCookies = cookiesDeSession(issue.jetons, {
         basePath: config.basePath,
         secure: config.cookiesSecurises,
         dureeRenouvellement: config.dureeRenouvellement,

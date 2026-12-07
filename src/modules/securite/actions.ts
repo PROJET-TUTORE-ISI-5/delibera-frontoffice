@@ -1,21 +1,20 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { appelerApi } from "@/lib/api/serveur";
-import { estErreurApi } from "@/lib/api/probleme";
+import { appelerApi, appelerApiAvecEnTetes } from "@/lib/api/serveur";
+import { estErreurApi, type ErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
 import { ROUTES, suiteSure } from "@/lib/routes";
-import { estJetonsSession, type JetonsSession } from "@/lib/session/cookies";
+import { COOKIE_API_RENOUVELLEMENT } from "@/lib/session/cookies";
+import { origineClient } from "@/lib/session/origine";
 import {
   fermerSession,
   jetonAcces,
-  lireCodeEnAttente,
-  memoriserCodeEnAttente,
-  ouvrirSession,
-  oublierCodeEnAttente,
+  jetonRenouvellement,
+  oublierEtape,
 } from "@/lib/session/serveur";
 
 import {
@@ -25,18 +24,29 @@ import {
   schemaNouveauMotDePasse,
 } from "./schemas";
 import { ecranDeRefus, poursuivreConnexion } from "./connexion";
-import { MESSAGE_IDENTIFIANTS, messageCodeIncorrect } from "./messages";
-import { COOKIE_ISSUE_GOOGLE } from "./serveur";
+import {
+  MESSAGE_IDENTIFIANTS,
+  messageCodeIncorrect,
+  messageMotDePasseNonConforme,
+} from "./messages";
+import { COOKIE_ISSUE_GOOGLE, lireEtapeEnCours } from "./serveur";
 import {
   CODES_SECURITE,
+  type ActivationRequete,
+  type CodeRequete,
+  type ConnexionReponse,
+  type ConnexionRequete,
   type EcranRefus,
-  type ResultatActivation,
-  type ResultatConnexion,
+  type MotDePasseInitialRequete,
+  type MotDePasseOublieRequete,
+  type Parcours,
+  type ReinitialisationRequete,
 } from "./types";
 
 /**
  * Server Functions du module M1 (CU00, CU12, CU18). Elles seules appellent les routes
  * /api/v1/auth/** : les jetons ne transitent jamais par le navigateur.
+ * Contrat : Swagger de l'API, étiquette « Authentification » (types.ts).
  * Règles de confidentialité (planche Figma « Connexion – règles de confidentialité ») : rien ne
  * révèle un compte ni son état avant la vérification du mot de passe.
  */
@@ -56,9 +66,12 @@ export type EtatFormulaire = {
   ecran?: EcranRefus;
   /** Lien d'activation ou de réinitialisation expiré ou déjà utilisé. */
   lienExpire?: boolean;
-  /** Activation : de quoi enrôler l'application d'authentification (étape « Vérification »). */
-  enrolement?: { cleSecrete: string; qrCode: string };
+  /** Jeton d'étape expiré (5 min) ou déjà utilisé : il faut se reconnecter. */
+  etapeExpiree?: boolean;
 };
+
+const MESSAGE_REPONSE_INATTENDUE = "Réponse inattendue du serveur. Réessayez dans un instant.";
+const MESSAGE_ETAPE_EXPIREE = "Cette étape a expiré. Reconnectez-vous pour continuer.";
 
 function erreursDeValidation(erreur: z.ZodError): Record<string, string> {
   return Object.fromEntries(
@@ -72,7 +85,45 @@ function messageDe(erreur: unknown, parDefaut: string): string {
   return erreur.probleme.detail ?? parDefaut;
 }
 
-/** CU00 – connexion par e-mail et mot de passe. */
+/** Mot de passe refusé par la politique de l'API : erreur sous le champ (jamais un toast). */
+function erreurMotDePasse(erreur: unknown): EtatFormulaire | undefined {
+  if (!estErreurApi(erreur)) return undefined;
+  if (erreur.code === CODES_SECURITE.MOT_DE_PASSE_NON_CONFORME) {
+    return {
+      erreurs: { motDePasse: messageMotDePasseNonConforme(erreur.probleme.reglesNonRespectees) },
+    };
+  }
+  if (erreur.status === 400) {
+    return { erreurs: { motDePasse: messageDe(erreur, "Mot de passe refusé.") } };
+  }
+  return undefined;
+}
+
+function estEtapeExpiree(erreur: unknown): erreur is ErreurApi {
+  return estErreurApi(erreur) && erreur.code === CODES_SECURITE.JETON_ETAPE_INVALIDE;
+}
+
+function lireSuite(donnees: FormData): string {
+  return suiteSure(String(donnees.get("suite") ?? ""));
+}
+
+/** Appel d'une route /auth/** qui répond une ConnexionReponse (corps et en-têtes). */
+function appelerEtape(chemin: `/auth/${string}`, corps: unknown) {
+  return appelerApiAvecEnTetes<ConnexionReponse>(chemin, { methode: "POST", jeton: null, corps });
+}
+
+/** Ouvre la session ou passe à l'étape suivante ; ne revient que si la réponse est inattendue. */
+async function continuer(
+  reponse: { donnees: ConnexionReponse; enTetes: Headers },
+  suite: string,
+  parcours: Parcours,
+): Promise<EtatFormulaire> {
+  const vers = await poursuivreConnexion(reponse.donnees, reponse.enTetes, suite, parcours);
+  if (!vers) return { message: MESSAGE_REPONSE_INATTENDUE };
+  redirect(vers);
+}
+
+/** CU00 – connexion par e-mail et mot de passe (POST /auth/connexion). */
 export async function connecter(_etat: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
   // Un refus signalé par Google ne doit plus s'afficher après une nouvelle tentative.
   (await cookies()).delete({ name: COOKIE_ISSUE_GOOGLE, path: config.basePath || "/" });
@@ -83,20 +134,17 @@ export async function connecter(_etat: EtatFormulaire, donnees: FormData): Promi
   const valeurs = { email: String(donnees.get("email") ?? "") };
   if (!saisie.success) return { erreurs: erreursDeValidation(saisie.error), valeurs };
 
-  let resultat: ResultatConnexion;
+  let reponse;
   try {
-    resultat = await appelerApi<ResultatConnexion>("/auth/connexion", {
-      methode: "POST",
-      jeton: null,
-      corps: saisie.data,
-    });
+    reponse = await appelerEtape("/auth/connexion", saisie.data satisfies ConnexionRequete);
   } catch (erreur) {
     if (estErreurApi(erreur)) {
       const ecran = ecranDeRefus(erreur);
       // Désactivé ou suspendu : l'API ne le dit qu'avec le bon mot de passe.
       if (ecran && ecran.type !== "verrouille") return { ecran, valeurs };
-      // Message neutre : ne jamais révéler si le compte existe ni dans quel état il est.
-      if ([400, 401, 403, 404, 422, 423].includes(erreur.status)) {
+      // Message neutre (IDENTIFIANTS_INVALIDES et tout autre refus) : ne jamais révéler si le
+      // compte existe ni dans quel état il est.
+      if (erreur.status >= 400 && erreur.status < 500) {
         return { message: MESSAGE_IDENTIFIANTS, neutre: true, valeurs };
       }
     }
@@ -105,14 +153,10 @@ export async function connecter(_etat: EtatFormulaire, donnees: FormData): Promi
       valeurs,
     };
   }
-
-  const vers = await poursuivreConnexion(resultat, suiteSure(String(donnees.get("suite") ?? "")));
-  if (!vers)
-    return { message: "Réponse inattendue du serveur. Réessayez dans un instant.", valeurs };
-  redirect(vers);
+  return { ...(await continuer(reponse, lireSuite(donnees), "connexion")), valeurs };
 }
 
-/** CU00 – double authentification : code TOTP à 6 chiffres. */
+/** CU00 – étape CODE_TOTP : code à 6 chiffres de l'application (POST /auth/code). */
 export async function verifierCode(
   _etat: EtatFormulaire,
   donnees: FormData,
@@ -120,54 +164,132 @@ export async function verifierCode(
   const saisie = schemaCode.safeParse({ code: donnees.get("code") });
   if (!saisie.success) return { erreurs: erreursDeValidation(saisie.error) };
 
-  const jetonIntermediaire = await lireCodeEnAttente();
-  if (!jetonIntermediaire) redirect(ROUTES.connexion);
+  const etape = await lireEtapeEnCours("CODE_TOTP");
+  if (!etape) return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
 
-  let jetons: JetonsSession;
+  let reponse;
   try {
-    jetons = await appelerApi<JetonsSession>("/auth/code", {
-      methode: "POST",
-      jeton: null,
-      corps: { jetonIntermediaire, code: saisie.data.code },
-    });
+    reponse = await appelerEtape("/auth/code", {
+      jetonEtape: etape.jetonEtape,
+      code: saisie.data.code,
+    } satisfies CodeRequete);
   } catch (erreur) {
     if (estErreurApi(erreur)) {
-      const ecran = ecranDeRefus(erreur);
+      const ecran = ecranDeRefus(erreur, etape.titulaire);
       if (ecran) {
-        await oublierCodeEnAttente();
+        await oublierEtape();
         return { ecran };
       }
-      if (erreur.code === CODES_SECURITE.CODE_INCORRECT) {
+      if (erreur.code === CODES_SECURITE.CODE_INVALIDE) {
         return { erreurs: { code: messageCodeIncorrect(erreur.probleme.tentativesRestantes) } };
       }
-      if (erreur.status === 401) {
-        await oublierCodeEnAttente();
-        return {
-          message: "L'étape de vérification a expiré. Reconnectez-vous pour recevoir un code.",
-        };
+      if (estEtapeExpiree(erreur)) {
+        await oublierEtape();
+        return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
       }
     }
     return { message: messageDe(erreur, "Code incorrect ou expiré.") };
   }
-  if (!estJetonsSession(jetons)) return { message: "Réponse inattendue du serveur." };
-  await ouvrirSession(jetons);
-  redirect(suiteSure(String(donnees.get("suite") ?? "")));
+  return continuer(reponse, lireSuite(donnees), etape.parcours);
 }
 
-/** CU00 – « Changer » sur l'écran du code : abandon de l'étape, retour à la connexion. */
+/** CU00 – étape CHANGEMENT_MOT_DE_PASSE : mot de passe provisoire à remplacer. */
+export async function changerMotDePasse(
+  _etat: EtatFormulaire,
+  donnees: FormData,
+): Promise<EtatFormulaire> {
+  const saisie = lireNouveauMotDePasse(donnees);
+  if (!saisie.success) return { erreurs: erreursDeValidation(saisie.error) };
+
+  const etape = await lireEtapeEnCours("CHANGEMENT_MOT_DE_PASSE");
+  if (!etape) return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
+
+  let reponse;
+  try {
+    reponse = await appelerEtape("/auth/mot-de-passe-initial", {
+      jetonEtape: etape.jetonEtape,
+      nouveauMotDePasse: saisie.data.motDePasse,
+    } satisfies MotDePasseInitialRequete);
+  } catch (erreur) {
+    const refus = erreurMotDePasse(erreur);
+    if (refus) return refus;
+    if (estEtapeExpiree(erreur)) {
+      await oublierEtape();
+      return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
+    }
+    return { message: messageDe(erreur, "Le mot de passe n'a pas pu être changé.") };
+  }
+  return continuer(reponse, lireSuite(donnees), etape.parcours);
+}
+
+/**
+ * CU00, CU12 – étape ENROLEMENT_TOTP : premier code de la nouvelle application
+ * (POST /auth/enrolement/confirmation). Le QR code a été demandé par la page de l'étape.
+ */
+export async function confirmerEnrolement(
+  _etat: EtatFormulaire,
+  donnees: FormData,
+): Promise<EtatFormulaire> {
+  const saisie = schemaCode.safeParse({ code: donnees.get("code") });
+  if (!saisie.success) return { erreurs: erreursDeValidation(saisie.error) };
+
+  const etape = await lireEtapeEnCours("ENROLEMENT_TOTP");
+  if (!etape) return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
+
+  let reponse;
+  try {
+    reponse = await appelerEtape("/auth/enrolement/confirmation", {
+      jetonEtape: etape.jetonEtape,
+      code: saisie.data.code,
+    } satisfies CodeRequete);
+  } catch (erreur) {
+    if (estErreurApi(erreur)) {
+      if (erreur.code === CODES_SECURITE.CODE_INVALIDE) {
+        return { erreurs: { code: "Code incorrect. Saisissez le code affiché maintenant." } };
+      }
+      if (erreur.code === CODES_SECURITE.ENROLEMENT_NON_DEMARRE) {
+        return { message: "Le QR code n'est plus valable. Rechargez la page pour en obtenir un." };
+      }
+      if (estEtapeExpiree(erreur)) {
+        await oublierEtape();
+        return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
+      }
+    }
+    return { message: messageDe(erreur, "La vérification a échoué. Réessayez.") };
+  }
+  return continuer(reponse, lireSuite(donnees), etape.parcours);
+}
+
+/** CU00 – « Changer » sur l'écran d'une étape : abandon, retour à la connexion. */
 export async function changerDeCompte(): Promise<void> {
-  await oublierCodeEnAttente();
+  await oublierEtape();
   redirect(ROUTES.connexion);
 }
 
-/** CU00 – déconnexion : révocation côté API, puis suppression des cookies. */
+/**
+ * CU00 – déconnexion (POST /auth/deconnexion) : avec le cookie de renouvellement et l'origine du
+ * client web, sinon avec le jeton d'accès ; puis suppression des cookies.
+ */
 export async function deconnecter(): Promise<void> {
-  const jeton = await jetonAcces();
-  if (jeton) {
+  const [renouvellement, acces] = await Promise.all([jetonRenouvellement(), jetonAcces()]);
+  if (renouvellement || acces) {
+    const origine = origineClient(
+      await headers(),
+      undefined,
+      config.cookiesSecurises ? "https" : "http",
+    );
     try {
-      await appelerApi("/auth/deconnexion", { methode: "POST", jeton });
+      await appelerApi("/auth/deconnexion", {
+        methode: "POST",
+        jeton: renouvellement ? null : acces,
+        enTetes:
+          renouvellement && origine
+            ? { cookie: `${COOKIE_API_RENOUVELLEMENT}=${renouvellement}`, origin: origine }
+            : undefined,
+      });
     } catch {
-      // La session expirera d'elle-même : la déconnexion locale suffit.
+      // Session déjà close ou API injoignable : elle expirera d'elle-même (30 min d'inactivité),
+      // la déconnexion locale suffit.
     }
   }
   await fermerSession();
@@ -175,8 +297,8 @@ export async function deconnecter(): Promise<void> {
 }
 
 /**
- * CU18 – demande de lien de réinitialisation : même réponse que le compte existe ou non.
- * Un compte pas encore activé reçoit un nouveau lien d'activation (72 h) : c'est l'API qui choisit.
+ * CU18 – demande de lien de réinitialisation (POST /auth/mot-de-passe-oublie, 202) : même réponse
+ * que le compte existe ou non. Un compte pas encore activé reçoit un nouveau lien d'activation.
  */
 export async function demanderReinitialisation(
   _etat: EtatFormulaire,
@@ -189,9 +311,10 @@ export async function demanderReinitialisation(
     await appelerApi("/auth/mot-de-passe-oublie", {
       methode: "POST",
       jeton: null,
-      corps: saisie.data,
+      corps: saisie.data satisfies MotDePasseOublieRequete,
     });
   } catch (erreur) {
+    // Seule une panne se signale : un refus révélerait l'existence du compte.
     if (estErreurApi(erreur) && erreur.status >= 500)
       return { message: erreur.messageUtilisateur, valeurs };
   }
@@ -205,7 +328,7 @@ function lireNouveauMotDePasse(donnees: FormData) {
   });
 }
 
-/** CU18 – nouveau mot de passe avec le lien reçu (usage unique, 30 min). */
+/** CU18 – nouveau mot de passe avec le lien reçu (POST /auth/reinitialisation, 204). */
 export async function reinitialiser(
   _etat: EtatFormulaire,
   donnees: FormData,
@@ -218,15 +341,15 @@ export async function reinitialiser(
     await appelerApi("/auth/reinitialisation", {
       methode: "POST",
       jeton: null,
-      corps: { jeton, nouveauMotDePasse: saisie.data.motDePasse },
+      corps: { jeton, nouveauMotDePasse: saisie.data.motDePasse } satisfies ReinitialisationRequete,
     });
   } catch (erreur) {
-    if (estErreurApi(erreur) && erreur.code === CODES_SECURITE.LIEN_EXPIRE) {
+    if (estErreurApi(erreur) && erreur.code === CODES_SECURITE.LIEN_INVALIDE) {
       return { lienExpire: true };
     }
-    if (estErreurApi(erreur) && erreur.status === 400) {
-      return { erreurs: { motDePasse: messageDe(erreur, "Mot de passe refusé.") } };
-    }
+    // Un mot de passe refusé laisse le lien valable : on peut réessayer.
+    const refus = erreurMotDePasse(erreur);
+    if (refus) return refus;
     return {
       message: messageDe(erreur, "Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau."),
     };
@@ -236,8 +359,8 @@ export async function reinitialiser(
 
 /**
  * CU12 – première connexion, étape « Mot de passe » : activation du compte avec le lien reçu
- * (72 h). Sans double authentification, la session s'ouvre et l'étape « Vos accès » suit ;
- * sinon l'étape « Vérification » enrôle l'application d'authentification.
+ * (POST /auth/activation, lien de 72 h). Sans double authentification, la session s'ouvre et
+ * « Vos accès » suit ; sinon l'étape ENROLEMENT_TOTP enregistre l'application d'authentification.
  */
 export async function activer(_etat: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
   const saisie = lireNouveauMotDePasse(donnees);
@@ -245,90 +368,21 @@ export async function activer(_etat: EtatFormulaire, donnees: FormData): Promise
   const jeton = String(donnees.get("jeton") ?? "");
   if (!jeton) return { lienExpire: true };
 
-  let resultat: ResultatActivation;
+  let reponse;
   try {
-    resultat = await appelerApi<ResultatActivation>("/auth/activation", {
-      methode: "POST",
-      jeton: null,
-      corps: { jeton, motDePasse: saisie.data.motDePasse },
-    });
+    reponse = await appelerEtape("/auth/activation", {
+      jeton,
+      motDePasse: saisie.data.motDePasse,
+    } satisfies ActivationRequete);
   } catch (erreur) {
-    if (estErreurApi(erreur) && erreur.code === CODES_SECURITE.LIEN_EXPIRE) {
+    if (estErreurApi(erreur) && erreur.code === CODES_SECURITE.LIEN_INVALIDE) {
       return { lienExpire: true };
     }
-    if (estErreurApi(erreur) && erreur.status === 400) {
-      return { erreurs: { motDePasse: messageDe(erreur, "Mot de passe refusé.") } };
-    }
+    const refus = erreurMotDePasse(erreur);
+    if (refus) return refus;
     return { message: messageDe(erreur, "Le compte n'a pas pu être activé. Réessayez.") };
   }
-
-  const enrolement = resultat.enrolement;
-  if (
-    enrolement &&
-    enrolement.jetonIntermediaire &&
-    enrolement.cleSecrete &&
-    enrolement.qrCode.startsWith("data:image/")
-  ) {
-    await memoriserCodeEnAttente(enrolement.jetonIntermediaire);
-    return { enrolement: { cleSecrete: enrolement.cleSecrete, qrCode: enrolement.qrCode } };
-  }
-  if (estJetonsSession(resultat.jetons)) {
-    await ouvrirSession(resultat.jetons);
-    redirect(`${ROUTES.vosAcces}?etapes=2`);
-  }
-  return { message: "Réponse inattendue du serveur. Réessayez dans un instant." };
-}
-
-/** CU12 – première connexion, étape « Vérification » : premier code de l'application. */
-export async function activerDoubleAuthentification(
-  etat: EtatFormulaire,
-  donnees: FormData,
-): Promise<EtatFormulaire> {
-  const saisie = schemaCode.safeParse({ code: donnees.get("code") });
-  if (!saisie.success) return { ...etat, erreurs: erreursDeValidation(saisie.error) };
-
-  const jetonIntermediaire = await lireCodeEnAttente();
-  if (!jetonIntermediaire) return { lienExpire: true };
-
-  let jetons: JetonsSession;
-  try {
-    jetons = await appelerApi<JetonsSession>("/auth/totp/activation", {
-      methode: "POST",
-      jeton: null,
-      corps: { jetonIntermediaire, code: saisie.data.code },
-    });
-  } catch (erreur) {
-    if (estErreurApi(erreur) && erreur.code === CODES_SECURITE.CODE_INCORRECT) {
-      return {
-        ...etat,
-        erreurs: { code: "Code incorrect. Saisissez le code affiché maintenant." },
-      };
-    }
-    return { ...etat, message: messageDe(erreur, "La vérification a échoué. Réessayez.") };
-  }
-  if (!estJetonsSession(jetons)) return { ...etat, message: "Réponse inattendue du serveur." };
-  await ouvrirSession(jetons);
-  redirect(`${ROUTES.vosAcces}?etapes=3`);
-}
-
-/** CU00 – changement du mot de passe imposé à la première connexion. */
-export async function changerMotDePasse(
-  _etat: EtatFormulaire,
-  donnees: FormData,
-): Promise<EtatFormulaire> {
-  const saisie = lireNouveauMotDePasse(donnees);
-  if (!saisie.success) return { erreurs: erreursDeValidation(saisie.error) };
-  try {
-    await appelerApi("/moi/mot-de-passe", {
-      methode: "PUT",
-      corps: {
-        ancienMotDePasse: String(donnees.get("ancienMotDePasse") ?? ""),
-        nouveauMotDePasse: saisie.data.motDePasse,
-      },
-    });
-  } catch (erreur) {
-    if (estErreurApi(erreur) && erreur.estSessionExpiree) redirect(ROUTES.connexion);
-    return { message: messageDe(erreur, "Le mot de passe n'a pas pu être changé.") };
-  }
-  redirect(ROUTES.accueil);
+  // « Vos accès » rappelle le parcours : 2 étapes, ou 3 avec la double authentification.
+  const etapes = reponse.donnees?.statut === "SESSION_OUVERTE" ? 2 : 3;
+  return continuer(reponse, `${ROUTES.vosAcces}?etapes=${etapes}`, "activation");
 }

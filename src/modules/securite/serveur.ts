@@ -6,15 +6,17 @@ import { cache } from "react";
 import { appelerApi, lireApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
-import { lireCodeEnAttente } from "@/lib/session/serveur";
+import { lireEtape } from "@/lib/session/serveur";
 
+import { decoderEtape } from "./etape";
 import {
+  CODES_SECURITE,
   MOI_FICTIF,
-  titulaireDe,
-  type ContexteActivation,
-  type ContexteCode,
-  type ContexteReinitialisation,
+  type EnrolementTotp,
+  type EtapeConnexion,
+  type EtapeEnCours,
   type IssueGoogleAffichee,
+  type JetonEtapeRequete,
   type Moi,
   type Titulaire,
 } from "./types";
@@ -29,10 +31,6 @@ export const lireMoi = cache(async (): Promise<Moi> => {
   return lireApi<Moi>("/moi");
 });
 
-/** Résultat de la lecture du contexte d'un lien reçu par e-mail. */
-export type ResultatLien<T> =
-  { etat: "valide"; contexte: T } | { etat: "expire" } | { etat: "indisponible"; message: string };
-
 const TITULAIRE_FICTIF: Titulaire = {
   prenom: "Session",
   nom: "Exemple",
@@ -40,63 +38,67 @@ const TITULAIRE_FICTIF: Titulaire = {
   ecole: { code: "ECO", nom: "École d'exemple" },
 };
 
-async function lireContexteLien<T>(
-  route: `/${string}`,
-  jeton: string,
-  fictif: T,
-): Promise<ResultatLien<T>> {
-  if (!jeton) return { etat: "expire" };
-  if (config.sessionFictive) return { etat: "valide", contexte: fictif };
+/**
+ * Étape de connexion en cours (cookie delibera_etape), si c'est bien celle attendue par la page.
+ * `undefined` : pas d'étape, étape expirée ou autre étape (lien direct) : retour à la connexion.
+ * L'identité vient de la réponse de l'API qui a ouvert l'étape (mot de passe déjà vérifié).
+ */
+export async function lireEtapeEnCours(
+  attendue: EtapeConnexion,
+): Promise<EtapeEnCours | undefined> {
+  const etape = decoderEtape(await lireEtape());
+  if (etape?.etape === attendue) return etape;
+  if (config.sessionFictive) {
+    return {
+      etape: attendue,
+      jetonEtape: "fictif",
+      parcours: "connexion",
+      titulaire: TITULAIRE_FICTIF,
+    };
+  }
+  return undefined;
+}
+
+/** Résultat du démarrage de l'enrôlement de l'application d'authentification. */
+export type ResultatEnrolement =
+  | { etat: "pret"; enrolement: EnrolementTotp }
+  | { etat: "expire" }
+  | { etat: "indisponible"; message: string };
+
+/**
+ * Étape ENROLEMENT_TOTP : POST /auth/enrolement { jetonEtape } -> { secret, uri }. Chaque appel
+ * prépare un nouveau secret (l'ancien QR code ne vaut plus) ; seule la confirmation l'enregistre.
+ */
+export async function demarrerEnrolement(jetonEtape: string): Promise<ResultatEnrolement> {
+  if (config.sessionFictive && jetonEtape === "fictif") {
+    return {
+      etat: "pret",
+      enrolement: {
+        secret: "JBSWY3DPEHPK3PXP",
+        uri: "otpauth://totp/D%C3%A9lib%C3%A9ra%20(ECO):session.fictive%40exemple.cm?secret=JBSWY3DPEHPK3PXP&issuer=D%C3%A9lib%C3%A9ra%20(ECO)",
+      },
+    };
+  }
   try {
-    const contexte = await appelerApi<T>(route, { methode: "POST", jeton: null, corps: { jeton } });
-    return { etat: "valide", contexte };
+    const enrolement = await appelerApi<EnrolementTotp>("/auth/enrolement", {
+      methode: "POST",
+      jeton: null,
+      corps: { jetonEtape } satisfies JetonEtapeRequete,
+    });
+    if (!enrolement?.secret || !enrolement.uri?.startsWith("otpauth://")) {
+      return { etat: "indisponible", message: "Réponse inattendue du serveur. Réessayez." };
+    }
+    return { etat: "pret", enrolement };
   } catch (erreur) {
-    // Lien inconnu, expiré ou déjà utilisé : même écran, sans en dire plus (CU12, CU18).
-    if (estErreurApi(erreur) && erreur.status < 500) return { etat: "expire" };
+    if (estErreurApi(erreur) && erreur.code === CODES_SECURITE.JETON_ETAPE_INVALIDE) {
+      return { etat: "expire" };
+    }
     return {
       etat: "indisponible",
       message: estErreurApi(erreur)
         ? erreur.messageUtilisateur
         : "Une erreur inattendue est survenue.",
     };
-  }
-}
-
-/** CU12 – lien d'activation (72 h) : accueil de la personne et étapes de la première connexion. */
-export function lireContexteActivation(jeton: string): Promise<ResultatLien<ContexteActivation>> {
-  return lireContexteLien<ContexteActivation>("/auth/activation/contexte", jeton, {
-    titulaire: TITULAIRE_FICTIF,
-    doubleAuthentificationExigee: true,
-  });
-}
-
-/** CU18 – lien de réinitialisation (30 min) : adresse du compte concerné. */
-export function lireContexteReinitialisation(
-  jeton: string,
-): Promise<ResultatLien<ContexteReinitialisation>> {
-  return lireContexteLien<ContexteReinitialisation>("/auth/reinitialisation/contexte", jeton, {
-    email: TITULAIRE_FICTIF.email,
-  });
-}
-
-/**
- * CU00 – identité affichée sur l'écran du code (le mot de passe est déjà vérifié).
- * `null` si l'étape du code n'est pas en cours, `undefined` si l'identité n'a pas pu être lue :
- * l'écran reste alors utilisable, sans la carte d'identité.
- */
-export async function lireContexteCode(): Promise<Titulaire | null | undefined> {
-  const jetonIntermediaire = await lireCodeEnAttente();
-  if (!jetonIntermediaire) return null;
-  if (config.sessionFictive) return TITULAIRE_FICTIF;
-  try {
-    const { titulaire } = await appelerApi<ContexteCode>("/auth/code/contexte", {
-      methode: "POST",
-      jeton: null,
-      corps: { jetonIntermediaire },
-    });
-    return titulaireDe(titulaire);
-  } catch {
-    return undefined;
   }
 }
 
