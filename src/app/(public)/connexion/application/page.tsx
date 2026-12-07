@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES, valeurParametre } from "@/lib/routes";
 import { EcranEnrolement } from "@/modules/securite/composants/ecran-enrolement";
 import { LienRetour } from "@/modules/securite/composants/elements";
+import { qrCodeDe } from "@/modules/securite/qr-code";
 import { demarrerEnrolement, lireEtapeEnCours } from "@/modules/securite/serveur";
 
 export const metadata: Metadata = { title: "Activez la double authentification" };
@@ -40,9 +41,11 @@ async function Enrolement({
       </div>
     );
   }
+  const qrCode = await qrCodeDe(resultat.enrolement.uri);
   return (
     <EcranEnrolement
       enrolement={resultat.enrolement}
+      qrCode={qrCode}
       suite={valeurParametre(suite)}
       parcours={etape.parcours}
       ecole={etape.titulaire?.ecole?.code}

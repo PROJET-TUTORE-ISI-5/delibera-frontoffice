@@ -1,6 +1,7 @@
 "use client";
 
 import { Smartphone } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 
@@ -24,11 +25,14 @@ import { EnTeteEcran, LienRetour } from "./elements";
  */
 export function EcranEnrolement({
   enrolement,
+  qrCode,
   suite,
   parcours,
   ecole,
 }: {
   enrolement: EnrolementTotp;
+  /** QR code de `enrolement.uri`, dessiné côté serveur (data URL PNG) ; absent : clé seule. */
+  qrCode?: string;
   suite: string;
   parcours: Parcours;
   ecole?: string;
@@ -44,25 +48,43 @@ export function EcranEnrolement({
       ) : null}
       <EnTeteEcran titre="Activez la double authentification">
         <p>
-          {ecole ?? "Votre école"} exige un code à usage unique à chaque connexion. Ajoutez Délibéra
-          à une application d’authentification (Google Authenticator, Microsoft Authenticator…).
+          {ecole ?? "Votre école"} exige un code à usage unique à chaque connexion.{" "}
+          {qrCode ? "Scannez ce QR code avec" : "Ajoutez Délibéra à"} une application
+          d’authentification (Google Authenticator, Microsoft Authenticator…).
         </p>
       </EnTeteEcran>
 
-      <div className="flex flex-col gap-3 rounded-(--radius-card) border border-border-subtle bg-bg-inset p-4">
-        <p className="text-sm font-semibold text-fg-primary">
-          Saisissez cette clé dans l’application :
-        </p>
-        <code className="rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 font-mono text-sm font-semibold tracking-wider break-all text-fg-primary">
-          {grouperCle(enrolement.secret)}
-        </code>
-        <div className="flex flex-wrap gap-2">
-          <CopyButton value={enrolement.secret} label="Copier la clé" copiedLabel="Clé copiée" />
-          {/* Sur un téléphone, le lien otpauth:// ouvre directement l'application installée. */}
-          <a href={enrolement.uri} className={buttonVariants({ variant: "secondary", size: "sm" })}>
-            <Smartphone aria-hidden />
-            Ouvrir dans l’application
-          </a>
+      <div className="flex flex-col gap-4 rounded-(--radius-card) border border-border-subtle bg-bg-inset p-4 sm:flex-row sm:items-center">
+        {qrCode ? (
+          <div className="self-center rounded-(--radius-row) bg-bg-surface p-2 shadow-(--shadow-card)">
+            <Image
+              src={qrCode}
+              alt="QR code à scanner avec votre application d’authentification"
+              width={120}
+              height={120}
+              unoptimized
+            />
+          </div>
+        ) : null}
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          {qrCode ? (
+            <p className="text-sm font-semibold text-fg-primary">Impossible de scanner ?</p>
+          ) : null}
+          <p className="text-xs text-fg-tertiary">Saisissez cette clé dans l’application :</p>
+          <code className="rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 font-mono text-sm font-semibold tracking-wider break-all text-fg-primary">
+            {grouperCle(enrolement.secret)}
+          </code>
+          <div className="flex flex-wrap gap-2">
+            <CopyButton value={enrolement.secret} label="Copier la clé" copiedLabel="Clé copiée" />
+            {/* Sur un téléphone, le lien otpauth:// ouvre directement l'application installée. */}
+            <a
+              href={enrolement.uri}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
+              <Smartphone aria-hidden />
+              Ouvrir dans l’application
+            </a>
+          </div>
         </div>
       </div>
 

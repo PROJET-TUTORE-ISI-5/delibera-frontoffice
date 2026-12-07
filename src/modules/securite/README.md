@@ -15,7 +15,7 @@ Spécifications : [SPEC.md](SPEC.md). Les appels marqués **[Proposition]** atte
 | Mot de passe oublié, lien envoyé | `/mot-de-passe-oublie` | CU18 | fait | idem |
 | Nouveau mot de passe, modifié, lien expiré | `/reinitialisation` | CU18 | fait | idem |
 | Première connexion (mot de passe) | `/activation` | CU12 | fait, branché sur l'API | idem, `feature/securite-integration-auth` |
-| Enregistrement de l'application d'authentification (étape `ENROLEMENT_TOTP`) | `/connexion/application` | CU00, CU12 | fait, branché sur l'API (sans QR code dessiné, voir écarts) | `feature/securite-integration-auth` |
+| Enregistrement de l'application d'authentification (étape `ENROLEMENT_TOTP`) | `/connexion/application` | CU00, CU12 | fait, branché sur l'API, QR code dessiné côté serveur | `feature/securite-integration-auth`, `feature/securite-qr-code` |
 | Vos accès | `/mon-compte/acces` | CU12 | fait | idem |
 | Changement imposé (étape `CHANGEMENT_MOT_DE_PASSE`) | `/connexion/mot-de-passe` | CU00 | fait, branché sur l'API | idem, `feature/securite-integration-auth` |
 | Session expirée (boîte de dialogue) | toute page de l'espace | CU00 | fait | idem |
@@ -74,6 +74,7 @@ Design system : `CheckboxTree` (installé pour l'écran des rôles), `DataGrid`,
 | `etape.test.ts` | lecture d'une réponse `ETAPE_REQUISE`, cookie de l'étape, page de chaque étape, date UTC du verrouillage |
 | `actions.test.ts` | Server Functions face à l'API simulée : session ouverte (jeton + `Set-Cookie`), étapes, codes d'erreur, 202/204, déconnexion avec cookie et origine |
 | `src/lib/session/cookies.test.ts`, `renouvellement.test.ts`, `origine.test.ts` | jeton de renouvellement lu dans `Set-Cookie`, durée de session, renouvellement (concurrent, refusé), origine du client |
+| `qr-code.test.ts` | QR code PNG d'une URI otpauth, rien pour une autre URI ou une URI trop longue |
 | `premiere-connexion.test.ts` | étapes de la première connexion, clé secrète groupée |
 | `composants/champs-mot-de-passe.test.tsx` | bouton désactivé tant que le mot de passe n'est pas robuste et confirmé |
 | `composants/ecrans-refus.test.tsx` | compte à rebours du verrouillage |
@@ -98,4 +99,4 @@ Design system : `CheckboxTree` (installé pour l'écran des rôles), `DataGrid`,
   - le jeton de renouvellement arrive dans `Set-Cookie` (`Path=/api/v1/auth`) : le serveur Next.js le recopie dans son cookie `delibera_renouvellement` limité à `/app` et le renvoie à l'API avec l'en-tête `Origin` du client web (l'origine doit figurer dans `DELIBERA_CORS_ORIGINES` de l'API) ;
   - les étapes (`CODE_TOTP`, `CHANGEMENT_MOT_DE_PASSE`, `ENROLEMENT_TOTP`) précèdent l'ouverture de la session et se suivent dans le cookie `delibera_etape` (5 min) ; le changement imposé passe de `/mon-compte/mot-de-passe` à `/connexion/mot-de-passe` et ne demande plus l'ancien mot de passe ;
   - pas de route de contexte des liens (`/auth/*/contexte`) : `/activation` et `/reinitialisation` n'affichent ni le nom ni l'adresse, et la première étape de l'activation n'affiche pas le `Stepper` (nombre d'étapes inconnu avant la réponse de l'API) ; l'identité de l'écran du code vient de la réponse de `/auth/connexion` ;
-  - QR code : l'API renvoie l'URI `otpauth://` et laisse le client dessiner le QR code. Aucune bibliothèque de QR code n'est installée (ajout de dépendance soumis à l'équipe) : l'écran propose la clé à saisir et un lien « Ouvrir dans l'application ».
+  - QR code : l'API renvoie l'URI `otpauth://` et laisse le client dessiner le QR code. Il est dessiné côté serveur avec `qrcode` (voir [0007](../../../docs/decisions/0007-qrcode.md)) ; la clé à saisir et le lien « Ouvrir dans l'application » restent proposés.
