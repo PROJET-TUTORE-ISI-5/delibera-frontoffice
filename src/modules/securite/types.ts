@@ -161,8 +161,8 @@ export type AffectationResume = {
 };
 
 /**
- * [Proposition] contrat attendu – GET /moi : profil, permissions et jurys, pour adapter le menu.
- * La route n'existe pas encore dans l'API (absente du Swagger).
+ * Utilisateur connecté, tel que l'interface l'utilise. Construit à partir de GET /moi
+ * (`MonCompteReponse` du Swagger) par `moiDepuisApi`.
  */
 export type Moi = {
   id: number;
@@ -178,6 +178,75 @@ export type Moi = {
   jurys: DesignationJury[];
   doitChangerMotDePasse: boolean;
 };
+
+const TYPES_PERIMETRE = ["ECOLE", "CYCLE", "NIVEAU"] as const;
+const QUALITES_JURY = ["PRESIDENT", "MEMBRE"] as const;
+
+function objet(v: unknown): Record<string, unknown> | undefined {
+  return typeof v === "object" && v !== null && !Array.isArray(v)
+    ? (v as Record<string, unknown>)
+    : undefined;
+}
+
+function texte(v: unknown): string | undefined {
+  return typeof v === "string" && v !== "" ? v : undefined;
+}
+
+function liste(v: unknown): unknown[] {
+  return Array.isArray(v) ? v : [];
+}
+
+/**
+ * GET /moi (`MonCompteReponse` : `ecole { id, nom, sigle }`, `roles[{ code, libelle,
+ * perimetre { type, id, libelle }, dateDebut, dateFin }]`, `permissions[]`, `jurys[]`) -> `Moi`.
+ * L'API ne donne pas le fuseau de l'école : celui par défaut est pris. Le changement de mot de
+ * passe imposé est une étape de la connexion (CHANGEMENT_MOT_DE_PASSE), pas un champ de /moi.
+ */
+export function moiDepuisApi(donnees: unknown, fuseauParDefaut: string): Moi {
+  const d = objet(donnees) ?? {};
+  const ecole = objet(d.ecole);
+  const idEcole = ecole?.id;
+  return {
+    id: typeof d.id === "number" ? d.id : 0,
+    nom: texte(d.nom) ?? "",
+    prenom: texte(d.prenom) ?? "",
+    email: texte(d.email) ?? "",
+    ecole:
+      ecole && typeof idEcole === "number"
+        ? {
+            id: idEcole,
+            code: texte(ecole.sigle) ?? texte(ecole.nom) ?? "",
+            nom: texte(ecole.nom) ?? texte(ecole.sigle) ?? "",
+            fuseauHoraire: texte(ecole.fuseauHoraire) ?? fuseauParDefaut,
+          }
+        : undefined,
+    permissions: liste(d.permissions).filter((p): p is string => typeof p === "string"),
+    affectations: liste(d.roles).flatMap((r): AffectationResume[] => {
+      const role = objet(r);
+      const perimetre = objet(role?.perimetre);
+      const type = TYPES_PERIMETRE.find((t) => t === perimetre?.type) ?? "ECOLE";
+      const libelle = texte(role?.libelle) ?? texte(role?.code);
+      if (!libelle) return [];
+      return [
+        {
+          role: libelle,
+          typePerimetre: type,
+          perimetre: texte(perimetre?.libelle),
+          debut: texte(role?.dateDebut),
+          fin: texte(role?.dateFin),
+        },
+      ];
+    }),
+    jurys: liste(d.jurys).flatMap((j): DesignationJury[] => {
+      const jury = objet(j);
+      const qualite = QUALITES_JURY.find((q) => q === jury?.qualite);
+      return jury && typeof jury.deliberationId === "number" && qualite
+        ? [{ deliberationId: jury.deliberationId, qualite }]
+        : [];
+    }),
+    doitChangerMotDePasse: d.doitChangerMotDePasse === true,
+  };
+}
 
 /** Utilisateur fictif de DELIBERA_SESSION_FICTIVE (développement seulement). */
 export const MOI_FICTIF: Moi = {

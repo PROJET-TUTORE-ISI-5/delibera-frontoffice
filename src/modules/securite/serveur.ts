@@ -6,12 +6,14 @@ import { cache } from "react";
 import { appelerApi, lireApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
+import { FUSEAU_PAR_DEFAUT } from "@/lib/format";
 import { lireEtape } from "@/lib/session/serveur";
 
 import { decoderEtape } from "./etape";
 import {
   CODES_SECURITE,
   MOI_FICTIF,
+  moiDepuisApi,
   type EnrolementTotp,
   type EtapeConnexion,
   type EtapeEnCours,
@@ -28,7 +30,7 @@ import {
  */
 export const lireMoi = cache(async (): Promise<Moi> => {
   if (config.sessionFictive) return MOI_FICTIF;
-  return lireApi<Moi>("/moi");
+  return moiDepuisApi(await lireApi<unknown>("/moi"), FUSEAU_PAR_DEFAUT);
 });
 
 const TITULAIRE_FICTIF: Titulaire = {
