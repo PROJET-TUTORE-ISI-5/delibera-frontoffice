@@ -8,6 +8,7 @@ import {
   cookiesDeSession,
   remplacerCookies,
 } from "@/lib/session/cookies";
+import { origineClient } from "@/lib/session/origine";
 import { renouvelerJetons } from "@/lib/session/renouvellement";
 
 /**
@@ -37,9 +38,18 @@ export async function proxy(request: NextRequest) {
   }
 
   if (renouvellement) {
-    const jetons = await renouvelerJetons(reglages.apiUrl, renouvellement, reglages.delaiApi);
-    if (jetons) {
-      const nouveaux = cookiesDeSession(jetons, {
+    const issue = await renouvelerJetons(
+      reglages.apiUrl,
+      renouvellement,
+      reglages.delaiApi,
+      origineClient(request.headers, request.nextUrl),
+    );
+    // Un autre onglet vient de renouveler : ses cookies sont les bons, on recharge la page avec.
+    if (issue.statut === "concurrent") {
+      return NextResponse.redirect(request.nextUrl.clone());
+    }
+    if (issue.statut === "renouvele") {
+      const nouveaux = cookiesDeSession(issue.jetons, {
         basePath: reglages.basePath,
         secure: reglages.cookiesSecurises,
         dureeRenouvellement: reglages.dureeRenouvellement,

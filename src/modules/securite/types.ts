@@ -1,69 +1,77 @@
 import type { DesignationJury } from "@/lib/permissions";
-import type { JetonsSession } from "@/lib/session/cookies";
 
 /**
- * Contrat attendu des routes /api/v1/auth/** et /api/v1/moi de delibera-core-api (M1).
- * Ces routes sont encore des [Proposition] du SPEC.md de l'API : tout changement de leur côté se
- * reporte ici et dans modules/securite/SPEC.md, section « Contrat de l'API ».
+ * Contrat des routes /api/v1/auth/** de delibera-core-api (M1), d'après le Swagger
+ * (http://<EC2_HOST>/v3/api-docs, étiquette « Authentification ») et les records AuthDto.
+ * /api/v1/moi n'existe pas encore côté API : son type reste une [Proposition] (plus bas).
  */
 
-/** Réponse de POST /auth/connexion (record ResultatConnexion). */
-export type ResultatConnexion = {
-  /** Vrai si l'école exige un code TOTP : la session n'est ouverte qu'après POST /auth/code. */
-  doubleAuthentificationRequise: boolean;
-  /** Vrai à la première connexion : le mot de passe doit être changé avant toute autre action. */
-  doitChangerMotDePasse: boolean;
-  /** Présents si la session est ouverte. */
-  jetons?: JetonsSession;
-  /** Jeton court qui relie l'étape du code à la connexion (si doubleAuthentificationRequise). */
-  jetonIntermediaire?: string;
+/** Étape qui reste à franchir avant l'ouverture de la session (enum EtapeConnexion). */
+export type EtapeConnexion = "CODE_TOTP" | "CHANGEMENT_MOT_DE_PASSE" | "ENROLEMENT_TOTP";
+
+/** Identité de la personne, donnée seulement après la vérification du mot de passe. */
+export type IdentiteConnexion = {
+  prenom?: string;
+  nom?: string;
+  email?: string;
+  nomEcole?: string;
+  sigleEcole?: string;
 };
+
+/** Jeton d'accès (corps) ; le jeton de renouvellement est dans le cookie de l'API, jamais ici. */
+export type JetonsReponse = { jetonAcces: string; expireDans: number };
+
+/**
+ * Réponse de /auth/connexion, /auth/activation, /auth/code, /auth/mot-de-passe-initial et
+ * /auth/enrolement/confirmation : session ouverte, ou étape suivante avec son jeton.
+ */
+export type ConnexionReponse = {
+  statut: "SESSION_OUVERTE" | "ETAPE_REQUISE";
+  /** Présent si statut = SESSION_OUVERTE. */
+  session?: JetonsReponse;
+  /** Présents si statut = ETAPE_REQUISE. */
+  etape?: EtapeConnexion;
+  jetonEtape?: string;
+  /** Validité du jeton d'étape, en secondes (5 min). */
+  jetonEtapeExpireDans?: number;
+  identite?: IdentiteConnexion;
+  /** Essais restants avant le verrouillage, pour l'étape CODE_TOTP. */
+  tentativesRestantes?: number;
+};
+
+/** Réponse de /auth/enrolement : le client dessine le QR code de `uri` (otpauth://totp/…). */
+export type EnrolementTotp = { secret: string; uri: string };
+
+export type ConnexionRequete = { email: string; motDePasse: string };
+export type ActivationRequete = { jeton: string; motDePasse: string };
+export type MotDePasseOublieRequete = { email: string };
+export type ReinitialisationRequete = { jeton: string; nouveauMotDePasse: string };
+export type CodeRequete = { jetonEtape: string; code: string };
+export type MotDePasseInitialRequete = { jetonEtape: string; nouveauMotDePasse: string };
+export type JetonEtapeRequete = { jetonEtape: string };
 
 /** Personne dont le mot de passe vient d'être vérifié (jamais avant : planche « règles de confidentialité »). */
 export type Titulaire = {
   prenom: string;
   nom: string;
   email: string;
-  /** École de rattachement : code court (SJI) et nom (Saint Jean Ingénieur). */
+  /** École de rattachement : sigle (SJI) et nom (Saint Jean Ingénieur). */
   ecole?: { code: string; nom: string };
 };
 
 /**
- * [Proposition] contrat attendu – POST /auth/code/contexte { jetonIntermediaire } :
- * identité affichée sur l'écran du code (le mot de passe a déjà été vérifié).
+ * Parcours qui a mené à l'étape : connexion ordinaire, ou première connexion avec le lien
+ * d'activation (CU12), qui se termine sur « Vos accès ».
  */
-export type ContexteCode = { titulaire: Titulaire };
+export type Parcours = "connexion" | "activation";
 
-/**
- * [Proposition] contrat attendu – POST /auth/activation/contexte { jeton } (lien de 72 h) :
- * de quoi accueillir la personne à sa première connexion.
- */
-export type ContexteActivation = {
-  titulaire: Titulaire;
-  /** L'école exige la double authentification : le parcours compte alors trois étapes. */
-  doubleAuthentificationExigee: boolean;
-};
-
-/** [Proposition] contrat attendu – POST /auth/reinitialisation/contexte { jeton } (lien de 30 min). */
-export type ContexteReinitialisation = { email: string };
-
-/**
- * [Proposition] contrat attendu – réponse de POST /auth/activation { jeton, motDePasse }.
- * Sans double authentification, la session est ouverte (jetons). Sinon, l'API renvoie de quoi
- * enrôler l'application d'authentification, puis POST /auth/totp/activation ouvre la session.
- */
-export type ResultatActivation = {
-  jetons?: JetonsSession;
-  enrolement?: EnrolementTotp;
-};
-
-export type EnrolementTotp = {
-  /** Relie l'étape « Vérification » à l'activation (gardé dans le cookie delibera_code). */
-  jetonIntermediaire: string;
-  /** Clé secrète en base 32, à saisir à la main si le QR code ne se scanne pas. */
-  cleSecrete: string;
-  /** QR code de l'URI otpauth://, déjà rendu par l'API (data:image/png;base64,… ou svg). */
-  qrCode: string;
+/** Étape en cours, gardée dans le cookie httpOnly delibera_etape (modules/securite/etape.ts). */
+export type EtapeEnCours = {
+  etape: EtapeConnexion;
+  jetonEtape: string;
+  parcours: Parcours;
+  titulaire?: Titulaire;
+  tentativesRestantes?: number;
 };
 
 /** [Proposition] contrat attendu – POST /auth/google/autorisation { redirection }. */
@@ -76,20 +84,28 @@ export type AutorisationGoogle = {
 
 /**
  * Codes d'erreur de l'API M1 dont dépend l'affichage (le client se fie au code, jamais au texte).
- * [Proposition] tant qu'ils ne figurent pas dans le Swagger.
+ * Source : README du module securite de delibera-core-api, « Codes d'erreur ».
  */
 export const CODES_SECURITE = {
-  /** Bon mot de passe, compte désactivé : écran dédié, sans motif. Extension : titulaire. */
+  /** 401, réponse neutre : adresse inconnue, mot de passe faux, compte non activé ou verrouillé. */
+  IDENTIFIANTS_INVALIDES: "IDENTIFIANTS_INVALIDES",
+  /** 403, bon mot de passe, compte désactivé : écran dédié, sans motif. */
   COMPTE_DESACTIVE: "COMPTE_DESACTIVE",
-  /** Bon mot de passe, école suspendue : écran dédié. Extension : titulaire. */
+  /** 403, bon mot de passe, école suspendue : écran dédié. */
   ECOLE_SUSPENDUE: "ECOLE_SUSPENDUE",
-  /** 5e code faux, mot de passe déjà vérifié. Extensions : titulaire, deverrouillageA (ISO). */
+  /** 423, code TOTP faux de trop. Extension : verrouilleJusqua (UTC, sans fuseau). */
   COMPTE_VERROUILLE: "COMPTE_VERROUILLE",
-  /** Code TOTP faux ou expiré. Extension : tentativesRestantes. */
-  CODE_INCORRECT: "CODE_INCORRECT",
-  /** Lien d'activation ou de réinitialisation expiré ou déjà utilisé. */
-  LIEN_EXPIRE: "LIEN_EXPIRE",
-  /** Adresse Google rattachée à aucun compte. Extension : email (adresse Google). */
+  /** 422, code TOTP faux. Extension : tentativesRestantes. */
+  CODE_INVALIDE: "CODE_INVALIDE",
+  /** 401, jeton d'étape absent, expiré (5 min), consommé, révoqué ou d'une autre étape. */
+  JETON_ETAPE_INVALIDE: "JETON_ETAPE_INVALIDE",
+  /** 409, confirmation de l'enrôlement sans QR code demandé. */
+  ENROLEMENT_NON_DEMARRE: "ENROLEMENT_NON_DEMARRE",
+  /** 401, lien d'activation ou de réinitialisation inconnu, expiré ou déjà utilisé. */
+  LIEN_INVALIDE: "LIEN_INVALIDE",
+  /** 422, politique de mot de passe. Extension : reglesNonRespectees. */
+  MOT_DE_PASSE_NON_CONFORME: "MOT_DE_PASSE_NON_CONFORME",
+  /** [Proposition] Adresse Google rattachée à aucun compte. Extension : email (adresse Google). */
   COMPTE_GOOGLE_NON_RATTACHE: "COMPTE_GOOGLE_NON_RATTACHE",
 } as const;
 
@@ -105,19 +121,19 @@ export type IssueGoogleAffichee =
   | { type: "desactive" | "suspendue"; titulaire?: Titulaire }
   | { type: "echec" };
 
-/** Lit l'extension `titulaire` d'une erreur de l'API, si elle a la forme attendue. */
-export function titulaireDe(extension: unknown): Titulaire | undefined {
-  if (typeof extension !== "object" || extension === null) return undefined;
-  const t = extension as Record<string, unknown>;
-  if (typeof t.prenom !== "string" || typeof t.nom !== "string") return undefined;
-  const ecole = t.ecole as Record<string, unknown> | undefined;
+/** Titulaire à afficher, d'après l'identité renvoyée par l'API (IdentiteConnexion). */
+export function titulaireDe(identite: unknown): Titulaire | undefined {
+  if (typeof identite !== "object" || identite === null) return undefined;
+  const i = identite as Record<string, unknown>;
+  if (typeof i.prenom !== "string" || typeof i.nom !== "string") return undefined;
   return {
-    prenom: t.prenom,
-    nom: t.nom,
-    email: typeof t.email === "string" ? t.email : "",
+    prenom: i.prenom,
+    nom: i.nom,
+    email: typeof i.email === "string" ? i.email : "",
+    // L'administrateur de la plateforme n'a pas d'école.
     ecole:
-      ecole && typeof ecole.code === "string" && typeof ecole.nom === "string"
-        ? { code: ecole.code, nom: ecole.nom }
+      typeof i.sigleEcole === "string" && typeof i.nomEcole === "string"
+        ? { code: i.sigleEcole, nom: i.nomEcole }
         : undefined,
   };
 }
@@ -144,7 +160,10 @@ export type AffectationResume = {
   fin?: string;
 };
 
-/** Réponse de GET /moi : profil, permissions et jurys, pour adapter le menu. */
+/**
+ * [Proposition] contrat attendu – GET /moi : profil, permissions et jurys, pour adapter le menu.
+ * La route n'existe pas encore dans l'API (absente du Swagger).
+ */
 export type Moi = {
   id: number;
   nom: string;

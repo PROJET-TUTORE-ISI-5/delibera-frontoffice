@@ -136,9 +136,15 @@ export function EcranCode({ suite, titulaire }: { suite: string; titulaire?: Tit
           Vérifier
         </BoutonEnvoi>
       </form>
-      <Link href={ROUTES.plusDAcces} className={buttonVariants({ variant: "ghost" })}>
-        Je n’ai plus accès à mon application
-      </Link>
+      {etat.etapeExpiree ? (
+        <Link href={ROUTES.connexion} className={buttonVariants({ variant: "primary" })}>
+          Se reconnecter
+        </Link>
+      ) : (
+        <Link href={ROUTES.plusDAcces} className={buttonVariants({ variant: "ghost" })}>
+          Je n’ai plus accès à mon application
+        </Link>
+      )}
     </div>
   );
 }

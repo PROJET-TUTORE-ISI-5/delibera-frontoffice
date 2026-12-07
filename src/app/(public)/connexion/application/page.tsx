@@ -1,0 +1,51 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+
+import { MessageFormulaire } from "@/components/espace/formulaire";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ROUTES, valeurParametre } from "@/lib/routes";
+import { EcranEnrolement } from "@/modules/securite/composants/ecran-enrolement";
+import { LienRetour } from "@/modules/securite/composants/elements";
+import { demarrerEnrolement, lireEtapeEnCours } from "@/modules/securite/serveur";
+
+export const metadata: Metadata = { title: "Activez la double authentification" };
+
+/**
+ * CU00, CU12 – étape ENROLEMENT_TOTP : l'école exige la double authentification et le compte n'a
+ * pas encore d'application. La page demande le secret à l'API (POST /auth/enrolement) à chaque
+ * affichage : un rechargement donne un nouveau secret, le précédent ne vaut plus.
+ */
+export default function PageEnrolement({ searchParams }: PageProps<"/connexion/application">) {
+  return (
+    <Suspense fallback={<Skeleton className="h-[28rem] w-full" />}>
+      <Enrolement searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function Enrolement({
+  searchParams,
+}: Pick<PageProps<"/connexion/application">, "searchParams">) {
+  const [{ suite }, etape] = await Promise.all([searchParams, lireEtapeEnCours("ENROLEMENT_TOTP")]);
+  if (!etape) redirect(ROUTES.connexion);
+
+  const resultat = await demarrerEnrolement(etape.jetonEtape);
+  if (resultat.etat === "expire") redirect(ROUTES.connexion);
+  if (resultat.etat === "indisponible") {
+    return (
+      <div className="flex flex-col gap-4">
+        <MessageFormulaire message={resultat.message} />
+        <LienRetour />
+      </div>
+    );
+  }
+  return (
+    <EcranEnrolement
+      enrolement={resultat.enrolement}
+      suite={valeurParametre(suite)}
+      parcours={etape.parcours}
+      ecole={etape.titulaire?.ecole?.code}
+    />
+  );
+}

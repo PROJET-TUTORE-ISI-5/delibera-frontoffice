@@ -23,13 +23,14 @@ describe("libelleRole", () => {
 });
 
 describe("titulaireDe", () => {
-  it("lit l'identité jointe à une réponse de l'API", () => {
+  it("lit l'identité jointe à une réponse de l'API (IdentiteConnexion)", () => {
     expect(
       titulaireDe({
         prenom: "Awa",
         nom: "Fictive",
         email: "awa.fictive@exemple.cm",
-        ecole: { code: "ECO", nom: "École d'exemple" },
+        sigleEcole: "ECO",
+        nomEcole: "École d'exemple",
       }),
     ).toEqual({
       prenom: "Awa",
@@ -44,9 +45,9 @@ describe("titulaireDe", () => {
     expect(titulaireDe(null)).toBeUndefined();
   });
 
-  it("garde l'identité sans école quand l'école est mal formée", () => {
+  it("présente sans école l'administrateur de la plateforme", () => {
     expect(
-      titulaireDe({ prenom: "Awa", nom: "Fictive", ecole: { code: 1 } })?.ecole,
+      titulaireDe({ prenom: "Awa", nom: "Fictive", sigleEcole: "ECO" })?.ecole,
     ).toBeUndefined();
   });
 });

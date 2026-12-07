@@ -1,6 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { messageCodeIncorrect } from "./messages";
+import { messageCodeIncorrect, messageMotDePasseNonConforme } from "./messages";
+
+describe("messageMotDePasseNonConforme", () => {
+  it("cite les règles non respectées renvoyées par l'API", () => {
+    // Étant donné un refus MOT_DE_PASSE_NON_CONFORME / Quand on compose le message / Alors il les cite
+    expect(messageMotDePasseNonConforme(["MAJUSCULE", "CONTIENT_IDENTITE"])).toBe(
+      "Mot de passe refusé : il manque une majuscule, il contient votre nom, votre prénom ou votre adresse e-mail.",
+    );
+  });
+
+  it("reste général pour des règles inconnues ou absentes", () => {
+    expect(messageMotDePasseNonConforme(["NOUVELLE_REGLE"])).toBe(
+      "Ce mot de passe ne respecte pas toutes les règles.",
+    );
+    expect(messageMotDePasseNonConforme(undefined)).toBe(
+      "Ce mot de passe ne respecte pas toutes les règles.",
+    );
+  });
+});
 
 describe("messageCodeIncorrect", () => {
   it("annonce le nombre de tentatives restantes", () => {

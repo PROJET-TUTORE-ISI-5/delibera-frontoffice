@@ -104,7 +104,7 @@ export function EcranLienExpire({ lien }: { lien: "reinitialisation" | "activati
 }
 
 /** CU18 – nouveau mot de passe avec le lien reçu (maquettes « Nouveau mot de passe », « Mot de passe modifié »). */
-export function EcranNouveauMotDePasse({ jeton, email }: { jeton: string; email: string }) {
+export function EcranNouveauMotDePasse({ jeton, email }: { jeton: string; email?: string }) {
   const [etat, action] = useActionState<EtatFormulaire, FormData>(reinitialiser, {});
 
   if (etat.lienExpire) return <EcranLienExpire lien="reinitialisation" />;
@@ -128,8 +128,8 @@ export function EcranNouveauMotDePasse({ jeton, email }: { jeton: string; email:
     <div className="flex flex-col gap-4">
       <EnTeteEcran titre="Nouveau mot de passe">
         <p>
-          Pour le compte {email}. Choisissez un mot de passe que vous n’utilisez nulle part
-          ailleurs.
+          {email ? `Pour le compte ${email}. ` : ""}Choisissez un mot de passe que vous n’utilisez
+          nulle part ailleurs.
         </p>
       </EnTeteEcran>
       <form action={action} className="flex flex-col gap-4" noValidate>

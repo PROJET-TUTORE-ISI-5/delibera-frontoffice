@@ -9,18 +9,33 @@
 
 export const COOKIE_ACCES = "delibera_acces";
 export const COOKIE_RENOUVELLEMENT = "delibera_renouvellement";
-/** Étape intermédiaire de la double authentification (jeton court remis par l'API). */
-export const COOKIE_CODE_EN_ATTENTE = "delibera_code";
+/**
+ * Étape de connexion en cours (code TOTP, changement de mot de passe, enrôlement) : jeton d'étape
+ * remis par l'API, valable 5 min, et identité de la personne dont le mot de passe a été vérifié.
+ */
+export const COOKIE_ETAPE = "delibera_etape";
+
+/**
+ * Cookie posé par l'API (Set-Cookie, Path=/api/v1/auth) pour le jeton de renouvellement. Le
+ * serveur Next.js le lit dans la réponse et le recopie dans COOKIE_RENOUVELLEMENT, limité à /app :
+ * le navigateur ne le reçoit jamais de l'API elle-même.
+ */
+export const COOKIE_API_RENOUVELLEMENT = "delibera_renouvellement";
 
 /** Marge retirée à la durée du jeton d'accès : le cookie expire avant le jeton. */
 export const MARGE_EXPIRATION_S = 30;
 
-/** Jetons d'une session, tels que renvoyés par l'API (record JetonsSession, M1). */
+/**
+ * Jetons d'une session ouverte ou renouvelée. L'API renvoie `jetonAcces` et `expireDans` dans le
+ * corps (JetonsReponse) et le jeton de renouvellement dans l'en-tête Set-Cookie.
+ */
 export type JetonsSession = {
   jetonAcces: string;
   jetonRenouvellement: string;
   /** Durée de validité du jeton d'accès, en secondes (900 pour 15 min). */
   expireDans: number;
+  /** Temps restant avant la fin de la session (Max-Age du cookie de l'API), en secondes. */
+  dureeRenouvellement?: number;
 };
 
 export type OptionsCookie = {
@@ -41,6 +56,11 @@ export function cookiesDeSession(
   reglages: { basePath: string; secure: boolean; dureeRenouvellement: number },
 ): Array<{ name: string; value: string; options: OptionsCookie }> {
   const dureeAcces = Math.max(jetons.expireDans - MARGE_EXPIRATION_S, 1);
+  // L'API reste seule juge de la fin de session : le cookie ne lui survit jamais.
+  const dureeRenouvellement =
+    jetons.dureeRenouvellement !== undefined && jetons.dureeRenouvellement > 0
+      ? Math.min(jetons.dureeRenouvellement, reglages.dureeRenouvellement)
+      : reglages.dureeRenouvellement;
   return [
     {
       name: COOKIE_ACCES,
@@ -50,12 +70,12 @@ export function cookiesDeSession(
     {
       name: COOKIE_RENOUVELLEMENT,
       value: jetons.jetonRenouvellement,
-      options: optionsCookie(reglages.basePath, reglages.secure, reglages.dureeRenouvellement),
+      options: optionsCookie(reglages.basePath, reglages.secure, dureeRenouvellement),
     },
   ];
 }
 
-/** Valide la forme d'une réponse de l'API avant d'en faire des cookies. */
+/** Valide la forme des jetons avant d'en faire des cookies. */
 export function estJetonsSession(valeur: unknown): valeur is JetonsSession {
   if (typeof valeur !== "object" || valeur === null) return false;
   const v = valeur as Record<string, unknown>;
@@ -67,6 +87,49 @@ export function estJetonsSession(valeur: unknown): valeur is JetonsSession {
     typeof v.expireDans === "number" &&
     v.expireDans > 0
   );
+}
+
+/**
+ * Jeton de renouvellement lu dans les en-têtes Set-Cookie d'une réponse de l'API.
+ * Un cookie vidé (déconnexion, refus) ou absent donne `undefined`.
+ */
+export function jetonRenouvellementDepuis(
+  setCookies: readonly string[],
+): { valeur: string; maxAge?: number } | undefined {
+  for (const ligne of setCookies) {
+    const [paire = "", ...attributs] = ligne.split(";");
+    const egal = paire.indexOf("=");
+    if (egal < 0 || paire.slice(0, egal).trim() !== COOKIE_API_RENOUVELLEMENT) continue;
+    const valeur = paire.slice(egal + 1).trim();
+    if (!valeur) return undefined;
+    const maxAge = attributs
+      .map((a) => a.trim().split("="))
+      .find(([nom]) => nom?.toLowerCase() === "max-age")?.[1];
+    const secondes = maxAge !== undefined ? Number.parseInt(maxAge, 10) : Number.NaN;
+    return Number.isFinite(secondes) ? { valeur, maxAge: secondes } : { valeur };
+  }
+  return undefined;
+}
+
+/**
+ * Jetons d'une session à partir d'une réponse de l'API : `{ jetonAcces, expireDans }` dans le
+ * corps, jeton de renouvellement dans Set-Cookie. `undefined` si l'un des deux manque.
+ */
+export function jetonsDepuisReponse(
+  corps: unknown,
+  setCookies: readonly string[],
+): JetonsSession | undefined {
+  if (typeof corps !== "object" || corps === null) return undefined;
+  const { jetonAcces, expireDans } = corps as Record<string, unknown>;
+  const renouvellement = jetonRenouvellementDepuis(setCookies);
+  if (!renouvellement) return undefined;
+  const jetons = {
+    jetonAcces,
+    expireDans,
+    jetonRenouvellement: renouvellement.valeur,
+    dureeRenouvellement: renouvellement.maxAge,
+  };
+  return estJetonsSession(jetons) ? jetons : undefined;
 }
 
 /** En-tête Cookie d'une requête, avec certains cookies remplacés (après un renouvellement). */

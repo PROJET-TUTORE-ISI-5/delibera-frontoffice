@@ -10,13 +10,14 @@ Spécifications : [SPEC.md](SPEC.md). Les appels marqués **[Proposition]** atte
 | Connexion, échec neutre | `/connexion` | CU00 | fait | idem |
 | Connexion avec Google (en cours, non rattaché) | `/connexion`, `/connexion/google/*` | CU00 [Proposition] | fait, contrat à valider | idem |
 | Compte désactivé, école suspendue | `/connexion` | CU00 | fait, contrat à valider | idem |
-| Code de vérification, compte verrouillé | `/connexion/code` | CU00 | fait | idem |
+| Code de vérification, compte verrouillé | `/connexion/code` | CU00 | fait, branché sur l'API | idem, `feature/securite-integration-auth` |
 | Plus d'accès à l'application | `/connexion/code/plus-d-acces` | CU00 | fait | idem |
 | Mot de passe oublié, lien envoyé | `/mot-de-passe-oublie` | CU18 | fait | idem |
 | Nouveau mot de passe, modifié, lien expiré | `/reinitialisation` | CU18 | fait | idem |
-| Première connexion (mot de passe, vérification) | `/activation` | CU12 | fait, contrat à valider | idem |
+| Première connexion (mot de passe) | `/activation` | CU12 | fait, branché sur l'API | idem, `feature/securite-integration-auth` |
+| Enregistrement de l'application d'authentification (étape `ENROLEMENT_TOTP`) | `/connexion/application` | CU00, CU12 | fait, branché sur l'API (sans QR code dessiné, voir écarts) | `feature/securite-integration-auth` |
 | Vos accès | `/mon-compte/acces` | CU12 | fait | idem |
-| Changement imposé | `/mon-compte/mot-de-passe` | CU00 | fait | idem |
+| Changement imposé (étape `CHANGEMENT_MOT_DE_PASSE`) | `/connexion/mot-de-passe` | CU00 | fait, branché sur l'API | idem, `feature/securite-integration-auth` |
 | Session expirée (boîte de dialogue) | toute page de l'espace | CU00 | fait | idem |
 | Utilisateurs : comptes, filtres, fiche, création, modification, désactivation, déverrouillage, lien, double authentification | `/utilisateurs` | CU12 | fait, contrat à valider | `feature/securite-utilisateurs` |
 | Rôles et permissions : liste, matrice des permissions, création, modification, duplication, suppression | `/roles` | CU16 | fait, contrat à valider | `feature/securite-utilisateurs` |
@@ -25,18 +26,17 @@ Spécifications : [SPEC.md](SPEC.md). Les appels marqués **[Proposition]** atte
 
 | Verbe | Route de l'API | Où (serveur.ts, api.ts, actions.ts) | Erreurs traitées |
 | --- | --- | --- | --- |
-| GET | `/moi` | `serveur.ts` (`lireMoi`) | 401 (session) |
-| POST | `/auth/connexion` | `actions.ts` (`connecter`) | message neutre, `COMPTE_DESACTIVE`, `ECOLE_SUSPENDUE` |
-| POST | `/auth/code` | `actions.ts` (`verifierCode`) | `CODE_INCORRECT`, `COMPTE_VERROUILLE`, 401 |
-| POST | `/auth/code/contexte` | `serveur.ts` (`lireContexteCode`) | échec : écran sans carte d'identité |
+| GET | `/moi` | `serveur.ts` (`lireMoi`) | 401 (session) — **[Proposition], route absente de l'API** |
+| POST | `/auth/connexion` | `actions.ts` (`connecter`) | `IDENTIFIANTS_INVALIDES` et tout 4xx : message neutre ; `COMPTE_DESACTIVE`, `ECOLE_SUSPENDUE` : écran dédié |
+| POST | `/auth/code` | `actions.ts` (`verifierCode`) | `CODE_INVALIDE` (`tentativesRestantes`), `COMPTE_VERROUILLE` (`verrouilleJusqua`, UTC), `COMPTE_DESACTIVE`, `ECOLE_SUSPENDUE`, `JETON_ETAPE_INVALIDE` |
+| POST | `/auth/mot-de-passe-initial` | `actions.ts` (`changerMotDePasse`) | `MOT_DE_PASSE_NON_CONFORME` (`reglesNonRespectees`) sur le champ, `JETON_ETAPE_INVALIDE` |
+| POST | `/auth/enrolement` | `serveur.ts` (`demarrerEnrolement`) | `JETON_ETAPE_INVALIDE` : retour à la connexion ; autre : message |
+| POST | `/auth/enrolement/confirmation` | `actions.ts` (`confirmerEnrolement`) | `CODE_INVALIDE`, `ENROLEMENT_NON_DEMARRE`, `JETON_ETAPE_INVALIDE` |
+| POST | `/auth/renouvellement` | `lib/session/renouvellement.ts` (proxy, relais) | `RENOUVELLEMENT_CONCURRENT` : session gardée ; autre refus : cookies effacés |
 | POST | `/auth/deconnexion` | `actions.ts` (`deconnecter`) | ignorées (cookies effacés quand même) |
-| POST | `/auth/mot-de-passe-oublie` | `actions.ts` (`demanderReinitialisation`) | réponse toujours identique |
-| POST | `/auth/reinitialisation/contexte` | `serveur.ts` | 4xx : lien expiré |
-| POST | `/auth/reinitialisation` | `actions.ts` (`reinitialiser`) | `LIEN_EXPIRE`, 4xx de validation |
-| POST | `/auth/activation/contexte` | `serveur.ts` | 4xx : lien expiré |
-| POST | `/auth/activation` | `actions.ts` (`activer`) | `LIEN_EXPIRE`, 4xx de validation |
-| POST | `/auth/totp/activation` | `actions.ts` (`activerDoubleAuthentification`) | `CODE_INCORRECT`, 401 |
-| PUT | `/moi/mot-de-passe` | `actions.ts` (`changerMotDePasse`) | 4xx sur le champ concerné |
+| POST | `/auth/mot-de-passe-oublie` | `actions.ts` (`demanderReinitialisation`) | 202, réponse toujours identique ; seule une panne (5xx) s'affiche |
+| POST | `/auth/reinitialisation` | `actions.ts` (`reinitialiser`) | 204 ; `LIEN_INVALIDE`, `MOT_DE_PASSE_NON_CONFORME` sur le champ |
+| POST | `/auth/activation` | `actions.ts` (`activer`) | `LIEN_INVALIDE`, `MOT_DE_PASSE_NON_CONFORME` sur le champ |
 | GET | `/utilisateurs`, `/utilisateurs/{id}` | `utilisateurs/serveur.ts` | 401 (session), 403 (« Accès non autorisé ») |
 | GET | `/roles?attribuables=true`, `/referentiel/perimetres` | `utilisateurs/serveur.ts` | error.tsx de l'espace |
 | POST, PUT | `/utilisateurs`, `/utilisateurs/{id}` | `utilisateurs/actions.ts` (`enregistrerCompte`) | `EMAIL_DEJA_UTILISE` sur le champ, violations par champ |
@@ -70,7 +70,10 @@ Design system : `CheckboxTree` (installé pour l'écran des rôles), `DataGrid`,
 | --- | --- |
 | `types.test.ts` | `libelleRole`, `titulaireDe`, `initiales` |
 | `schemas.test.ts` | jauge de robustesse, critères, confirmation du nouveau mot de passe |
-| `messages.test.ts` | message du code faux et nombre d'essais restants |
+| `messages.test.ts` | message du code faux et nombre d'essais restants, règles du mot de passe refusées |
+| `etape.test.ts` | lecture d'une réponse `ETAPE_REQUISE`, cookie de l'étape, page de chaque étape, date UTC du verrouillage |
+| `actions.test.ts` | Server Functions face à l'API simulée : session ouverte (jeton + `Set-Cookie`), étapes, codes d'erreur, 202/204, déconnexion avec cookie et origine |
+| `src/lib/session/cookies.test.ts`, `renouvellement.test.ts`, `origine.test.ts` | jeton de renouvellement lu dans `Set-Cookie`, durée de session, renouvellement (concurrent, refusé), origine du client |
 | `premiere-connexion.test.ts` | étapes de la première connexion, clé secrète groupée |
 | `composants/champs-mot-de-passe.test.tsx` | bouton désactivé tant que le mot de passe n'est pas robuste et confirmé |
 | `composants/ecrans-refus.test.tsx` | compte à rebours du verrouillage |
@@ -91,3 +94,8 @@ Design system : `CheckboxTree` (installé pour l'écran des rôles), `DataGrid`,
 - Rôles : `GET /permissions` renvoie `{ code, libelle, groupe }`, et l'écran regroupe par `groupe` dans l'ordre reçu [Proposition]. Les libellés et les cinq groupes viennent de la maquette.
 - Rôles : « Dupliquer » (SPEC.md) et « Supprimer le rôle » n'apparaissent pas dans la maquette, qui ne montre qu'un rôle personnalisé ; ils sont placés dans le pied de l'éditeur. « Dupliquer » est aussi proposé pour un rôle personnalisé.
 - Couverture `/bienvenue` : un visiteur sans session y arrive au lieu de `/connexion` (choix validé pendant la réalisation des maquettes).
+- Authentification (branche `feature/securite-integration-auth`) : alignée sur le Swagger de l'API, qui prime sur les [Proposition] du SPEC.md (AGENT.md §1). Conséquences :
+  - le jeton de renouvellement arrive dans `Set-Cookie` (`Path=/api/v1/auth`) : le serveur Next.js le recopie dans son cookie `delibera_renouvellement` limité à `/app` et le renvoie à l'API avec l'en-tête `Origin` du client web (l'origine doit figurer dans `DELIBERA_CORS_ORIGINES` de l'API) ;
+  - les étapes (`CODE_TOTP`, `CHANGEMENT_MOT_DE_PASSE`, `ENROLEMENT_TOTP`) précèdent l'ouverture de la session et se suivent dans le cookie `delibera_etape` (5 min) ; le changement imposé passe de `/mon-compte/mot-de-passe` à `/connexion/mot-de-passe` et ne demande plus l'ancien mot de passe ;
+  - pas de route de contexte des liens (`/auth/*/contexte`) : `/activation` et `/reinitialisation` n'affichent ni le nom ni l'adresse, et la première étape de l'activation n'affiche pas le `Stepper` (nombre d'étapes inconnu avant la réponse de l'API) ; l'identité de l'écran du code vient de la réponse de `/auth/connexion` ;
+  - QR code : l'API renvoie l'URI `otpauth://` et laisse le client dessiner le QR code. Aucune bibliothèque de QR code n'est installée (ajout de dépendance soumis à l'équipe) : l'écran propose la clé à saisir et un lien « Ouvrir dans l'application ».

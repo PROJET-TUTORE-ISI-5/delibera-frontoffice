@@ -15,7 +15,10 @@ export const ROUTES = {
   motDePasseOublie: "/mot-de-passe-oublie",
   reinitialisation: "/reinitialisation",
   activation: "/activation",
-  changerMotDePasse: "/mon-compte/mot-de-passe",
+  /** Étape CHANGEMENT_MOT_DE_PASSE de la connexion (mot de passe provisoire), avant la session. */
+  changerMotDePasse: "/connexion/mot-de-passe",
+  /** Étape ENROLEMENT_TOTP : enregistrer l'application d'authentification, avant la session. */
+  enrolement: "/connexion/application",
   vosAcces: "/mon-compte/acces",
   deliberations: "/deliberations",
   importation: "/import",
