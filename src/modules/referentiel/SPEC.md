@@ -3,6 +3,7 @@
 > **Sources** : cahier d'analyse v2.3 (CU01, BF01 à BF03, contraintes §4.2.7), cahier de conception (version en ligne de fin novembre 2026 : §6.1.2), `SPEC.md` du module `referentiel` de `delibera-core-api`.
 > **Maquettes Figma** : [Écrans – Référentiel académique (CU01)](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=163-31094).
 > Les éléments marqués **[Proposition]** ne figurent pas dans les cahiers : faites-les valider avant de les implémenter.
+> **Plan d'intégration** (état de l'API, lots, fichiers à créer) : [`docs/integration-m3-referentiel.md`](../../../docs/integration-m3-referentiel.md).
 
 ## 1. Rôle
 
@@ -41,9 +42,11 @@ Le cahier d'analyse ne détaille pas CU01 : les écrans ci-dessous sont une **[P
 
 Lecture : tout utilisateur de l'école **[Proposition]** (listes de choix des autres espaces) ; écriture : `REFERENTIEL_GERER`. Toutes **[Proposition]** tant qu'elles ne sont pas dans le Swagger.
 
+**Livré par l'API et intégré (lot A, décision 0002 de l'API)** : `GET /cycles`, `GET /cycles/{id}`, `POST /cycles`, `PUT /cycles/{id}`, `GET /niveaux[?cycleId=]`, `GET /niveaux/{id}`, `POST /niveaux`, `PUT /niveaux/{id}`. Lecture : authentifié ; écriture : `REFERENTIEL_GERER`. Listes paginées (Spring Data) : le client lit `content` avec `size=500`. Pas de suppression. Corps et réponses : `src/modules/referentiel/types.ts`.
+
 ## 5. Erreurs à gérer
 
-Codes déjà utilisés dans l'école (409), contraintes du modèle (422 : filière qui ne couvre pas le niveau, pourcentages, EC en double dans une UE, boucle de niveaux suivants) affichées avec le `detail` de l'API, sur le champ quand c'est possible.
+Lot A (codes de l'API) : `CODE_CYCLE_DEJA_UTILISE` et `CODE_NIVEAU_DEJA_UTILISE` (409) sous le code ; `NIVEAU_DEJA_PRECEDE` (409) et `CHAINE_NIVEAUX_EN_BOUCLE` (422) sous le niveau suivant, avec le `detail` de l'API ; `RESSOURCE_INTROUVABLE` (404) en message. Lot B : codes déjà utilisés dans l'école (409), contraintes du modèle (422 : filière qui ne couvre pas le niveau, pourcentages, EC en double dans une UE, boucle de niveaux suivants) affichées avec le `detail` de l'API, sur le champ quand c'est possible.
 
 ## 6. Tests d'acceptation (interface)
 
@@ -51,6 +54,7 @@ Codes déjà utilisés dans l'école (409), contraintes du modèle (422 : filiè
 - Une maquette d'Ing 1 ne propose pas la filière ISI.
 - Les crédits d'une UE affichés sont ceux renvoyés par l'API.
 - Clôturer une année demande une confirmation.
+- Lot A : le choix du niveau suivant propose les niveaux des autres cycles (L3 → M1), sans le niveau édité ; « diplômant » n'est jamais coché d'office ; une boucle ou un niveau déjà précédé, refusés par l'API, s'affichent sous le niveau suivant.
 
 ## 7. Questions ouvertes
 
