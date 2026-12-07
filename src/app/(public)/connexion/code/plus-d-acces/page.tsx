@@ -7,7 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { ROUTES } from "@/lib/routes";
 import { EnTeteEcran, LienRetour } from "@/modules/securite/composants/elements";
-import { lireContexteCode } from "@/modules/securite/serveur";
+import { lireEtapeEnCours } from "@/modules/securite/serveur";
 
 export const metadata: Metadata = { title: "Plus d’accès à votre application" };
 
@@ -50,6 +50,6 @@ export default function PagePlusDAcces() {
 }
 
 async function NomEcole() {
-  const titulaire = await lireContexteCode();
-  return titulaire?.ecole ? `de ${titulaire.ecole.code}` : "de votre école";
+  const etape = await lireEtapeEnCours("CODE_TOTP");
+  return etape?.titulaire?.ecole ? `de ${etape.titulaire.ecole.code}` : "de votre école";
 }

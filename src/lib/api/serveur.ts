@@ -22,7 +22,15 @@ export type OptionsAppel = {
    * `null` pour une route publique (/auth/…).
    */
   jeton?: string | null;
+  /**
+   * En-têtes supplémentaires. Réservé aux Server Functions de l'authentification, qui transmettent
+   * le cookie de renouvellement et l'origine du client web à /auth/renouvellement et /auth/deconnexion.
+   */
+  enTetes?: Record<string, string>;
 };
+
+/** Corps décodé et en-têtes d'une réponse de l'API (le cookie de renouvellement est dans Set-Cookie). */
+export type ReponseApi<T> = { donnees: T; enTetes: Headers };
 
 /**
  * Appelle l'API Delibera depuis le serveur Next.js (Server Components, Server Functions, Route
@@ -30,6 +38,17 @@ export type OptionsAppel = {
  * Lève une ErreurApi (RFC 9457) pour toute réponse en échec.
  */
 export async function appelerApi<T>(chemin: `/${string}`, options: OptionsAppel = {}): Promise<T> {
+  return (await appelerApiAvecEnTetes<T>(chemin, options)).donnees;
+}
+
+/**
+ * Comme appelerApi, mais renvoie aussi les en-têtes de la réponse : les routes /auth/** posent le
+ * jeton de renouvellement dans un en-tête Set-Cookie, jamais dans le corps.
+ */
+export async function appelerApiAvecEnTetes<T>(
+  chemin: `/${string}`,
+  options: OptionsAppel = {},
+): Promise<ReponseApi<T>> {
   const jeton =
     options.jeton !== undefined ? options.jeton : (await cookies()).get(COOKIE_ACCES)?.value;
 
@@ -39,7 +58,7 @@ export async function appelerApi<T>(chemin: `/${string}`, options: OptionsAppel 
       url.searchParams.set(cle, String(valeur));
   }
 
-  const enTetes: Record<string, string> = { accept: "application/json" };
+  const enTetes: Record<string, string> = { ...options.enTetes, accept: "application/json" };
   if (jeton) enTetes.authorization = `Bearer ${jeton}`;
   if (options.corps !== undefined) enTetes["content-type"] = "application/json";
 
@@ -62,10 +81,20 @@ export async function appelerApi<T>(chemin: `/${string}`, options: OptionsAppel 
   }
 
   if (!reponse.ok) throw await erreurDepuisReponse(reponse);
-  if (reponse.status === 204 || reponse.headers.get("content-length") === "0")
-    return undefined as T;
+  // 202 et 204 (mot de passe oublié, réinitialisation, déconnexion) arrivent sans corps.
+  let texte: string;
   try {
-    return (await reponse.json()) as T;
+    texte = await reponse.text();
+  } catch {
+    throw new ErreurApi({
+      status: 502,
+      code: CODES_CLIENT.API_INJOIGNABLE,
+      title: "API injoignable",
+    });
+  }
+  if (texte.trim() === "") return { donnees: undefined as T, enTetes: reponse.headers };
+  try {
+    return { donnees: JSON.parse(texte) as T, enTetes: reponse.headers };
   } catch {
     throw new ErreurApi({
       status: 502,

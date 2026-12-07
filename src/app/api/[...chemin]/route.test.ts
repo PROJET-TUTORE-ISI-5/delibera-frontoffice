@@ -75,21 +75,52 @@ describe("relais /app/api/v1 (backend for frontend)", () => {
   });
 
   it("renouvelle la session puis relaie, et pose les nouveaux cookies", async () => {
+    // Étant donné un jeton d'accès expiré et un jeton de renouvellement
     cookiesRequete[COOKIE_RENOUVELLEMENT] = "r-1";
     fetchApi
       .mockResolvedValueOnce(
-        Response.json({ jetonAcces: "a-2", jetonRenouvellement: "r-2", expireDans: 900 }),
+        Response.json(
+          { jetonAcces: "a-2", expireDans: 900 },
+          {
+            headers: {
+              "set-cookie":
+                "delibera_renouvellement=r-2; Path=/api/v1/auth; Max-Age=43000; HttpOnly; Secure; SameSite=Strict",
+            },
+          },
+        ),
       )
       .mockResolvedValueOnce(Response.json({ ok: true }));
-    const reponse = await GET(requete("v1/moi"), contexte("v1", "moi"));
+    // Quand le navigateur appelle l'API
+    const reponse = await GET(requete("v1/cycles"), contexte("v1", "cycles"));
+    // Alors le relais renouvelle avec le cookie et l'origine du client, puis relaie
     expect(reponse.status).toBe(200);
-    expect(String(fetchApi.mock.calls[0]![0])).toMatch(/\/api\/v1\/auth\/renouvellement$/);
+    const [url, options] = fetchApi.mock.calls[0]!;
+    expect(String(url)).toMatch(/\/api\/v1\/auth\/renouvellement$/);
+    const enTetesRenouvellement = new Headers(options?.headers);
+    expect(enTetesRenouvellement.get("cookie")).toBe("delibera_renouvellement=r-1");
+    expect(enTetesRenouvellement.get("origin")).toBe("http://15.188.107.127");
+    expect(options?.body).toBeUndefined();
     expect(new Headers(fetchApi.mock.calls[1]![1]?.headers).get("authorization")).toBe(
       "Bearer a-2",
     );
     const poses = reponse.headers.getSetCookie().join(" | ");
     expect(poses).toContain(`${COOKIE_ACCES}=a-2`);
+    expect(poses).toContain(`${COOKIE_RENOUVELLEMENT}=r-2`);
+    expect(poses).toContain("Path=/app");
     expect(poses).toContain("HttpOnly");
+  });
+
+  it("répond 401 sans relayer quand l'API refuse le renouvellement", async () => {
+    // Étant donné une session révoquée côté API
+    cookiesRequete[COOKIE_RENOUVELLEMENT] = "r-1";
+    fetchApi.mockResolvedValueOnce(
+      Response.json({ status: 401, code: "SESSION_REVOQUEE" }, { status: 401 }),
+    );
+    // Quand le navigateur appelle l'API
+    const reponse = await GET(requete("v1/cycles"), contexte("v1", "cycles"));
+    // Alors le relais répond 401 sans appeler la route demandée
+    expect(reponse.status).toBe(401);
+    expect(fetchApi).toHaveBeenCalledTimes(1);
   });
 
   it("refuse une modification venant d'un autre site (CSRF)", async () => {

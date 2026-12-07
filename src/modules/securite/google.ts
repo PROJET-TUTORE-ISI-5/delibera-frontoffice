@@ -2,7 +2,7 @@ import "server-only";
 
 import { NextResponse, type NextRequest } from "next/server";
 
-import { appelerApi } from "@/lib/api/serveur";
+import { appelerApi, appelerApiAvecEnTetes, type ReponseApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
 import { ROUTES, suiteSure } from "@/lib/routes";
@@ -12,8 +12,8 @@ import { COOKIE_ISSUE_GOOGLE } from "./serveur";
 import {
   CODES_SECURITE,
   type AutorisationGoogle,
+  type ConnexionReponse,
   type IssueGoogleAffichee,
-  type ResultatConnexion,
 } from "./types";
 
 /**
@@ -129,9 +129,9 @@ export async function terminerConnexionGoogle(request: NextRequest): Promise<Nex
     return terminer(request, ROUTES.connexion, { type: "echec" });
   }
 
-  let resultat: ResultatConnexion;
+  let resultat: ReponseApi<ConnexionReponse>;
   try {
-    resultat = await appelerApi<ResultatConnexion>("/auth/google/connexion", {
+    resultat = await appelerApiAvecEnTetes<ConnexionReponse>("/auth/google/connexion", {
       methode: "POST",
       jeton: null,
       corps: { code, redirection: adresseRetour(request) },
@@ -153,6 +153,6 @@ export async function terminerConnexionGoogle(request: NextRequest): Promise<Nex
     return terminer(request, ROUTES.connexion, { type: "echec" });
   }
 
-  const vers = await poursuivreConnexion(resultat, echange.suite);
+  const vers = await poursuivreConnexion(resultat.donnees, resultat.enTetes, echange.suite);
   return vers ? terminer(request, vers) : terminer(request, ROUTES.connexion, { type: "echec" });
 }

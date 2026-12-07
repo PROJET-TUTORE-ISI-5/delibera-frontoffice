@@ -5,6 +5,8 @@ import {
   COOKIE_RENOUVELLEMENT,
   cookiesDeSession,
   estJetonsSession,
+  jetonRenouvellementDepuis,
+  jetonsDepuisReponse,
   MARGE_EXPIRATION_S,
   remplacerCookies,
 } from "./cookies";
@@ -47,6 +49,55 @@ describe("estJetonsSession", () => {
     { jetonAcces: "a", expireDans: 900 },
   ])("refuse %j", (valeur) => {
     expect(estJetonsSession(valeur)).toBe(false);
+  });
+});
+
+describe("jetonRenouvellementDepuis", () => {
+  it("lit la valeur et la durée du cookie posé par l'API", () => {
+    // Étant donné la réponse d'une connexion réussie
+    const enTetes = [
+      "autre=1; Path=/",
+      "delibera_renouvellement=r-1; Path=/api/v1/auth; Max-Age=43200; HttpOnly; Secure; SameSite=Strict",
+    ];
+    // Quand on lit Set-Cookie / Alors on obtient le jeton et la fin de session
+    expect(jetonRenouvellementDepuis(enTetes)).toEqual({ valeur: "r-1", maxAge: 43200 });
+  });
+
+  it("ignore un cookie vidé (déconnexion) ou absent", () => {
+    expect(
+      jetonRenouvellementDepuis(["delibera_renouvellement=; Path=/api/v1/auth; Max-Age=0"]),
+    ).toBeUndefined();
+    expect(jetonRenouvellementDepuis([])).toBeUndefined();
+  });
+});
+
+describe("jetonsDepuisReponse", () => {
+  const cookieApi = ["delibera_renouvellement=r-1; Path=/api/v1/auth; Max-Age=600"];
+
+  it("assemble le jeton d'accès du corps et le jeton de renouvellement du cookie", () => {
+    expect(jetonsDepuisReponse({ jetonAcces: "a", expireDans: 900 }, cookieApi)).toEqual({
+      jetonAcces: "a",
+      expireDans: 900,
+      jetonRenouvellement: "r-1",
+      dureeRenouvellement: 600,
+    });
+  });
+
+  it("refuse une réponse sans cookie ou sans jeton d'accès", () => {
+    expect(jetonsDepuisReponse({ jetonAcces: "a", expireDans: 900 }, [])).toBeUndefined();
+    expect(jetonsDepuisReponse({ expireDans: 900 }, cookieApi)).toBeUndefined();
+  });
+
+  it("ne laisse pas le cookie survivre à la session fixée par l'API", () => {
+    // Étant donné une session qui se termine dans 10 min selon l'API
+    const jetons = jetonsDepuisReponse({ jetonAcces: "a", expireDans: 900 }, cookieApi)!;
+    // Quand on pose les cookies / Alors le cookie de renouvellement expire avec elle
+    const [, renouvellement] = cookiesDeSession(jetons, {
+      basePath: "/app",
+      secure: false,
+      dureeRenouvellement: 28_800,
+    });
+    expect(renouvellement!.options.maxAge).toBe(600);
   });
 });
 
