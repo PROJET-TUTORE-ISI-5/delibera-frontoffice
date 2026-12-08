@@ -17,6 +17,7 @@ Spécifications : [SPEC.md](SPEC.md). Les appels marqués **[Proposition]** atte
 | Première connexion (mot de passe) | `/activation` | CU12 | fait, branché sur l'API | idem, `feature/securite-integration-auth` |
 | Enregistrement de l'application d'authentification (étape `ENROLEMENT_TOTP`) | `/connexion/application` | CU00, CU12 | fait, branché sur l'API, QR code dessiné côté serveur | `feature/securite-integration-auth`, `feature/securite-qr-code` |
 | Vos accès | `/mon-compte/acces` | CU12 | fait | idem |
+| Mon compte : informations, rôles et périmètres, jurys, mot de passe, application d'authentification, sessions ouvertes | `/mon-compte` (« Mon profil » du menu) | Gérer son compte | fait, branché sur l'API | `feature/securite-mon-compte` |
 | Changement imposé (étape `CHANGEMENT_MOT_DE_PASSE`) | `/connexion/mot-de-passe` | CU00 | fait, branché sur l'API | idem, `feature/securite-integration-auth` |
 | Session expirée (boîte de dialogue) | toute page de l'espace | CU00 | fait | idem |
 | Utilisateurs : comptes, filtres, fiche, création, modification, désactivation, déverrouillage, lien, double authentification | `/utilisateurs` | CU12 | fait, contrat à valider | `feature/securite-utilisateurs` |
@@ -27,7 +28,13 @@ Spécifications : [SPEC.md](SPEC.md). Les appels marqués **[Proposition]** atte
 | Verbe | Route de l'API | Où (serveur.ts, api.ts, actions.ts) | Erreurs traitées |
 | --- | --- | --- | --- |
 | GET | `/moi` | `serveur.ts` (`lireMoi`) | 401 (session). Réponse `MonCompteReponse` (Swagger) convertie par `moiDepuisApi` : `roles` -> `affectations`, `ecole.sigle` -> `ecole.code`, fuseau par défaut (absent de l'API) |
-| POST | `/auth/connexion` | `actions.ts` (`connecter`) | `IDENTIFIANTS_INVALIDES` et tout 4xx : message neutre ; `COMPTE_DESACTIVE`, `ECOLE_SUSPENDUE` : écran dédié |
+| POST | `/auth/connexion` | `actions.ts` (`connecter`) | `IDENTIFIANTS_INVALIDES` et tout 4xx : message neutre ; `COMPTE_DESACTIVE`, `ECOLE_SUSPENDUE` : écran dédié. Comme les autres étapes et `/auth/google/connexion`, transmet le `User-Agent` et l'adresse du navigateur (`X-Forwarded-For`, d'après `X-Real-IP` du proxy) : l'API les enregistre sur la session (« Sessions ouvertes ») |
+| GET | `/moi` (champs de « Mon compte ») | `serveur.ts` (`lireMoi`) | `creeLe`, `motDePasseModifieLe`, `doubleAuthentification { exigee, enregistreeLe }` lus par `moiDepuisApi` |
+| PUT | `/moi/mot-de-passe` | `mon-compte/actions.ts` (`changerMonMotDePasse`) | `MOT_DE_PASSE_ACTUEL_INCORRECT` sous « Mot de passe actuel », `MOT_DE_PASSE_NON_CONFORME` sous le nouveau, `COMPTE_VERROUILLE` (heure de fin) |
+| GET | `/moi/sessions` | `mon-compte/serveur.ts` (`lireSessions`) | 401 (session) ; éléments incomplets ignorés (`sessionsDepuisApi`) |
+| DELETE | `/moi/sessions/{sessionId}` | `mon-compte/actions.ts` (`fermerUneSession`) | `RESSOURCE_INTROUVABLE` : « déjà fermée », liste rechargée |
+| POST | `/moi/sessions/fermeture-des-autres` | `mon-compte/actions.ts` (`fermerLesAutresSessions`) | message de l'API en notification |
+| POST | `/moi/application-authentification`, `/moi/application-authentification/confirmation` | `mon-compte/actions.ts` (`demarrerChangementApplication`, `confirmerChangementApplication`) | `CODE_INVALIDE` sous le code, `AUCUNE_APPLICATION_AUTHENTIFICATION`, `ENROLEMENT_NON_DEMARRE` (retour au code actuel), `COMPTE_VERROUILLE` |
 | POST | `/auth/code` | `actions.ts` (`verifierCode`) | `CODE_INVALIDE` (`tentativesRestantes`), `COMPTE_VERROUILLE` (`verrouilleJusqua`, UTC), `COMPTE_DESACTIVE`, `ECOLE_SUSPENDUE`, `JETON_ETAPE_INVALIDE` |
 | POST | `/auth/mot-de-passe-initial` | `actions.ts` (`changerMotDePasse`) | `MOT_DE_PASSE_NON_CONFORME` (`reglesNonRespectees`) sur le champ, `JETON_ETAPE_INVALIDE` |
 | POST | `/auth/enrolement` | `serveur.ts` (`demarrerEnrolement`) | `JETON_ETAPE_INVALIDE` : retour à la connexion ; autre : message |
@@ -62,7 +69,9 @@ Comptes de l'école (`utilisateurs/composants/`) : `ecran-utilisateurs` (indicat
 
 Rôles de l'école (`roles/composants/`) : `ecran-roles` (liste des rôles, rôle ouvert dans `?role=<id>` ou `?role=nouveau`, confirmation de suppression), `editeur-role` (code à la création, libellé, matrice `CheckboxTree` groupée par module sur deux colonnes, lecture seule pour un rôle prédéfini) et `dialogue-copie` (code et libellé de la copie). En session fictive, `roles/fictif.ts` tient en mémoire les 17 permissions et les rôles prédéfinis de l'API (migration V5), plus un rôle personnalisé attribué (sa suppression est refusée, comme `ROLE_ATTRIBUE`).
 
-Hors module : `components/espace/dialogue-session-expiree.tsx` (boîte « Session expirée »).
+Mon compte (`mon-compte/composants/`) : `ecran-mon-compte` (cinq cartes de la maquette), `dialogue-mot-de-passe` (actuel, puis `ChampsNouveauMotDePasse` avec son pied `Annuler` / `Enregistrer`), `dialogue-application` (`Stepper` en deux étapes ; la seconde reprend `NouvelleApplication`, extrait de `ecran-enrolement`) et `liste-sessions`. Libellés (appareil d'après le `User-Agent`, dates relatives, verrouillage) dans `mon-compte/libelles.ts`. En session fictive, `mon-compte/fictif.ts` tient deux sessions et l'application en mémoire ; le mot de passe actuel `Mauvais2026` et le code `000000` y sont refusés, pour voir les erreurs.
+
+Hors module : `components/espace/dialogue-session-expiree.tsx` (boîte « Session expirée ») ; `components/espace/menu-utilisateur.tsx` (« Mon profil » mène à `/mon-compte`).
 
 Design system : `CheckboxTree` (installé pour l'écran des rôles), `DataGrid`, `SelectMenu`, `FilterBar`, `Sheet`, `DropdownMenu`, `Select`, `DateField` (installé pour l'écran), `AlertDialog`, `Toast`, `Breadcrumb`, `PageHeader`, `Badge`, `LinearBackground`, `BrandLogo`, `InputField`, `Button`, `Alert`, `InputOTP`, `Avatar`, `Progress`, `Stepper`, `CopyButton`, `Dialog`, `StatCard`, `DecisionBadge`, `Skeleton`.
 
@@ -74,7 +83,7 @@ Design system : `CheckboxTree` (installé pour l'écran des rôles), `DataGrid`,
 | `schemas.test.ts` | jauge de robustesse, critères, confirmation du nouveau mot de passe |
 | `messages.test.ts` | message du code faux et nombre d'essais restants, règles du mot de passe refusées |
 | `etape.test.ts` | lecture d'une réponse `ETAPE_REQUISE`, cookie de l'étape, page de chaque étape, date UTC du verrouillage |
-| `actions.test.ts` | Server Functions face à l'API simulée : session ouverte (jeton + `Set-Cookie`), étapes, codes d'erreur, 202/204, déconnexion avec cookie et origine |
+| `actions.test.ts` | Server Functions face à l'API simulée : session ouverte (jeton + `Set-Cookie`), étapes, codes d'erreur, 202/204, déconnexion avec cookie et origine, appareil et adresse du navigateur transmis à la connexion |
 | `src/lib/session/cookies.test.ts`, `renouvellement.test.ts`, `origine.test.ts` | jeton de renouvellement lu dans `Set-Cookie`, durée de session, renouvellement (concurrent, refusé), origine du client |
 | `qr-code.test.ts` | QR code PNG d'une URI otpauth, rien pour une autre URI ou une URI trop longue |
 | `premiere-connexion.test.ts` | étapes de la première connexion, clé secrète groupée |
@@ -90,6 +99,12 @@ Design system : `CheckboxTree` (installé pour l'écran des rôles), `DataGrid`,
 | `roles/actions.test.ts` | routes et corps de `POST /roles`, `PUT /roles/{id}`, `POST /roles/{id}/duplication`, `DELETE /roles/{id}` ; code en majuscules ; `CODE_ROLE_DEJA_UTILISE` sous le code ; `ROLE_ATTRIBUE` en message |
 | `roles/composants/editeur-role.test.tsx` | rôle prédéfini en lecture seule avec « Dupliquer », code et libellé exigés, code en majuscules à la création, cochage d'un module sans code à la modification, refus du code sous le champ |
 | `roles/composants/dialogue-copie.test.tsx` | valeurs proposées, code et libellé envoyés, copie ouverte, refus « code déjà utilisé » |
+| `mon-compte/libelles.test.ts` | appareil d'après le `User-Agent`, détail d'une session, sessions fermées, heure de fin du verrouillage, lecture de `GET /moi/sessions` |
+| `mon-compte/actions.test.ts` | routes, verbes et corps des six appels `/moi/*`, jeton, rechargement de `/mon-compte`, chaque code d'erreur |
+| `mon-compte/composants/dialogue-mot-de-passe.test.tsx` | « Enregistrer » désactivé sans le mot de passe actuel, champs envoyés, fermeture et notification, refus sous le champ |
+| `mon-compte/composants/dialogue-application.test.tsx` | code actuel, QR code et clé, confirmation, refus du code, retour au début sur `ENROLEMENT_NON_DEMARRE` |
+| `mon-compte/composants/liste-sessions.test.tsx` | session actuelle sans bouton, fermeture d'une session, refus en notification |
+| `mon-compte/composants/ecran-mon-compte.test.tsx` | informations, dates, « Changer d'application » selon l'application enregistrée, administrateur de la plateforme |
 | `src/lib/routes.test.ts` | `destinationApresGoogle`, `estRouteVisiteur`, couverture publique |
 
 ## Écarts avec le SPEC.md
@@ -102,6 +117,7 @@ Design system : `CheckboxTree` (installé pour l'écran des rôles), `DataGrid`,
 - Rôles : l'API ne dit ni combien de comptes portent un rôle, ni qui l'a créé (besoin 9 du SPEC.md, section 4). La liste montre le nombre de permissions au lieu du nombre de comptes, et la confirmation de suppression prévient que l'API refuse un rôle encore attribué, même par une affectation échue.
 - Rôles : « Dupliquer » (SPEC.md) et « Supprimer le rôle » n'apparaissent pas dans la maquette, qui ne montre qu'un rôle personnalisé ; ils sont placés dans le pied de l'éditeur. « Dupliquer » est aussi proposé pour un rôle personnalisé.
 - Couverture `/bienvenue` : un visiteur sans session y arrive au lieu de `/connexion` (choix validé pendant la réalisation des maquettes).
+- Mon compte (branche `feature/securite-mon-compte`) : aligné sur le Swagger (`motDePasseActuel` au lieu de `ancienMotDePasse`, `CODE_INVALIDE` au lieu de `CODE_INCORRECT`). Le menu dit « Mon profil » (seul libellé de `NavUser`) et non « Mon compte » ; la carte « Informations » montre la date de création sans son auteur (absent de `GET /moi`). Questions 8 et 9 du SPEC.md.
 - Authentification (branche `feature/securite-integration-auth`) : alignée sur le Swagger de l'API, qui prime sur les [Proposition] du SPEC.md (AGENT.md §1). Conséquences :
   - le jeton de renouvellement arrive dans `Set-Cookie` (`Path=/api/v1/auth`) : le serveur Next.js le recopie dans son cookie `delibera_renouvellement` limité à `/app` et le renvoie à l'API avec l'en-tête `Origin` du client web (l'origine doit figurer dans `DELIBERA_CORS_ORIGINES` de l'API) ;
   - les étapes (`CODE_TOTP`, `CHANGEMENT_MOT_DE_PASSE`, `ENROLEMENT_TOTP`) précèdent l'ouverture de la session et se suivent dans le cookie `delibera_etape` (5 min) ; le changement imposé passe de `/mon-compte/mot-de-passe` à `/connexion/mot-de-passe` et ne demande plus l'ancien mot de passe ;
