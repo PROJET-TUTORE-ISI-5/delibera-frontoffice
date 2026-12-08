@@ -1,11 +1,16 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
 import { NavUser } from "@/components/ui/nav-user";
+import { ROUTES } from "@/lib/routes";
 import { deconnecter } from "@/modules/securite/actions";
 
-/** Utilisateur connecté dans la barre supérieure, avec la déconnexion (CU00). */
+/**
+ * Utilisateur connecté dans la barre supérieure : « Mon compte » (entrée « Mon profil » de NavUser)
+ * et la déconnexion (CU00).
+ */
 export function MenuUtilisateur({
   nom,
   role,
@@ -15,6 +20,7 @@ export function MenuUtilisateur({
   role: string;
   email: string;
 }) {
+  const router = useRouter();
   const [, demarrer] = useTransition();
   return (
     <NavUser
@@ -23,6 +29,7 @@ export function MenuUtilisateur({
       email={email}
       compact
       inverse
+      onProfile={() => router.push(ROUTES.monCompte)}
       onLogout={() => demarrer(() => deconnecter())}
     />
   );

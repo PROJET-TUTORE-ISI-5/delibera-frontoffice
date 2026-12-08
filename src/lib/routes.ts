@@ -20,6 +20,8 @@ export const ROUTES = {
   /** Étape ENROLEMENT_TOTP : enregistrer l'application d'authentification, avant la session. */
   enrolement: "/connexion/application",
   vosAcces: "/mon-compte/acces",
+  /** « Mon compte » : informations, mot de passe, application d'authentification, sessions. */
+  monCompte: "/mon-compte",
   deliberations: "/deliberations",
   importation: "/import",
   referentiel: "/referentiel",

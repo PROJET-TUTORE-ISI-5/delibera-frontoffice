@@ -65,6 +65,11 @@ export function evaluerMotDePasse(motDePasse: string): {
   return { niveau, criteres };
 }
 
+/** « Mon compte » : mot de passe actuel, vérifié par l'API (PUT /moi/mot-de-passe). */
+export const schemaMotDePasseActuel = z.object({
+  motDePasseActuel: z.string().min(1, { error: "Saisissez votre mot de passe actuel." }),
+});
+
 export const schemaNouveauMotDePasse = z
   .object({
     motDePasse: z
