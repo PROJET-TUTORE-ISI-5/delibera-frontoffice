@@ -5,15 +5,31 @@ import { ExigerPermission } from "@/components/espace/acces";
 import { PageContainer } from "@/components/ui/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { valeurParametre } from "@/lib/routes";
-import { EcranReferentiel } from "@/modules/referentiel/composants/ecran-referentiel";
-import { lireCycles, lireNiveaux } from "@/modules/referentiel/serveur";
+import {
+  EcranReferentiel,
+  type DonneesAnnee,
+} from "@/modules/referentiel/composants/ecran-referentiel";
+import { anneeParDefaut, identifiantParametre } from "@/modules/referentiel/libelles";
+import {
+  lireAnnees,
+  lireCatalogue,
+  lireClasses,
+  lireCycles,
+  lireFilieres,
+  lireMaquettes,
+  lireNiveaux,
+  lireSemestres,
+  lireSessions,
+  lireSpecialites,
+} from "@/modules/referentiel/serveur";
+import type { AnneeVue } from "@/modules/referentiel/types";
 import { lireMoi } from "@/modules/securite/serveur";
 
 export const metadata: Metadata = { title: "Référentiel académique" };
 
 /**
- * M3 – CU01 : référentiel académique de l'école (SPEC.md du module referentiel). Lot A : cycles,
- * niveaux et chaîne des niveaux suivants (docs/integration-m3-referentiel.md).
+ * M3 – CU01 : référentiel académique de l'école (SPEC.md du module referentiel) : structure,
+ * années, classes, catalogue et maquettes (docs/integration-m3-referentiel.md).
  */
 export default function PageReferentiel({ searchParams }: PageProps<"/referentiel">) {
   return (
@@ -28,16 +44,47 @@ export default function PageReferentiel({ searchParams }: PageProps<"/referentie
 }
 
 async function Referentiel({ searchParams }: Pick<PageProps<"/referentiel">, "searchParams">) {
-  const { cycle } = await searchParams;
-  const [moi, cycles, niveaux] = await Promise.all([lireMoi(), lireCycles(), lireNiveaux()]);
+  const { onglet, cycle, annee, niveau } = await searchParams;
+  const [moi, cycles, niveaux, filieres, specialites, annees, ues, ecs] = await Promise.all([
+    lireMoi(),
+    lireCycles(),
+    lireNiveaux(),
+    lireFilieres(),
+    lireSpecialites(),
+    lireAnnees(),
+    lireCatalogue("ues"),
+    lireCatalogue("ecs"),
+  ]);
+  // Année demandée, sinon l'année ouverte, sinon la plus récente.
+  const anneeAffichee = anneeParDefaut(annees, identifiantParametre(valeurParametre(annee)));
+  const donneesAnnee = anneeAffichee ? await lireDonneesAnnee(anneeAffichee) : undefined;
   return (
     <EcranReferentiel
       cycles={cycles}
       niveaux={niveaux}
-      cycleInitial={valeurParametre(cycle) || undefined}
+      filieres={filieres}
+      specialites={specialites}
+      annees={annees}
+      donneesAnnee={donneesAnnee}
+      ues={ues}
+      ecs={ecs}
+      ongletInitial={valeurParametre(onglet)}
+      cycleInitial={identifiantParametre(valeurParametre(cycle))}
+      niveauInitial={identifiantParametre(valeurParametre(niveau))}
       codeEcole={moi.ecole?.code}
     />
   );
+}
+
+/** Semestres, sessions, classes et maquettes de l'année affichée. */
+async function lireDonneesAnnee(annee: AnneeVue): Promise<DonneesAnnee> {
+  const [semestres, sessions, classes, maquettes] = await Promise.all([
+    lireSemestres(annee.id),
+    lireSessions(annee.id),
+    lireClasses(annee.id),
+    lireMaquettes(annee.id),
+  ]);
+  return { annee, semestres, sessions, classes, maquettes };
 }
 
 function Squelette() {
