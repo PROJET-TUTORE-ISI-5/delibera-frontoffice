@@ -1,5 +1,5 @@
 import { Construction } from "lucide-react";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,6 +25,8 @@ type Props = {
   jury?: boolean;
   /** Composants du design system prévus pour l'écran (cahier de conception, tableau 8). */
   composants?: readonly string[];
+  /** Onglets partagés avec d'autres pages (« Règles et paramètres »), sous l'en-tête. */
+  onglets?: ReactNode;
 };
 
 /**
@@ -40,6 +42,7 @@ export function EspaceAVenir(props: Props) {
         description={props.description}
         actions={<Badge variant="blue">{props.module}</Badge>}
       />
+      {props.onglets}
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <ExigerPermission permissions={props.permissions} jury={props.jury}>
           <EmptyState
