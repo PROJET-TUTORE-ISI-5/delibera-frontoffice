@@ -1,20 +1,40 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { EspaceAVenir } from "@/components/espace/espace-a-venir";
+import { ExigerPermission } from "@/components/espace/acces";
+import { PageContainer } from "@/components/ui/app-shell";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EcranEcoles } from "@/modules/ecoles/composants/ecran-ecoles";
+import { lireEcoles } from "@/modules/ecoles/serveur";
 
 export const metadata: Metadata = { title: "Écoles clientes" };
 
-/** M2 – Écoles clientes : voir le SPEC.md du module dans src/modules/. */
+/**
+ * M2 – CU15 : écoles clientes de la plateforme (SPEC.md du module ecoles). Réservé à
+ * l'administrateur de la plateforme (ECOLE_GERER) ; un compte d'école reçoit « Accès non autorisé ».
+ */
 export default function PageEcoles() {
   return (
-    <EspaceAVenir
-      titre="Écoles clientes"
-      description="Création, suspension et réactivation des écoles et de leur premier administrateur."
-      module="M2 – Écoles clientes"
-      iteration={1}
-      cas={[{ code: "CU15", libelle: "Gérer les écoles clientes" }]}
-      permissions={["ECOLE_GERER"]}
-      composants={["Tabs", "StatCard", "Chart", "DataGrid"]}
-    />
+    <PageContainer>
+      <Suspense fallback={<Squelette />}>
+        <ExigerPermission permissions={["ECOLE_GERER"]}>
+          <Ecoles />
+        </ExigerPermission>
+      </Suspense>
+    </PageContainer>
+  );
+}
+
+async function Ecoles() {
+  return <EcranEcoles ecoles={await lireEcoles()} />;
+}
+
+function Squelette() {
+  return (
+    <div className="flex flex-col gap-5">
+      <Skeleton className="h-14 w-1/2" />
+      <Skeleton className="h-9 w-96" />
+      <Skeleton className="h-96 w-full" />
+    </div>
   );
 }

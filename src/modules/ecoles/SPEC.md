@@ -48,23 +48,24 @@ Maquettes de l'onglet « École » : Figma, section « Écrans – Paramètres d
 
 ## 4. Contrat de l'API
 
-| Verbe | Route | Usage |
-| --- | --- | --- |
-| GET, POST | `/ecoles` | Liste, création (avec le sigle et le premier administrateur) |
-| GET, PATCH | `/ecoles/{id}` | Lecture, modification |
-| PUT, GET | `/ecoles/{id}/logo` | Logo déposé à la création ou plus tard (multipart) |
-| GET | `/ecoles/{id}/fiche` | Fiche : informations, administrateur, utilisation, historique |
-| GET | `/plateforme/utilisation?mois=6` | Tableau de bord de la console |
-| POST | `/ecoles/{id}/suspension` (motif), `/reactivation` | Statut |
-| GET | `/ecoles/courante` | École de l'utilisateur (le client utilise plutôt `ecole` de `/moi`) ; avec `PARAM_GERER`, aussi `nombreComptesActifs` |
-| PATCH | `/ecoles/courante` | Onglet « École » : nom, sigle, fuseau, double authentification |
-| PUT, GET | `/ecoles/courante/logo` | Dépôt (multipart) et lecture du logo |
+Contrat livré par delibera-core-api (module `ecole`, branche develop). Toutes ces routes exigent `ECOLE_GERER` (un compte d'école reçoit 403), sauf `/ecoles/courante`.
 
-Toutes **[Proposition]** tant qu'elles ne sont pas dans le Swagger.
+| Verbe | Route | Usage | Client |
+| --- | --- | --- | --- |
+| GET | `/ecoles` | Page Spring de `EcoleReponse` `{id, code, nom, sigle, statut, dateAdhesion, fuseauHoraire, doubleAuthentification, comptes {actifs, enAttenteActivation, desactives, total}}`, tri par code ; aucun filtre côté API. `comptes` : branche `feature/ecole-nombre-comptes` de l'API, pas encore fusionnée | lot 1, fait |
+| POST | `/ecoles` | Création : `{code, nom, sigle, fuseauHoraire?, doubleAuthentification, administrateur {email, prenom, nom}}` ; 201. Le code est mis en majuscules ; fuseau absent : `Africa/Douala` ; rien n'est créé si l'adresse est prise | lot 1, fait |
+| POST | `/ecoles/{id}/suspension` | `{motif}` (500 au plus) ; ferme les sessions des comptes de l'école ; idempotente | lot 1, fait |
+| POST | `/ecoles/{id}/reactivation` | Réactivation | lot 1, fait |
+| PATCH | `/ecoles/{id}` | `{nom?, fuseauHoraire?, doubleAuthentification?}` (le sigle n'y est pas modifiable) | lot 2 |
+| GET | `/ecoles/{id}/fiche` | Fiche : école, administrateur, utilisation (dont comptes par statut), historique | lot 2 |
+| GET | `/plateforme/utilisation?mois=6` | Tableau de bord de la console | lot 2 |
+| GET, PATCH | `/ecoles/courante` | Onglet « École » : nom, sigle, fuseau, double authentification ; `nombreComptesActifs` avec `PARAM_GERER` | lot 3 |
+
+Pas encore livrées : les routes du logo (`/ecoles/{id}/logo`, `/ecoles/courante/logo`) ; le champ Logo de la création est affiché désactivé en attendant M8. La colonne « Comptes » lit `comptes.total` (détail par état en infobulle) et affiche « — » tant que l'API ne fournit pas le champ.
 
 ## 5. Erreurs à gérer
 
-`CODE_ECOLE_DEJA_UTILISE` (409) sur le champ code (étape 1) ; `EMAIL_DEJA_UTILISE` sur l'e-mail du premier administrateur (étape 2) ; `LOGO_FORMAT_INVALIDE`, `LOGO_TROP_VOLUMINEUX`, `LOGO_NON_CARRE` (422) sous le champ Logo ; `MOTIF_OBLIGATOIRE` (422) sur le motif de suspension.
+`CODE_ECOLE_DEJA_UTILISE` (409) sur le champ code, avec retour à l'étape 1 ; `EMAIL_DEJA_UTILISE` (409) sur l'e-mail du premier administrateur (étape 2) ; `SIGLE_INVALIDE`, `FUSEAU_HORAIRE_INVALIDE` (422) sous le sigle et le fuseau, avec retour à l'étape 1 ; `MOTIF_OBLIGATOIRE` (422) sur le motif de suspension ; `RESSOURCE_INTROUVABLE` (404) en message. Les 400 de l'API n'ont pas encore de `violations` : le client valide d'abord avec les mêmes contraintes. Avec M8 : `LOGO_FORMAT_INVALIDE`, `LOGO_TROP_VOLUMINEUX`, `LOGO_NON_CARRE` (422) sous le champ Logo.
 
 Onglet « École » : `LOGO_FORMAT_INVALIDE`, `LOGO_TROP_VOLUMINEUX`, `LOGO_NON_CARRE` (422) sous le champ Logo ; erreurs de validation (400) sur le nom, le sigle ou le fuseau.
 
@@ -79,6 +80,7 @@ Onglet « École » : `LOGO_FORMAT_INVALIDE`, `LOGO_TROP_VOLUMINEUX`, `LOGO_NON_
 
 ## 7. Questions ouvertes
 
-1. Révocation immédiate des sessions à la suspension (question 1 de l'API).
-2. Fuseau par défaut de SJI et SJM (question 2 de l'API).
+1. ~~Révocation immédiate des sessions à la suspension~~ : tranché par l'API, les sessions sont fermées.
+2. ~~Fuseau par défaut~~ : tranché par l'API, `Africa/Douala`.
 3. Suppression définitive d'une école (question 3 de l'API) : aucun bouton tant que ce n'est pas tranché.
+4. ~~Nombre de comptes par école dans `GET /ecoles`~~ : ajouté à `EcoleReponse` (`comptes`) sur la branche `feature/ecole-nombre-comptes` de l'API, à la demande de l'équipe.
