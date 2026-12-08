@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, Circle, Eye, EyeOff } from "lucide-react";
-import { useState, type ComponentProps } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 
 import { BoutonEnvoi } from "@/components/espace/formulaire";
 import { InputField } from "@/components/ui/input-field";
@@ -91,15 +91,19 @@ export function JaugeMotDePasse({ motDePasse }: { motDePasse: string }) {
 
 /**
  * Nouveau mot de passe + confirmation + bouton d'envoi (réinitialisation, activation, changement
- * imposé). Le bouton reste désactivé tant que les règles ne sont pas respectées ou que les deux
- * saisies diffèrent ; la Server Function revalide tout (zod) et l'API reste juge (BNF05).
+ * imposé, « Mon compte »). Le bouton reste désactivé tant que les règles ne sont pas respectées ou
+ * que les deux saisies diffèrent ; la Server Function revalide tout (zod) et l'API reste juge
+ * (BNF05). `pied` remplace le bouton pleine largeur (boîte de dialogue : « Annuler »,
+ * « Enregistrer ») et reçoit `pret`.
  */
 export function ChampsNouveauMotDePasse({
   erreurs,
   libelleBouton,
+  pied,
 }: {
   erreurs?: Record<string, string>;
   libelleBouton: string;
+  pied?: (pret: boolean) => ReactNode;
 }) {
   const [motDePasse, setMotDePasse] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -131,9 +135,13 @@ export function ChampsNouveauMotDePasse({
         onChange={(e) => setConfirmation(e.target.value)}
         error={differents ? "Les deux mots de passe ne correspondent pas." : erreurs?.confirmation}
       />
-      <BoutonEnvoi className="w-full" disabled={!pret}>
-        {libelleBouton}
-      </BoutonEnvoi>
+      {pied ? (
+        pied(pret)
+      ) : (
+        <BoutonEnvoi className="w-full" disabled={!pret}>
+          {libelleBouton}
+        </BoutonEnvoi>
+      )}
     </>
   );
 }

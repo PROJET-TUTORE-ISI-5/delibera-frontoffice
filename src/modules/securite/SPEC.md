@@ -31,7 +31,7 @@ Connecter les utilisateurs et tenir leur session (côté client : cookies, renou
 | Utilisateurs (comptes, fiche, création, modification, actions) | `/utilisateurs`, `/utilisateurs?compte=<id>` | CU12 | `UTILISATEUR_GERER` | `PageHeader`, `StatCard`, `FilterBar`, `SelectMenu`, `DataGrid`, `Badge`, `Avatar`, `DropdownMenu`, `Sheet`, `Dialog`, `Select`, `DateField`, `AlertDialog`, `Toast` |
 | Rôles et permissions | `/roles` | CU16 | `ROLE_GERER` | `DataGrid`, `CheckboxTree`, `Dialog` |
 | Menu utilisateur | barre supérieure | CU00 (déconnexion) | connecté | `DropdownMenu` : identité, rôle et périmètre, école, « Mon compte », « Se déconnecter » |
-| Mon compte | `/mon-compte` [Proposition] | Gérer son compte | connecté | `Card`, `List`, `Button`, `Dialog` (mot de passe, application), `InputField`, `InputOTP` |
+| Mon compte | `/mon-compte` (entrée « Mon profil » du menu) | Gérer son compte | connecté | `PageHeader`, `Card`, `Button`, `Dialog` (mot de passe, application), `InputField`, `InputOTP`, `Stepper`, `Toast` |
 | Fiche d'un utilisateur | `Sheet` depuis `/utilisateurs` [Proposition] | CU12 | `UTILISATEUR_GERER` | `Sheet`, `List`, `Button`, `AlertDialog`, `Toast` |
 
 Maquettes : Figma, sections « Écrans – Gestion des utilisateurs » et « Écrans – Barre supérieure et Mon compte ».
@@ -85,12 +85,14 @@ Maquettes : Figma, sections « Écrans – Gestion des utilisateurs » et « Éc
 - La modification part de la fiche (`GET /utilisateurs/{id}`), seule à donner les affectations : depuis la liste, « Modifier le compte » ouvre la fiche, puis le formulaire. À l'enregistrement, le client corrige le nom (`PATCH`), ajoute les rôles nouveaux ou modifiés (`POST …/affectations`), puis retire les autres (`DELETE …/affectations/{id}`). Un rôle refusé s'affiche sous le champ de sa ligne ; ce qui a été enregistré avant le refus le reste.
 - « Voir le journal du compte » ouvre `/audit?utilisateur=<id>` (écran du module audit, à construire).
 
-### 3.3 bis. Menu de l'utilisateur et « Mon compte » [Proposition]
+### 3.3 bis. Menu de l'utilisateur et « Mon compte » (en place, branché sur l'API)
 - Barre supérieure : logo et sigle de l'école (repli : sigle dans un carré si aucun logo) ; le nom complet de l'école est dans le menu de l'utilisateur.
 - Menu : nom, e-mail, rôle et périmètre, école ; « Mon compte » ; « Se déconnecter ».
 - « Mon compte » : informations en lecture seule (nom, e-mail, école, création du compte), rôles et périmètres, jurys ; mot de passe (date de dernière modification, « Changer le mot de passe ») ; application d'authentification (date d'enregistrement, « Changer d'application ») ; sessions ouvertes (appareil, début, dernière activité, « Fermer », « Fermer les autres sessions »).
 - Changer le mot de passe (`Dialog`) : actuel, nouveau avec robustesse et règles, confirmation ; « Enregistrer » désactivé tant que le formulaire n'est pas valide ; rappel que les autres sessions seront fermées.
-- Changer d'application : code de l'application actuelle, puis QR code et code de la nouvelle application (mêmes composants que l'enrôlement de la première connexion).
+- Changer d'application : code de l'application actuelle, puis QR code et code de la nouvelle application (mêmes composants que l'enrôlement de la première connexion). L'ancienne application reste seule valable jusqu'à la confirmation ; « Changer d'application » n'est proposé que si une application est enregistrée.
+- Un mot de passe actuel ou un code faux compte dans les 5 échecs du verrouillage (15 minutes) : l'erreur le rappelle, puis 423 affiche l'heure de fin.
+- Sessions : appareil lu dans l'en-tête `User-Agent` (« Chrome · Windows »), ouverture et dernière activité ; « Session actuelle » sans bouton ; « Fermer les autres sessions » n'apparaît que s'il y en a. Le client web transmet à l'API le `User-Agent` et l'adresse du navigateur à l'ouverture de la session (sans quoi l'API verrait ceux du serveur Next.js).
 
 ### 3.4. Rôles et permissions (CU16, aligné sur l'API)
 - Liste des rôles (prédéfinis d'abord) avec leur nombre de permissions ; éditeur du rôle ouvert : code sous le titre, libellé, matrice des permissions (`CheckboxTree` groupé par module, titré par le nom du module du cahier de conception, tableau 5 ; deux colonnes).
@@ -117,7 +119,12 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 | POST | `/auth/totp/activation` | `actions.ts` | `{ jetonIntermediaire, code }` | **[Proposition]** `JetonsSession` |
 | POST | `/auth/google/autorisation` | `google.ts` | `{ redirection }` | **[Proposition]** `{ url, etat }` (`url` sur `https://accounts.google.com/`) |
 | POST | `/auth/google/connexion` | `google.ts` | `{ code, redirection }` | **[Proposition]** `ResultatConnexion` (comme `/auth/connexion`) |
-| PUT | `/moi/mot-de-passe` | `actions.ts` | `{ ancienMotDePasse, nouveauMotDePasse }` | 204 |
+| PUT | `/moi/mot-de-passe` | `mon-compte/actions.ts` (`changerMonMotDePasse`) | `{ motDePasseActuel, nouveauMotDePasse }` (Swagger) | 204 ; les autres sessions du compte sont fermées, la courante reste ouverte. `MOT_DE_PASSE_ACTUEL_INCORRECT`, `MOT_DE_PASSE_NON_CONFORME` (`reglesNonRespectees`) (422), `COMPTE_VERROUILLE` (423) |
+| GET | `/moi/sessions` | `mon-compte/serveur.ts` (`lireSessions`) | — | `SessionReponse[] { id, appareil \| null, adresseIp \| null, ouverteLe, derniereActivite, courante }` (UTC), de la plus récemment active à la plus ancienne |
+| DELETE | `/moi/sessions/{sessionId}` | `mon-compte/actions.ts` (`fermerUneSession`) | — | 204 ; `RESSOURCE_INTROUVABLE` (404 : inconnue, déjà fermée ou d'un autre compte) |
+| POST | `/moi/sessions/fermeture-des-autres` | `mon-compte/actions.ts` (`fermerLesAutresSessions`) | — | 200, `{ sessionsFermees }` |
+| POST | `/moi/application-authentification` | `mon-compte/actions.ts` (`demarrerChangementApplication`) | `{ code }` (application actuelle) | 200, `{ secret, uri }` (`otpauth://`, QR code dessiné par le client) ; `AUCUNE_APPLICATION_AUTHENTIFICATION` (409), `CODE_INVALIDE` (`tentativesRestantes`, 422), `COMPTE_VERROUILLE` (423) |
+| POST | `/moi/application-authentification/confirmation` | `mon-compte/actions.ts` (`confirmerChangementApplication`) | `{ code }` (nouvelle application) | 204 ; `ENROLEMENT_NON_DEMARRE` (409), `CODE_INVALIDE` (422), `COMPTE_VERROUILLE` (423) |
 | GET | `/moi` | `serveur.ts` (`lireMoi`) | — | `Moi { id, nom, prenom, email, ecole?, permissions[], affectations[], jurys[{ deliberationId, qualite }], doitChangerMotDePasse }` |
 | GET | `/utilisateurs?size=1000` | `utilisateurs/serveur.ts` | — | Page de `UtilisateurResumeReponse` `{ id, prenom, nom, email, statut, derniereConnexion \| null, roles: string[] }` (libellés des rôles valables aujourd'hui), triée par nom puis prénom. Le client lit `content` |
 | GET | `/utilisateurs/{id}` | `utilisateurs/serveur.ts`, `utilisateurs/actions.ts` (avant une modification) | — | `FicheUtilisateurReponse` `{ id, prenom, nom, email, statut, creeLe, derniereConnexion, nbEchecs, verrouilleJusqua, sessionsOuvertes, doubleAuthentificationExigee, totpEnregistreLe, affectations[{ id, roleId, roleCode, roleLibelle, typePerimetre, perimetreId, perimetreLibelle, dateDebut, dateFin, valide }], jurys }` ; `jurys` reste vide tant que M7 n'existe pas |
@@ -159,8 +166,13 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 | `COMPTE_GOOGLE_NON_RATTACHE` (`email`) | Retour de Google | Message sur la page de connexion |
 | 502 `API_INJOIGNABLE` | Partout | « Le serveur de la plateforme est injoignable. Réessayez dans un instant. » |
 | `EMAIL_DEJA_UTILISE` | Création d'un compte | Erreur sur le champ e-mail |
-| `MOT_DE_PASSE_ACTUEL_INCORRECT` | Mon compte | Erreur sur le champ « Mot de passe actuel » **[Proposition]** |
-| `CODE_INVALIDE` | Changer d'application | Erreur sur le code **[Proposition]** |
+| `MOT_DE_PASSE_ACTUEL_INCORRECT` | Mon compte | Erreur sur le champ « Mot de passe actuel », avec le rappel du verrouillage après 5 essais |
+| `MOT_DE_PASSE_NON_CONFORME` (`reglesNonRespectees`) | Mon compte | Règles refusées sous « Nouveau mot de passe » |
+| `CODE_INVALIDE` (`tentativesRestantes`) | Changer d'application | Erreur sur le code, avec les essais restants |
+| `AUCUNE_APPLICATION_AUTHENTIFICATION` | Changer d'application | Message en tête de la boîte |
+| `ENROLEMENT_NON_DEMARRE` | Changer d'application (confirmation) | Message, et retour au code de l'application actuelle |
+| `COMPTE_VERROUILLE` (`verrouilleJusqua`) | Mon compte | « Trop d'essais : votre compte est verrouillé jusqu'à HH:MM. » |
+| `RESSOURCE_INTROUVABLE` (session) | Sessions ouvertes | « Cette session était déjà fermée. », liste rechargée |
 | `COMPTE_NON_VERROUILLE`, `COMPTE_DEJA_ACTIVE` | Utilisateurs | `detail` de l'API en notification |
 | `PERIMETRE_INTROUVABLE`, `PERIMETRE_INVALIDE`, `DATE_DEBUT_OBLIGATOIRE`, `PERIODE_INVALIDE`, `ROLE_INCOMPATIBLE`, `RESSOURCE_INTROUVABLE` (rôle) | Modification d'un compte | `detail` de l'API en tête du formulaire et sous le champ de la ligne refusée (périmètre, début, fin ou rôle). À la création, l'API ne dit pas quelle ligne : message en tête du formulaire |
 | `CODE_ROLE_DEJA_UTILISE` | Rôles : création, copie | `detail` de l'API en notification (copie : en tête de la boîte) et sous le champ « Code » |
@@ -183,7 +195,9 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 - Le menu d'un compte dépend de son statut ; on ne peut pas désactiver son propre compte. *(en place, tests `menu-compte.test.tsx`)*
 - Le menu d'un compte verrouillé propose « Déverrouiller le compte » ; celui d'un compte en attente propose « Renvoyer le lien d'activation ».
 - « Réinitialiser la double authentification » demande une confirmation qui rappelle la vérification d'identité.
-- « Mon compte » : changer le mot de passe garde la session courante ouverte ; « Fermer » une autre session la retire de la liste.
+- « Mon compte » : changer le mot de passe garde la session courante ouverte ; « Fermer » une autre session la retire de la liste. *(en place, tests `mon-compte/actions.test.ts`, `liste-sessions.test.tsx`)*
+- « Enregistrer » du mot de passe reste désactivé tant que l'actuel manque ou que le nouveau n'est pas robuste et confirmé ; un mot de passe actuel faux s'affiche sous son champ. *(en place, tests `dialogue-mot-de-passe.test.tsx`)*
+- « Changer d'application » : code actuel, puis QR code et clé, puis code de la nouvelle application ; une demande oubliée par l'API ramène au code actuel ; l'action n'apparaît pas sans application enregistrée. *(en place, tests `dialogue-application.test.tsx`, `ecran-mon-compte.test.tsx`)*
 - `ECOLE_GERER` n'apparaît pas dans la matrice d'une école ; un rôle prédéfini n'est pas modifiable. *(en place, tests `libelles.test.ts`, `editeur-role.test.tsx`)*
 - Un nouveau rôle exige un code et un libellé ; le code part en majuscules ; un code déjà pris s'affiche sous le champ. *(en place, tests `editeur-role.test.tsx`, `actions.test.ts`)*
 - « Dupliquer » demande le code et le libellé de la copie, puis ouvre la copie. *(en place, tests `dialogue-copie.test.tsx`)*
@@ -198,5 +212,7 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 2. Enrôlement TOTP (QR code) : quel écran, et quand (première connexion si l'école l'exige) ? Les maquettes proposent l'étape « Vérification » de la première connexion (« Activez la double authentification » : QR code, clé à saisir, code de confirmation), reprise à la connexion qui suit une réinitialisation par l'administrateur **[Proposition]**.
 3. Durée de vie du jeton de renouvellement (question ouverte de l'API) : le cookie dure 8 h par défaut (`DELIBERA_DUREE_RENOUVELLEMENT`).
 7. ~~Contrat des comptes (section 4).~~ Aligné sur l'API le 08/12/2026 (`fix/securite-utilisateurs-contrat`). Restent les besoins 6 à 8 de la section 4.
+8. Menu de l'utilisateur : `NavUser` (délibéra UI) ne propose que « Mon profil » ; la maquette dit « Mon compte ». Ajouter au design system une prop de libellé (par exemple `profileLabel`) ? En attendant, « Mon profil » mène à `/mon-compte`.
+9. « Compte créé le … par P. Mbida » (maquette) : `GET /moi` donne la date (`creeLe`) mais pas l'auteur. À ajouter à l'API si l'information doit rester.
 8. Un compte sans aucun rôle (membre de jury seulement) est-il permis à la création ?
 4. Écran « Mon profil » (menu utilisateur) : prévu par le design system (`NavUser`), absent des cahiers.

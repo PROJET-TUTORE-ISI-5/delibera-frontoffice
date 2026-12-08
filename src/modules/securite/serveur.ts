@@ -10,6 +10,7 @@ import { FUSEAU_PAR_DEFAUT } from "@/lib/format";
 import { lireEtape } from "@/lib/session/serveur";
 
 import { decoderEtape } from "./etape";
+import { compteFictif } from "./mon-compte/fictif";
 import {
   CODES_SECURITE,
   MOI_FICTIF,
@@ -29,7 +30,7 @@ import {
  * À appeler sous une frontière <Suspense> (lecture de cookies, Cache Components).
  */
 export const lireMoi = cache(async (): Promise<Moi> => {
-  if (config.sessionFictive) return MOI_FICTIF;
+  if (config.sessionFictive) return { ...MOI_FICTIF, ...compteFictif() };
   return moiDepuisApi(await lireApi<unknown>("/moi"), FUSEAU_PAR_DEFAUT);
 });
 

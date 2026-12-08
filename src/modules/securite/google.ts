@@ -7,7 +7,7 @@ import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
 import { ROUTES, suiteSure } from "@/lib/routes";
 
-import { ecranDeRefus, poursuivreConnexion } from "./connexion";
+import { ecranDeRefus, enTetesNavigateur, poursuivreConnexion } from "./connexion";
 import { COOKIE_ISSUE_GOOGLE } from "./serveur";
 import {
   CODES_SECURITE,
@@ -135,6 +135,7 @@ export async function terminerConnexionGoogle(request: NextRequest): Promise<Nex
       methode: "POST",
       jeton: null,
       corps: { code, redirection: adresseRetour(request) },
+      enTetes: enTetesNavigateur(request.headers),
     });
   } catch (erreur) {
     if (estErreurApi(erreur)) {
