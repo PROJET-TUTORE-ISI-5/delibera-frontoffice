@@ -40,6 +40,16 @@ describe("hrefsVisibles", () => {
     expect(hrefs).not.toContain(ROUTES.ecoles);
   });
 
+  it("ouvre les règles de passage en lecture avec DOSSIER_CONSULTER (M4)", () => {
+    const lecteur: UtilisateurNavigation = {
+      ecole: ECOLE,
+      permissions: ["DOSSIER_CONSULTER"],
+      jurys: [],
+    };
+    expect(hrefsVisibles(lecteur)).toContain(ROUTES.regles);
+    expect(hrefsVisibles(lecteur)).not.toContain(ROUTES.parametres);
+  });
+
   it("montre les délibérations à un membre de jury sans rôle (droits de jury, CU17)", () => {
     const membre: UtilisateurNavigation = {
       ecole: ECOLE,

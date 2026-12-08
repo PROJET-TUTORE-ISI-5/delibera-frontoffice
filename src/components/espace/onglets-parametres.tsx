@@ -17,7 +17,7 @@ const ONGLETS: {
     valeur: "regles",
     libelle: "Règles de passage",
     href: ROUTES.regles,
-    permissions: ["REGLE_GERER"],
+    permissions: ["REGLE_GERER", "DOSSIER_CONSULTER"],
   },
   {
     valeur: "parametres",
