@@ -1,85 +1,100 @@
 import "server-only";
 
-import type { DonneesRole, PermissionResponse, RoleResponse } from "./types";
+import type {
+  DonneesCopie,
+  DonneesNouveauRole,
+  DonneesRole,
+  PermissionResponse,
+  RoleResponse,
+} from "./types";
 
 /**
- * Données fictives de DELIBERA_SESSION_FICTIVE (développement seulement) : de quoi construire et
- * essayer l'écran avant que l'API expose /roles et /permissions. Les libellés et regroupements des
- * permissions reprennent la maquette « Utilisateurs – rôles et permissions ». Les modifications
- * vivent en mémoire jusqu'au redémarrage du serveur de développement.
+ * Données fictives de DELIBERA_SESSION_FICTIVE (développement seulement) : de quoi essayer l'écran
+ * sans l'API, avec les formes de ses réponses. Les permissions et les rôles prédéfinis reprennent
+ * la migration V5 de l'API (codes, libellés, modules) ; le rôle personnalisé est inventé. Les
+ * modifications vivent en mémoire jusqu'au redémarrage du serveur de développement.
  */
 
+/** Comme GET /permissions : triées par module puis par code, sans ECOLE_GERER. */
 export const PERMISSIONS_FICTIVES: PermissionResponse[] = [
-  {
-    code: "REFERENTIEL_GERER",
-    libelle: "Paramétrer le référentiel académique",
-    groupe: "Référentiel et règles",
-  },
-  { code: "REGLE_GERER", libelle: "Gérer les règles de passage", groupe: "Référentiel et règles" },
+  { code: "ROLE_GERER", libelle: "Gérer les rôles et les permissions", module: "M1" },
+  { code: "UTILISATEUR_GERER", libelle: "Gérer les utilisateurs", module: "M1" },
+  { code: "REFERENTIEL_GERER", libelle: "Gérer le référentiel et les maquettes", module: "M3" },
   {
     code: "PARAM_GERER",
-    libelle: "Gérer les paramètres de délibération",
-    groupe: "Référentiel et règles",
+    libelle: "Gérer les paramètres de délibération et de l'école",
+    module: "M4",
   },
-  { code: "UTILISATEUR_GERER", libelle: "Gérer les comptes et leurs rôles", groupe: "Accès" },
-  { code: "ROLE_GERER", libelle: "Gérer les rôles et les permissions", groupe: "Accès" },
-  { code: "JURY_CONSTITUER", libelle: "Constituer le jury", groupe: "Accès" },
-  { code: "DONNEES_IMPORTER", libelle: "Importer les données", groupe: "Données" },
-  { code: "RATTRAPAGE_SAISIR", libelle: "Saisir les résultats de rattrapage", groupe: "Données" },
-  { code: "PREDELIB_LANCER", libelle: "Lancer la pré-délibération", groupe: "Délibération" },
+  { code: "REGLE_GERER", libelle: "Gérer les règles de passage", module: "M4" },
+  { code: "DONNEES_IMPORTER", libelle: "Importer les notes et les étudiants", module: "M5" },
+  { code: "RATTRAPAGE_SAISIR", libelle: "Saisir les notes de rattrapage", module: "M5" },
+  { code: "DELIB_VALIDER", libelle: "Valider et clôturer une délibération", module: "M7" },
+  { code: "DOSSIER_CONSULTER", libelle: "Consulter les dossiers des étudiants", module: "M7" },
+  { code: "DOSSIER_STATUER", libelle: "Statuer sur les dossiers en séance", module: "M7" },
+  { code: "JURY_CONSTITUER", libelle: "Constituer les jurys", module: "M7" },
+  { code: "PREDELIB_LANCER", libelle: "Lancer la pré-délibération", module: "M7" },
+  { code: "RECLAMATION_TRAITER", libelle: "Traiter les réclamations", module: "M7" },
   {
-    code: "DOSSIER_CONSULTER",
-    libelle: "Consulter les situations et propositions",
-    groupe: "Délibération",
+    code: "REOUVERTURE_AUTORISER",
+    libelle: "Autoriser la réouverture d'une délibération",
+    module: "M7",
   },
-  { code: "DOSSIER_STATUER", libelle: "Statuer et relever une note d’EC", groupe: "Délibération" },
-  { code: "DELIB_VALIDER", libelle: "Valider et clôturer la délibération", groupe: "Délibération" },
-  { code: "PV_GENERER", libelle: "Générer le PV et les listes", groupe: "Délibération" },
-  {
-    code: "RECLAMATION_TRAITER",
-    libelle: "Enregistrer et instruire une réclamation",
-    groupe: "Délibération",
-  },
-  { code: "REOUVERTURE_AUTORISER", libelle: "Autoriser la réouverture", groupe: "Délibération" },
-  { code: "STATS_CONSULTER", libelle: "Consulter les statistiques", groupe: "Suivi" },
-  { code: "AUDIT_CONSULTER", libelle: "Consulter le journal d’audit", groupe: "Suivi" },
+  { code: "PV_GENERER", libelle: "Générer et signer les procès-verbaux", module: "M8" },
+  { code: "STATS_CONSULTER", libelle: "Consulter les statistiques", module: "M8" },
+  { code: "AUDIT_CONSULTER", libelle: "Consulter le journal d'audit", module: "M9" },
 ];
 
-const TOUTES = PERMISSIONS_FICTIVES.map((p) => p.code);
+/** Un rôle fictif sait s'il est attribué : l'API refuse alors sa suppression (ROLE_ATTRIBUE). */
+type RoleFictif = RoleResponse & { attribue: boolean };
 
-let roles: RoleResponse[] = [
-  {
-    id: 1,
-    code: "ADMIN_ECOLE",
-    libelle: "Administrateur d’école",
-    predefini: true,
-    nombreComptes: 2,
-    permissions: TOUTES,
-  },
+let roles: RoleFictif[] = [
   {
     id: 2,
-    code: "GESTIONNAIRE",
-    libelle: "Gestionnaire académique",
+    code: "ADMIN_ECOLE",
+    libelle: "Administrateur d'école",
     predefini: true,
-    nombreComptes: 31,
-    permissions: TOUTES.filter(
-      (c) => !["UTILISATEUR_GERER", "ROLE_GERER", "AUDIT_CONSULTER"].includes(c),
-    ),
+    attribue: true,
+    permissions: [
+      "REFERENTIEL_GERER",
+      "PARAM_GERER",
+      "UTILISATEUR_GERER",
+      "ROLE_GERER",
+      "JURY_CONSTITUER",
+      "STATS_CONSULTER",
+      "AUDIT_CONSULTER",
+    ],
   },
   {
     id: 3,
-    code: "AUDITEUR",
-    libelle: "Auditeur",
+    code: "GESTIONNAIRE_ACADEMIQUE",
+    libelle: "Gestionnaire académique",
     predefini: true,
-    nombreComptes: 6,
-    permissions: ["DOSSIER_CONSULTER", "STATS_CONSULTER", "AUDIT_CONSULTER"],
+    attribue: true,
+    permissions: [
+      "REGLE_GERER",
+      "DONNEES_IMPORTER",
+      "PREDELIB_LANCER",
+      "RATTRAPAGE_SAISIR",
+      "DOSSIER_CONSULTER",
+      "PV_GENERER",
+      "RECLAMATION_TRAITER",
+      "STATS_CONSULTER",
+    ],
   },
   {
     id: 4,
+    code: "AUDITEUR",
+    libelle: "Auditeur",
+    predefini: true,
+    attribue: true,
+    permissions: ["DOSSIER_CONSULTER", "STATS_CONSULTER", "AUDIT_CONSULTER"],
+  },
+  {
+    id: 52,
     code: "RESPONSABLE_CYCLE",
     libelle: "Responsable de cycle",
     predefini: false,
-    nombreComptes: 3,
+    attribue: true,
     permissions: [
       "REGLE_GERER",
       "PARAM_GERER",
@@ -92,55 +107,45 @@ let roles: RoleResponse[] = [
       "RECLAMATION_TRAITER",
       "STATS_CONSULTER",
     ],
-    creeLe: "2026-10-02T08:30:00Z",
-    creePar: "P. Mbida",
   },
 ];
 
 let prochainId = 100;
 
-export function rolesFictifs(): RoleResponse[] {
-  return roles;
-}
-
-function libelleDejaPris(libelle: string, sauf?: number): boolean {
-  const cle = libelle.toLocaleLowerCase("fr");
-  return roles.some((r) => r.id !== sauf && r.libelle.toLocaleLowerCase("fr") === cle);
-}
-
-function codeDepuis(libelle: string): string {
-  return libelle
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, "_")
-    .replace(/^_|_$/g, "");
-}
-
-/** `undefined` si le libellé est déjà pris. */
-export function creerRoleFictif(donnees: DonneesRole): RoleResponse | undefined {
-  if (libelleDejaPris(donnees.libelle)) return undefined;
-  const role: RoleResponse = {
-    id: prochainId++,
-    code: codeDepuis(donnees.libelle),
-    libelle: donnees.libelle,
-    predefini: false,
-    nombreComptes: 0,
-    permissions: [...donnees.permissions],
-    creeLe: new Date().toISOString(),
-    creePar: "Vous",
-  };
-  roles = [...roles, role];
+function versReponse({ attribue: _attribue, ...role }: RoleFictif): RoleResponse {
   return role;
 }
 
-export type EchecFictif = "INTROUVABLE" | "PREDEFINI" | "LIBELLE_PRIS" | "ATTRIBUE";
+/** Comme GET /roles : prédéfinis puis rôles de l'école. */
+export function rolesFictifs(): RoleResponse[] {
+  return roles.map(versReponse);
+}
+
+export type EchecFictif = "INTROUVABLE" | "PREDEFINI" | "CODE_PRIS" | "ATTRIBUE";
+
+function codePris(code: string): boolean {
+  return roles.some((r) => r.code === code.toUpperCase());
+}
+
+/** Simule POST /roles ; « CODE_PRIS » si un rôle de l'école ou prédéfini a déjà ce code. */
+export function creerRoleFictif(donnees: DonneesNouveauRole): RoleResponse | "CODE_PRIS" {
+  if (codePris(donnees.code)) return "CODE_PRIS";
+  const role: RoleFictif = {
+    id: prochainId++,
+    code: donnees.code.toUpperCase(),
+    libelle: donnees.libelle,
+    predefini: false,
+    attribue: false,
+    permissions: [...donnees.permissions],
+  };
+  roles = [...roles, role];
+  return versReponse(role);
+}
 
 export function modifierRoleFictif(id: number, donnees: DonneesRole): EchecFictif | undefined {
   const role = roles.find((r) => r.id === id);
   if (!role) return "INTROUVABLE";
   if (role.predefini) return "PREDEFINI";
-  if (libelleDejaPris(donnees.libelle, id)) return "LIBELLE_PRIS";
   roles = roles.map((r) =>
     r.id === id ? { ...r, libelle: donnees.libelle, permissions: [...donnees.permissions] } : r,
   );
@@ -151,15 +156,17 @@ export function supprimerRoleFictif(id: number): EchecFictif | undefined {
   const role = roles.find((r) => r.id === id);
   if (!role) return "INTROUVABLE";
   if (role.predefini) return "PREDEFINI";
-  if (role.nombreComptes > 0) return "ATTRIBUE";
+  if (role.attribue) return "ATTRIBUE";
   roles = roles.filter((r) => r.id !== id);
   return undefined;
 }
 
-export function dupliquerRoleFictif(id: number): RoleResponse | undefined {
+/** Simule POST /roles/{id}/duplication : copie des permissions sous un nouveau code. */
+export function dupliquerRoleFictif(
+  id: number,
+  copie: DonneesCopie,
+): RoleResponse | "INTROUVABLE" | "CODE_PRIS" {
   const source = roles.find((r) => r.id === id);
-  if (!source) return undefined;
-  let libelle = `Copie de ${source.libelle}`;
-  for (let n = 2; libelleDejaPris(libelle); n++) libelle = `Copie de ${source.libelle} (${n})`;
-  return creerRoleFictif({ libelle, permissions: source.permissions });
+  if (!source) return "INTROUVABLE";
+  return creerRoleFictif({ ...copie, permissions: source.permissions });
 }

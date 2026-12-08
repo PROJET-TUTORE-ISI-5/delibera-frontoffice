@@ -17,9 +17,10 @@ import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
 import { Confirmation } from "../../utilisateurs/composants/confirmation";
-import { dupliquerRole, enregistrerRole, supprimerRole } from "../actions";
+import { creerRole, modifierRole, supprimerRole } from "../actions";
 import { resumeRole, trierRoles } from "../libelles";
 import type { PermissionResponse, ResultatRole, RoleResponse } from "../types";
+import { DialogueCopie } from "./dialogue-copie";
 import { EditeurRole } from "./editeur-role";
 
 type Selection = number | "nouveau";
@@ -34,14 +35,12 @@ export function EcranRoles({
   permissions,
   roleInitial,
   codeEcole,
-  fuseau,
 }: {
   roles: RoleResponse[];
   permissions: PermissionResponse[];
   /** Valeur de ?role= lue par la page. */
   roleInitial?: string;
   codeEcole?: string;
-  fuseau: string;
 }) {
   const router = useRouter();
   const chemin = usePathname();
@@ -52,6 +51,7 @@ export function EcranRoles({
   const [version, setVersion] = useState(0);
   const [erreurs, setErreurs] = useState<Record<string, string>>();
   const [aSupprimer, setASupprimer] = useState<RoleResponse | null>(null);
+  const [aCopier, setACopier] = useState<RoleResponse | null>(null);
   const [enCours, demarrer] = useTransition();
 
   // Un rôle supprimé ou un identifiant inconnu : on retombe sur le premier rôle.
@@ -86,33 +86,25 @@ export function EcranRoles({
     });
   }
 
-  function enregistrer(valeurs: { libelle: string; permissions: string[] }) {
-    const id = role?.id ?? null;
+  function enregistrer(valeurs: { code?: string; libelle: string; permissions: string[] }) {
+    const { libelle, permissions: accordees } = valeurs;
+    if (role) {
+      executer(
+        () => modifierRole(role.id, { libelle, permissions: accordees }),
+        () => ({
+          titre: `Rôle « ${libelle} » enregistré`,
+          description: "Les comptes qui le portent ont ces permissions dès leur prochaine action.",
+        }),
+      );
+      return;
+    }
     executer(
-      () => enregistrerRole(id, valeurs),
+      () => creerRole({ code: valeurs.code ?? "", libelle, permissions: accordees }),
       () => ({
-        titre:
-          id === null
-            ? `Rôle « ${valeurs.libelle} » créé`
-            : `Rôle « ${valeurs.libelle} » enregistré`,
-        description:
-          id === null
-            ? "Vous pouvez maintenant l’attribuer depuis l’écran Utilisateurs."
-            : "Les comptes qui le portent ont ces permissions dès leur prochaine action.",
+        titre: `Rôle « ${libelle} » créé`,
+        description: "Vous pouvez maintenant l’attribuer depuis l’écran Utilisateurs.",
       }),
       (cree) => (cree !== undefined ? choisir(cree) : undefined),
-    );
-  }
-
-  function dupliquer() {
-    if (!role) return;
-    executer(
-      () => dupliquerRole(role.id),
-      () => ({
-        titre: `Copie de « ${role.libelle} » créée`,
-        description: "Renommez-la et ajustez ses permissions.",
-      }),
-      (copie) => (copie !== undefined ? choisir(copie) : undefined),
     );
   }
 
@@ -197,12 +189,11 @@ export function EcranRoles({
           key={`${selection}:${version}`}
           role={role}
           permissions={permissions}
-          fuseau={fuseau}
           enCours={enCours}
           erreurs={erreurs}
           onEnregistrer={enregistrer}
           onAnnuler={annuler}
-          onDupliquer={dupliquer}
+          onDupliquer={() => role && setACopier(role)}
           onSupprimer={() => role && setASupprimer(role)}
         />
       </div>
@@ -213,12 +204,19 @@ export function EcranRoles({
           onAnnuler={() => setASupprimer(null)}
           onConfirmer={confirmerSuppression}
           titre={`Supprimer le rôle « ${aSupprimer.libelle} » ?`}
-          description={
-            aSupprimer.nombreComptes > 0
-              ? `Ce rôle est encore attribué à ${aSupprimer.nombreComptes} compte${aSupprimer.nombreComptes > 1 ? "s" : ""} : la suppression sera refusée tant qu’il n’est pas retiré de ces comptes.`
-              : "Le rôle disparaîtra de la liste des rôles attribuables. La suppression est inscrite au journal d’audit."
-          }
+          description="Le rôle disparaîtra de la liste des rôles attribuables. La suppression est refusée tant qu’un compte le porte, même par une affectation échue ; elle est inscrite au journal d’audit."
           libelleAction="Supprimer le rôle"
+        />
+      ) : null}
+
+      {aCopier ? (
+        <DialogueCopie
+          role={aCopier}
+          onFermer={() => setACopier(null)}
+          onCopie={(copie) => {
+            setACopier(null);
+            choisir(copie);
+          }}
         />
       ) : null}
     </>

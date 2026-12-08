@@ -18,18 +18,18 @@ import {
   sousTitreRole,
   type GroupePermissions,
 } from "../libelles";
-import { schemaRole } from "../schemas";
+import { schemaNouveauRole, schemaRole } from "../schemas";
 import type { PermissionResponse, RoleResponse } from "../types";
 
 /**
  * Éditeur d'un rôle (maquette « Utilisateurs – rôles et permissions ») : libellé et matrice des
- * permissions groupées, sur deux colonnes. Un rôle prédéfini s'affiche en lecture seule, avec
- * « Dupliquer » ; un rôle personnalisé s'enregistre ou se supprime. `role` absent : nouveau rôle.
+ * permissions groupées par module, sur deux colonnes. Un rôle prédéfini s'affiche en lecture
+ * seule, avec « Dupliquer » ; un rôle personnalisé s'enregistre ou se supprime. `role` absent :
+ * nouveau rôle, qui demande aussi un code (fixé à la création, comme dans l'API).
  */
 export function EditeurRole({
   role,
   permissions,
-  fuseau,
   enCours,
   erreurs,
   onEnregistrer,
@@ -39,40 +39,52 @@ export function EditeurRole({
 }: {
   role?: RoleResponse;
   permissions: PermissionResponse[];
-  fuseau: string;
   enCours: boolean;
-  /** Erreurs par champ renvoyées par l'enregistrement (`libelle`). */
+  /** Erreurs par champ renvoyées par l'enregistrement (`code`, `libelle`). */
   erreurs?: Record<string, string>;
-  onEnregistrer: (valeurs: { libelle: string; permissions: string[] }) => void;
+  /** `code` seulement pour un nouveau rôle. */
+  onEnregistrer: (valeurs: { code?: string; libelle: string; permissions: string[] }) => void;
   onAnnuler: () => void;
   onDupliquer: () => void;
   onSupprimer: () => void;
 }) {
   const lectureSeule = role?.predefini ?? false;
+  const [code, setCode] = useState("");
   const [libelle, setLibelle] = useState(role?.libelle ?? "");
   const [accordees, setAccordees] = useState<string[]>(() =>
     permissionsProposees(role?.permissions ?? [], permissions),
   );
-  const [erreurLocale, setErreurLocale] = useState<string>();
+  const [erreursLocales, setErreursLocales] = useState<Record<string, string>>({});
 
   const groupes = useMemo(() => grouperPermissions(permissions), [permissions]);
   const colonnes = useMemo(() => repartirEnColonnes(groupes), [groupes]);
   const total = groupes.reduce((n, g) => n + g.permissions.length, 0);
   const nombreAccordees = permissionsProposees(accordees, permissions).length;
-  const erreurLibelle = erreurLocale ?? erreurs?.libelle;
+  const erreurCode = erreursLocales.code ?? erreurs?.code;
+  const erreurLibelle = erreursLocales.libelle ?? erreurs?.libelle;
+
+  function effacer(champ: string) {
+    setErreursLocales(({ [champ]: _efface, ...reste }) => reste);
+  }
 
   function enregistrer(e: React.FormEvent) {
     e.preventDefault();
-    const lecture = schemaRole.safeParse({ libelle, permissions: accordees });
+    // Le code n'est saisi qu'à la création : il ne change plus ensuite.
+    const lecture = role
+      ? schemaRole.safeParse({ libelle, permissions: accordees })
+      : schemaNouveauRole.safeParse({ code, libelle, permissions: accordees });
     if (!lecture.success) {
-      setErreurLocale(lecture.error.issues.find((i) => i.path[0] === "libelle")?.message);
+      const locales: Record<string, string> = {};
+      for (const i of lecture.error.issues) locales[String(i.path[0])] ??= i.message;
+      setErreursLocales(locales);
       return;
     }
-    setErreurLocale(undefined);
-    onEnregistrer({
+    setErreursLocales({});
+    const valeurs = {
       libelle: lecture.data.libelle,
       permissions: permissionsProposees(lecture.data.permissions, permissions),
-    });
+    };
+    onEnregistrer(role ? valeurs : { ...valeurs, code: code.trim().toUpperCase() });
   }
 
   return (
@@ -99,24 +111,40 @@ export function EditeurRole({
         </div>
         <p className="text-sm text-fg-tertiary">
           {role
-            ? sousTitreRole(role, fuseau)
-            : "Choisissez un libellé et cochez les permissions que ce rôle accorde."}
+            ? sousTitreRole(role)
+            : "Choisissez un code et un libellé, puis cochez les permissions que ce rôle accorde."}
         </p>
       </header>
 
       <fieldset disabled={lectureSeule || enCours} className="flex min-w-0 flex-col gap-5">
-        <InputField
-          label="Libellé du rôle"
-          required
-          className="max-w-sm"
-          value={libelle}
-          maxLength={80}
-          onChange={(e) => {
-            setLibelle(e.target.value);
-            setErreurLocale(undefined);
-          }}
-          error={erreurLibelle}
-        />
+        <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
+          {role ? null : (
+            <InputField
+              label="Code du rôle"
+              required
+              value={code}
+              maxLength={40}
+              autoComplete="off"
+              description="Unique dans l’école ; il ne change plus après la création."
+              onChange={(e) => {
+                setCode(e.target.value.toUpperCase());
+                effacer("code");
+              }}
+              error={erreurCode}
+            />
+          )}
+          <InputField
+            label="Libellé du rôle"
+            required
+            value={libelle}
+            maxLength={100}
+            onChange={(e) => {
+              setLibelle(e.target.value);
+              effacer("libelle");
+            }}
+            error={erreurLibelle}
+          />
+        </div>
 
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-0.5">
@@ -180,10 +208,10 @@ export function EditeurRole({
   );
 }
 
-/** Un nœud par groupe ; chaque permission montre son libellé et son code. */
+/** Un nœud par module ; chaque permission montre son libellé et son code. */
 function versNoeuds(groupes: readonly GroupePermissions[]): CheckboxTreeNode[] {
   return groupes.map((g) => ({
-    id: `groupe:${g.groupe}`,
+    id: `module:${g.module}`,
     label: <span className="font-medium">{g.groupe}</span>,
     children: g.permissions.map((p) => ({
       id: p.code,
