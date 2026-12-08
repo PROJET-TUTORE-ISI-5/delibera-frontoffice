@@ -31,7 +31,15 @@ export type ElementNavigation = {
   permissions?: readonly CodePermission[];
   /** Visible aussi pour un membre d'un jury, même sans rôle qui porte la permission. */
   jury?: boolean;
+  /**
+   * Réservée aux comptes d'une école : l'administrateur de la plateforme (compte sans école) a le
+   * tableau de bord de la console à la place.
+   */
+  ecoleSeulement?: boolean;
 };
+
+/** Ce que le menu lit de l'utilisateur : ses habilitations et son école (absente : plateforme). */
+export type UtilisateurNavigation = Habilitations & { ecole?: unknown };
 
 export type GroupeNavigation = { libelle: string; elements: readonly ElementNavigation[] };
 
@@ -43,7 +51,13 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
   {
     libelle: "Délibérations",
     elements: [
-      { libelle: "Tableau de bord", href: ROUTES.accueil, icone: LayoutDashboard, module: "—" },
+      {
+        libelle: "Tableau de bord",
+        href: ROUTES.accueil,
+        icone: LayoutDashboard,
+        module: "—",
+        ecoleSeulement: true,
+      },
       {
         libelle: "Délibérations",
         href: ROUTES.deliberations,
@@ -129,6 +143,13 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
     libelle: "Plateforme",
     elements: [
       {
+        libelle: "Tableau de bord",
+        href: ROUTES.plateforme,
+        icone: LayoutDashboard,
+        module: "M2",
+        permissions: ["ECOLE_GERER"],
+      },
+      {
         libelle: "Écoles clientes",
         href: ROUTES.ecoles,
         icone: Building2,
@@ -139,13 +160,14 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
   },
 ];
 
-export function estVisible(element: ElementNavigation, h: Habilitations): boolean {
+export function estVisible(element: ElementNavigation, h: UtilisateurNavigation): boolean {
+  if (element.ecoleSeulement && !h.ecole) return false;
   if (!element.permissions) return true;
   return aUneDesPermissions(h, element.permissions) || (element.jury === true && estDansUnJury(h));
 }
 
 /** Adresses des entrées visibles : calculées côté serveur, transmises au menu (client). */
-export function hrefsVisibles(h: Habilitations): string[] {
+export function hrefsVisibles(h: UtilisateurNavigation): string[] {
   return NAVIGATION.flatMap((g) => g.elements.filter((e) => estVisible(e, h)).map((e) => e.href));
 }
 

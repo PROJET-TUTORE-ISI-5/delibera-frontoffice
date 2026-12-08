@@ -1,0 +1,108 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import type { FicheEcole as Fiche } from "../types";
+import { FicheEcole } from "./fiche-ecole";
+
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  },
+);
+
+const modifierEcole = vi.fn();
+vi.mock("../actions", () => ({
+  modifierEcole: (...args: unknown[]) => modifierEcole(...args),
+  reactiverEcole: vi.fn(),
+  suspendreEcole: vi.fn(),
+}));
+
+const FICHE: Fiche = {
+  ecole: {
+    id: 3,
+    code: "EDT",
+    nom: "École de test",
+    sigle: "EDT",
+    statut: "SUSPENDUE",
+    dateAdhesion: "2026-09-01",
+    fuseauHoraire: "Africa/Douala",
+    doubleAuthentification: false,
+  },
+  administrateur: {
+    id: 30,
+    prenom: "Admin",
+    nom: "Fictif",
+    email: "admin@edt.exemple.test",
+    statut: "ACTIF",
+    derniereConnexion: null,
+    applicationEnregistree: false,
+  },
+  utilisation: {
+    comptes: { actifs: 4, enAttenteActivation: 0, desactives: 0, total: 4 },
+    connexions30Jours: 0,
+    deliberationsParStatut: {},
+    volumeDocumentsOctets: 0,
+    sourcesEnAttente: ["Délibérations (M7)", "Documents (M8)"],
+  },
+  historique: [
+    {
+      action: "ECOLE_SUSPENDUE",
+      date: "2026-10-01T09:00:00Z",
+      motif: "Fin de la période d’essai (données fictives).",
+    },
+    { action: "ECOLE_CREEE", date: "2026-09-01T08:00:00Z" },
+  ],
+};
+
+const ACTIVE: Fiche = {
+  ...FICHE,
+  ecole: { ...FICHE.ecole, statut: "ACTIVE" },
+  historique: [{ action: "ECOLE_CREEE", date: "2026-09-01T08:00:00Z" }],
+};
+
+describe("FicheEcole", () => {
+  it("signale la suspension avec sa date et son motif, et ne propose que la réactivation", () => {
+    render(<FicheEcole fiche={FICHE} />);
+    const bandeau = screen.getByRole("note");
+    expect(within(bandeau).getByText("Suspendue depuis le 01/10/2026")).toBeInTheDocument();
+    expect(bandeau).toHaveTextContent("Motif : Fin de la période d’essai (données fictives).");
+    expect(screen.getByRole("button", { name: "Réactiver l’école" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Suspendre l’école" })).not.toBeInTheDocument();
+  });
+
+  it("propose de suspendre une école active, sans bandeau", () => {
+    render(<FicheEcole fiche={ACTIVE} />);
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Suspendre l’école" })).toBeInTheDocument();
+  });
+
+  it("n'envoie à l'API que les champs modifiés", async () => {
+    modifierEcole.mockResolvedValue({ ok: true });
+    render(<FicheEcole fiche={ACTIVE} />);
+    await userEvent.click(screen.getByRole("button", { name: "Modifier" }));
+    const dialogue = await screen.findByRole("dialog");
+    const nom = within(dialogue).getByLabelText(/Nom de l’école/);
+    await userEvent.clear(nom);
+    await userEvent.type(nom, "École renommée");
+    await userEvent.click(within(dialogue).getByRole("button", { name: "Enregistrer" }));
+    expect(modifierEcole).toHaveBeenCalledWith(3, { nom: "École renommée" });
+  });
+
+  it("affiche le refus de l'API sous le nom", async () => {
+    modifierEcole.mockResolvedValue({
+      ok: false,
+      message: "Certaines informations sont invalides.",
+      erreurs: { nom: "Le nom est obligatoire." },
+    });
+    render(<FicheEcole fiche={ACTIVE} />);
+    await userEvent.click(screen.getByRole("button", { name: "Modifier" }));
+    const dialogue = await screen.findByRole("dialog");
+    await userEvent.type(within(dialogue).getByLabelText(/Nom de l’école/), " bis");
+    await userEvent.click(within(dialogue).getByRole("button", { name: "Enregistrer" }));
+    expect(await within(dialogue).findByText("Le nom est obligatoire.")).toBeInTheDocument();
+  });
+});

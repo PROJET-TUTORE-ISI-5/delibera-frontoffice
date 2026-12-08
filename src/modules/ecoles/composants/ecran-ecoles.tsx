@@ -1,18 +1,9 @@
 "use client";
 
 import { MoreHorizontal, Plus, ShieldCheck, ShieldOff } from "lucide-react";
-import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type DataGridColumn } from "@/components/ui/data-grid";
@@ -24,12 +15,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { FilterBar, FilterSearch } from "@/components/ui/filter";
 import { PageHeader } from "@/components/ui/page-header";
-import { toast } from "@/components/ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formaterDate } from "@/lib/format";
+import { routeFicheEcole } from "@/lib/routes";
 
-import { reactiverEcole } from "../actions";
 import {
   compterParStatut,
   detailComptes,
@@ -39,6 +29,7 @@ import {
 } from "../libelles";
 import type { Ecole } from "../types";
 import { DialogueNouvelleEcole } from "./dialogue-nouvelle-ecole";
+import { DialogueReactivation } from "./dialogue-reactivation";
 import { DialogueSuspension } from "./dialogue-suspension";
 
 const FILTRES: { valeur: FiltreStatut; libelle: string }[] = [
@@ -49,7 +40,8 @@ const FILTRES: { valeur: FiltreStatut; libelle: string }[] = [
 
 /**
  * CU15 – « Écoles clientes » (maquettes « Console de la plateforme ») : liste filtrable des écoles,
- * création en deux étapes, suspension avec motif et réactivation. Des volumes seulement (BNF13).
+ * création en deux étapes, suspension avec motif et réactivation, accès à la fiche de chaque école.
+ * Des volumes seulement (BNF13).
  */
 export function EcranEcoles({ ecoles }: { ecoles: Ecole[] }) {
   const [statut, setStatut] = useState<FiltreStatut>("TOUTES");
@@ -57,29 +49,12 @@ export function EcranEcoles({ ecoles }: { ecoles: Ecole[] }) {
   const [creation, setCreation] = useState(false);
   const [aSuspendre, setASuspendre] = useState<Ecole | null>(null);
   const [aReactiver, setAReactiver] = useState<Ecole | null>(null);
-  const [enCours, demarrer] = useTransition();
 
   const visibles = useMemo(
     () => filtrerEcoles(ecoles, statut, recherche),
     [ecoles, statut, recherche],
   );
   const nombres = useMemo(() => compterParStatut(ecoles), [ecoles]);
-
-  function reactiver() {
-    if (!aReactiver) return;
-    const ecole = aReactiver;
-    demarrer(async () => {
-      const resultat = await reactiverEcole(ecole.id);
-      if (resultat.ok) {
-        toast.success(`École « ${ecole.nom} » réactivée`, {
-          description: "Ses comptes peuvent de nouveau se connecter.",
-        });
-        setAReactiver(null);
-      } else {
-        toast.error(resultat.message);
-      }
-    });
-  }
 
   const colonnes: DataGridColumn<Ecole>[] = [
     {
@@ -88,9 +63,12 @@ export function EcranEcoles({ ecoles }: { ecoles: Ecole[] }) {
       accessor: (e) => `${e.sigle} ${e.nom}`,
       cell: (e) => (
         <div className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-medium text-fg-primary">
+          <Link
+            href={routeFicheEcole(e.id)}
+            className="truncate rounded-sm text-sm font-medium text-fg-primary outline-none hover:underline focus-visible:shadow-(--shadow-focus)"
+          >
             {e.sigle} · {e.nom}
-          </span>
+          </Link>
           <span className="truncate text-xs text-fg-tertiary">Code {e.code}</span>
         </div>
       ),
@@ -159,6 +137,9 @@ export function EcranEcoles({ ecoles }: { ecoles: Ecole[] }) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem asChild>
+              <Link href={routeFicheEcole(e.id)}>Voir la fiche</Link>
+            </DropdownMenuItem>
             {e.statut === "ACTIVE" ? (
               <DropdownMenuItem destructive onSelect={() => setASuspendre(e)}>
                 Suspendre l’école
@@ -225,29 +206,7 @@ export function EcranEcoles({ ecoles }: { ecoles: Ecole[] }) {
         <DialogueSuspension ecole={aSuspendre} onFermer={() => setASuspendre(null)} />
       ) : null}
       {aReactiver ? (
-        <AlertDialog open onOpenChange={(ouvert) => !ouvert && !enCours && setAReactiver(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Réactiver l’école {aReactiver.sigle} ?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Ses comptes pourront de nouveau se connecter. L’action est inscrite au journal
-                d’audit.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={enCours}>Annuler</AlertDialogCancel>
-              <AlertDialogAction
-                disabled={enCours}
-                onClick={(e) => {
-                  e.preventDefault();
-                  reactiver();
-                }}
-              >
-                Réactiver l’école
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <DialogueReactivation ecole={aReactiver} onFermer={() => setAReactiver(null)} />
       ) : null}
     </>
   );

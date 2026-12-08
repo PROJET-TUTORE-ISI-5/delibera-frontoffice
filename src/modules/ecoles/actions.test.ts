@@ -6,9 +6,12 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 const revalidatePath = vi.fn();
-vi.mock("next/cache", () => ({ revalidatePath: (chemin: string) => revalidatePath(chemin) }));
+vi.mock("next/cache", () => ({
+  revalidatePath: (...args: unknown[]) => revalidatePath(...args),
+}));
 
-const { creerEcole, reactiverEcole, suspendreEcole } = await import("./actions");
+const { creerEcole, modifierEcole, parametrerEcole, reactiverEcole, suspendreEcole } =
+  await import("./actions");
 
 let fetchApi: ReturnType<typeof vi.fn<typeof fetch>>;
 
@@ -108,5 +111,88 @@ describe("suspendreEcole et reactiverEcole", () => {
       ok: false,
       message: "Cette école est introuvable.",
     });
+  });
+});
+
+describe("modifierEcole (PATCH /ecoles/{id})", () => {
+  it("n'envoie que les champs transmis, puis revalide le tableau de bord, la liste et la fiche", async () => {
+    fetchApi.mockResolvedValue(Response.json({ id: 3 }));
+    expect(
+      await modifierEcole(3, { nom: " École renommée ", doubleAuthentification: false }),
+    ).toEqual({ ok: true });
+    expect(appel().url).toMatch(/\/api\/v1\/ecoles\/3$/);
+    expect(appel()).toMatchObject({
+      methode: "PATCH",
+      corps: { nom: "École renommée", doubleAuthentification: false },
+    });
+    expect(revalidatePath).toHaveBeenCalledWith("/plateforme");
+    expect(revalidatePath).toHaveBeenCalledWith("/plateforme/ecoles");
+    expect(revalidatePath).toHaveBeenCalledWith("/plateforme/ecoles/3");
+  });
+
+  it("n'appelle pas l'API quand rien ne change, ni pour un nom vide", async () => {
+    expect(await modifierEcole(3, {})).toEqual({ ok: true });
+    expect(await modifierEcole(3, { nom: "  " })).toMatchObject({
+      ok: false,
+      erreurs: { nom: expect.any(String) },
+    });
+    expect(fetchApi).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("place NOM_OBLIGATOIRE sous le nom et signale une école inconnue", async () => {
+    fetchApi.mockResolvedValueOnce(probleme(422, "NOM_OBLIGATOIRE"));
+    expect(await modifierEcole(3, { nom: "x" })).toMatchObject({
+      erreurs: { nom: "Détail de l'API." },
+    });
+    fetchApi.mockResolvedValueOnce(probleme(404, "RESSOURCE_INTROUVABLE"));
+    expect(await modifierEcole(99, { nom: "x" })).toEqual({
+      ok: false,
+      message: "Cette école est introuvable.",
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("parametrerEcole (PATCH /ecoles/courante)", () => {
+  it("règle l'école du jeton sans en donner l'identifiant (BNF12), puis revalide toute l'application", async () => {
+    fetchApi.mockResolvedValue(Response.json({ code: "ECO", sigle: "EDX" }));
+    expect(await parametrerEcole({ sigle: " EDX ", doubleAuthentification: true })).toEqual({
+      ok: true,
+    });
+    expect(appel().url).toMatch(/\/api\/v1\/ecoles\/courante$/);
+    expect(appel()).toMatchObject({
+      methode: "PATCH",
+      corps: { sigle: "EDX", doubleAuthentification: true },
+    });
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("place SIGLE_INVALIDE et FUSEAU_HORAIRE_INVALIDE sous leur champ, avec le détail de l'API", async () => {
+    fetchApi.mockResolvedValueOnce(probleme(422, "SIGLE_INVALIDE"));
+    expect(await parametrerEcole({ sigle: "EDX" })).toMatchObject({
+      erreurs: { sigle: "Détail de l'API." },
+    });
+    fetchApi.mockResolvedValueOnce(probleme(422, "FUSEAU_HORAIRE_INVALIDE"));
+    expect(await parametrerEcole({ fuseauHoraire: "Europe/Nulle-Part" })).toMatchObject({
+      erreurs: { fuseauHoraire: "Détail de l'API." },
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("n'appelle pas l'API quand rien ne change, ni pour un sigle trop court", async () => {
+    expect(await parametrerEcole({})).toEqual({ ok: true });
+    expect(await parametrerEcole({ sigle: "E" })).toMatchObject({
+      ok: false,
+      erreurs: { sigle: expect.any(String) },
+    });
+    expect(fetchApi).not.toHaveBeenCalled();
+  });
+
+  it("rend le refus d'un compte sans école lisible, sans le placer sous un champ", async () => {
+    fetchApi.mockResolvedValue(probleme(403, "ACCES_REFUSE"));
+    const resultat = await parametrerEcole({ nom: "École d’exemple" });
+    expect(resultat).toMatchObject({ ok: false, message: expect.any(String) });
+    expect(resultat.ok ? {} : (resultat.erreurs ?? {})).toEqual({});
   });
 });

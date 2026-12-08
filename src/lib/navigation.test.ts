@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { elementActif, hrefsVisibles } from "./navigation";
-import type { Habilitations } from "./permissions";
+import { elementActif, hrefsVisibles, type UtilisateurNavigation } from "./navigation";
 import { ROUTES } from "./routes";
 
-const gestionnaire: Habilitations = {
+const ECOLE = { id: 1, code: "ECO", nom: "École d’exemple" };
+
+const gestionnaire: UtilisateurNavigation = {
+  ecole: ECOLE,
   permissions: [
     "REGLE_GERER",
     "DONNEES_IMPORTER",
@@ -39,16 +41,26 @@ describe("hrefsVisibles", () => {
   });
 
   it("montre les délibérations à un membre de jury sans rôle (droits de jury, CU17)", () => {
-    const membre: Habilitations = {
+    const membre: UtilisateurNavigation = {
+      ecole: ECOLE,
       permissions: [],
       jurys: [{ deliberationId: 4, qualite: "MEMBRE" }],
     };
     expect(hrefsVisibles(membre)).toEqual([ROUTES.accueil, ROUTES.deliberations]);
   });
 
-  it("ne montre que les écoles à l'administrateur de la plateforme (BNF13)", () => {
-    const plateforme: Habilitations = { permissions: ["ECOLE_GERER"], jurys: [] };
-    expect(hrefsVisibles(plateforme)).toEqual([ROUTES.accueil, ROUTES.ecoles]);
+  it("ne montre que la console à l'administrateur de la plateforme (BNF13)", () => {
+    // Étant donné un compte sans école, avec ECOLE_GERER
+    const plateforme: UtilisateurNavigation = { permissions: ["ECOLE_GERER"], jurys: [] };
+    // Quand on calcule son menu
+    const hrefs = hrefsVisibles(plateforme);
+    // Alors seuls le tableau de bord de la console et les écoles clientes y figurent
+    expect(hrefs).toEqual([ROUTES.plateforme, ROUTES.ecoles]);
+  });
+
+  it("garde l'accueil de l'école à un compte d'école, même avec la console (session fictive)", () => {
+    const fictif: UtilisateurNavigation = { ecole: ECOLE, permissions: ["ECOLE_GERER"], jurys: [] };
+    expect(hrefsVisibles(fictif)).toEqual([ROUTES.accueil, ROUTES.plateforme, ROUTES.ecoles]);
   });
 });
 

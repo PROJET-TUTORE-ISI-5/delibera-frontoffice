@@ -42,7 +42,7 @@ Deux façons de travailler :
 | Mode | Réglage dans `.env.local` | Pour |
 | --- | --- | --- |
 | Avec l'API locale | `DELIBERA_API_URL=http://localhost:8080` | Toute fonctionnalité qui lit ou écrit des données |
-| Session fictive | `DELIBERA_SESSION_FICTIVE=true` | Construire la coquille et les écrans avant que l'API d'authentification existe : un utilisateur fictif avec les permissions d'un gestionnaire académique et d'un président de jury |
+| Session fictive | `DELIBERA_SESSION_FICTIVE=true` | Construire la coquille et les écrans avant que l'API d'authentification existe : un utilisateur fictif avec les permissions d'un gestionnaire académique et d'un président de jury, plus `ECOLE_GERER` pour essayer la console de la plateforme (M2) |
 
 La session fictive est ignorée en production. Avec elle, les appels de données échouent tant que l'API n'est pas lancée.
 
@@ -88,7 +88,7 @@ src/
 | `documents` | M8 Documents et statistiques | PV, listes, statistiques | 4 |
 | `audit` | M9 Audit | Journal d'audit | 4 |
 
-Ce qui est en place : la page d'accueil publique et l'authentification complète côté client, aux maquettes Figma (connexion, connexion avec Google [Proposition], double authentification, verrouillage, renouvellement, session expirée, déconnexion, mot de passe oublié, première connexion avec enrôlement TOTP, changement imposé ; voir `src/modules/securite/README.md`), la coquille de l'espace connecté avec le menu filtré par permissions, le relais vers l'API, le référentiel académique : structure, années, classes, catalogue des UE et des EC, maquettes (M3, lots A et B ; voir `src/modules/referentiel/README.md`), la console des écoles clientes (M2, lot 1 : liste, création, suspension, réactivation ; voir `src/modules/ecoles/README.md`), et une page par espace qui en donne le cadre. Les écrans métier arrivent avec les itérations.
+Ce qui est en place : la page d'accueil publique et l'authentification complète côté client, aux maquettes Figma (connexion, connexion avec Google [Proposition], double authentification, verrouillage, renouvellement, session expirée, déconnexion, mot de passe oublié, première connexion avec enrôlement TOTP, changement imposé ; voir `src/modules/securite/README.md`), la coquille de l'espace connecté avec le menu filtré par permissions, le relais vers l'API, le référentiel académique : structure, années, classes, catalogue des UE et des EC, maquettes (M3, lots A et B ; voir `src/modules/referentiel/README.md`), la console des écoles clientes et l'onglet « École » des paramètres (M2, lots 1 à 3 : tableau de bord, liste, création, fiche, modification, suspension, réactivation, réglages de l'école ; voir `src/modules/ecoles/README.md`), et une page par espace qui en donne le cadre. Les écrans métier arrivent avec les itérations.
 
 ## Architecture en bref
 
