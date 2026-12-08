@@ -23,7 +23,7 @@ Il a été établi le 07/12/2026 à partir de :
 **Conséquence : l'intégration se fait en deux lots.**
 
 - **Lot A (maintenant)** : onglet « Structure », limité aux cycles et aux niveaux. Il est branché sur la vraie API.
-- **Lot B (plus tard)** : années, filières et spécialités, classes, catalogue des UE et des EC, maquette. On peut construire ces écrans avec la session fictive, mais on ne les branche qu'une fois les routes présentes dans le Swagger.
+- **Lot B** : années, filières et spécialités, classes, catalogue des UE et des EC, maquette. Routes livrées par l'API le 08/12/2026 et branchées (§ 5).
 
 ---
 
@@ -41,8 +41,9 @@ Ces composants manquent dans `src/components/ui/` et existent dans le registre d
 
 ```bash
 pnpm ds:ajouter tabs combobox switch        # lot A
-pnpm ds:ajouter multiselect date-picker tree # lot B (niveaux couverts, dates d'année, arbre de structure)
 ```
+
+Lot B : rien à installer. Faute de `MultiSelect`, `DatePicker` et `Tree` dans le design system, le lot B utilise ce qui est déjà là : `Checkbox` (niveaux couverts, filières, spécialités), `DateField` (dates d'année et de session), cartes et `DataGrid` (structure).
 
 Ceux-ci sont déjà installés : `data-grid`, `dialog`, `field`, `input-field`, `select`, `confirm-button`, `alert-dialog`, `badge`, `empty-state`, `sheet`, `toast`, `page-header`, `skeleton`.
 
@@ -194,32 +195,29 @@ Avant chaque push : `pnpm verifier`.
 
 ---
 
-## 5. Lot B : quand l'API livrera le reste
+## 5. Lot B : années, filières, classes, catalogue, maquettes
 
-Pour chaque bloc, on ne le branche qu'une fois les routes présentes dans le **Swagger**. On peut construire les écrans avant, avec `fictif.ts`.
+**Livré par l'API le 08/12/2026** (`feature/referentiel-academique`, demande de fusion n° 17 de `delibera-core-api`, sur `develop`) et **branché** dans le client par `feature/referentiel-academique`. Le contrat réel (corps, réponses, codes d'erreur), ses écarts avec les propositions du 07/12/2026 et les réponses aux questions H sont dans `src/modules/referentiel/SPEC.md`, § 4.2 ; les appels et les erreurs traitées, dans le `README.md` du module.
 
-**Étape préalable (07/12/2026)** : aucune branche de `delibera-core-api` n'expose encore ces routes, et leur SPEC ne donne que les URL. Les corps, les réponses et les codes d'erreur proposés sont écrits dans `src/modules/referentiel/SPEC.md`, § 4.1, avec les questions à trancher (§ 4.1 H). On attend leur validation par l'équipe backend avant de coder les onglets.
-
-| Onglet | Routes [Proposition] du SPEC | Points d'attention côté client |
+| Onglet | Routes de l'API | Ce que fait le client |
 | --- | --- | --- |
-| **Années** | `GET/POST /annees-academiques`, `POST …/{id}/ouverture`, `/cloture`, `/archivage`, `GET/POST …/{id}/semestres`, `…/sessions-evaluation` | `Badge` de statut (`EN_PREPARATION`, `OUVERTE`, `CLOTUREE`, `ARCHIVEE`). **`ConfirmButton`** pour clôturer et archiver (test d'acceptation). Rappeler que l'import (M5) exige une année `OUVERTE`. `DatePicker` pour les dates. |
-| **Structure** (suite) | `/filieres`, `/specialites`, `PUT /filieres/{id}/niveaux` | `MultiSelect` des niveaux couverts, **limité aux niveaux du cycle de la filière** (test d'acceptation). Spécialités facultatives (Tronc commun : aucune). |
-| **Classes** | `/classes` | niveau + année + filière (qui couvre ce niveau) + spécialité de cette filière. |
-| **Catalogue** | `/ues`, `/ecs` | `DataGrid` simple : code et libellé. |
-| **Maquette** | `/maquettes` (GET, POST, PUT, DELETE) | Filières proposées = celles qui couvrent le niveau (**une maquette d'Ing 1 ne propose pas ISI**). Crédits de l'UE **affichés tels que l'API les renvoie**, jamais recalculés. Pourcentages hors `RAT` : le client **signale** qu'ils ne font pas 100, l'API refuse (422). `NatureEvaluation` prise dans l'énumération (`CC`, `TP`, `SN`, `RAT`), jamais déduite du libellé. Suppression refusée par l'API s'il y a des inscriptions. `Sheet` pour les enseignements. |
-
-Erreurs supplémentaires (409 et 422) : codes à reprendre du Swagger le moment venu. Les erreurs annoncées par le SPEC sont : filière qui ne couvre pas le niveau, pourcentages, EC en double dans une UE.
+| **Années** | `GET/POST /annees-academiques`, `POST …/{id}/ouverture`, `/cloture`, `/archivage`, `GET/POST …/{id}/semestres`, `…/sessions-evaluation` | `Badge` de statut ; **`ConfirmButton`** pour clôturer et archiver ; rappel que l'import (M5) exige une année `OUVERTE` ; `DateField` pour les dates. Ni modification d'année, ni suppression de semestre ou de session : l'API n'en a pas. |
+| **Structure** (suite) | `/filieres`, `PUT /filieres/{id}/niveaux`, `/specialites` | Niveaux couverts en cases à cocher, **limités aux niveaux du cycle de la filière** ; cycle d'une filière et filière d'une spécialité figés après la création. |
+| **Classes** | `/classes?anneeId=` | Niveau, filière qui couvre ce niveau, spécialité éventuelle de cette filière ; année figée. |
+| **Catalogue** | `/ues`, `/ecs` | `DataGrid` : code et libellé, triés à l'écran. |
+| **Maquette** | `/maquettes?anneeId=` (GET, POST, PUT, DELETE) | Filières proposées = celles qui couvrent le niveau (**une maquette d'Ing 1 ne propose pas ISI**) ; crédits de l'UE **affichés tels que l'API les renvoie** ; pourcentages hors `RAT` **signalés** s'ils ne font pas 100, l'API refuse (`POURCENTAGES_INVALIDES`) ; `Sheet` pour les enseignements. `MAQUETTE_UTILISEE` (inscriptions) viendra avec M6. |
 
 ---
 
 ## 6. Tests d'acceptation du SPEC, par lot
 
-| Test d'acceptation (SPEC client § 6) | Lot |
-| --- | --- |
-| Le choix des niveaux couverts par une filière ne propose que les niveaux de son cycle | B |
-| Une maquette d'Ing 1 ne propose pas la filière ISI | B |
-| Les crédits d'une UE affichés sont ceux renvoyés par l'API | B |
-| Clôturer une année demande une confirmation | B |
+| Test d'acceptation (SPEC client § 6) | Lot | Test automatisé |
+| --- | --- | --- |
+| Le choix des niveaux couverts par une filière ne propose que les niveaux de son cycle | B | `composants/dialogue-filiere.test.tsx` |
+| Une maquette d'Ing 1 ne propose pas la filière ISI | B | `composants/editeur-maquette.test.tsx`, `libelles.test.ts` |
+| Les crédits d'une UE affichés sont ceux renvoyés par l'API | B | `composants/onglet-maquettes.test.tsx` |
+| Clôturer une année demande une confirmation | B | `composants/onglet-annees.test.tsx` |
+| Une année clôturée n'offre plus d'ajout ; les pourcentages ≠ 100 sont signalés sans bloquer | B | `onglet-annees.test.tsx`, `onglet-maquettes.test.tsx`, `editeur-maquette.test.tsx` |
 
 Le lot A n'a pas de test d'acceptation dans le SPEC. Ajoutez-y ceux du § 4.2 et mettez à jour le SPEC en conséquence.
 
@@ -269,4 +267,14 @@ Notez chaque réponse dans la section « Questions ouvertes » de `src/modules/r
 - [x] Types, lint, Prettier et tests (218) au vert
 - [ ] PR vers `develop`
 
-**Lot B** : une ligne par onglet (Années, Filières et spécialités, Classes, Catalogue, Maquette), à cocher quand la route est dans le Swagger, puis branchée et testée.
+**Lot B : années, filières, classes, catalogue, maquettes** (état au 08/12/2026, branche `feature/referentiel-academique` depuis `origin/develop`)
+- [x] Contrat réel relevé dans l'API (PR n° 17) et reporté dans `SPEC.md` § 4.2 (écarts, réponses aux questions H)
+- [x] `types.ts`, `schemas.ts`, `serveur.ts`, `actions.ts`, `fictif.ts`, `libelles.ts` étendus (+ tests)
+- [x] Années : création, transitions, semestres, sessions
+- [x] Filières et spécialités (onglet Structure)
+- [x] Classes
+- [x] Catalogue UE et EC
+- [x] Maquette (éditeur en `Sheet`, suppression)
+- [x] Types, lint, Prettier et tests au vert
+- [ ] Testé dans le navigateur avec la session fictive **et** avec l'API locale
+- [ ] PR vers `develop`
