@@ -37,10 +37,11 @@ Spécifications : [SPEC.md](SPEC.md). Les appels marqués **[Proposition]** atte
 | POST | `/auth/mot-de-passe-oublie` | `actions.ts` (`demanderReinitialisation`) | 202, réponse toujours identique ; seule une panne (5xx) s'affiche |
 | POST | `/auth/reinitialisation` | `actions.ts` (`reinitialiser`) | 204 ; `LIEN_INVALIDE`, `MOT_DE_PASSE_NON_CONFORME` sur le champ |
 | POST | `/auth/activation` | `actions.ts` (`activer`) | `LIEN_INVALIDE`, `MOT_DE_PASSE_NON_CONFORME` sur le champ |
-| GET | `/utilisateurs`, `/utilisateurs/{id}` | `utilisateurs/serveur.ts` | 401 (session), 403 (« Accès non autorisé ») |
-| GET | `/roles?attribuables=true`, `/referentiel/perimetres` | `utilisateurs/serveur.ts` | error.tsx de l'espace |
-| POST, PUT | `/utilisateurs`, `/utilisateurs/{id}` | `utilisateurs/actions.ts` (`enregistrerCompte`) | `EMAIL_DEJA_UTILISE` sur le champ, violations par champ |
-| POST | `/utilisateurs/{id}/desactivation`, `/reactivation`, `/deverrouillage`, `/lien-activation`, `/double-authentification/reinitialisation` | `utilisateurs/actions.ts` | message de l'API en notification |
+| GET | `/utilisateurs?size=1000` (page, `content`), `/utilisateurs/{id}` | `utilisateurs/serveur.ts` | 401 (session), 403 (« Accès non autorisé ») |
+| GET | `/roles`, `/cycles`, `/niveaux` (périmètres, par `referentiel/serveur.ts`) | `utilisateurs/serveur.ts` | error.tsx de l'espace |
+| POST | `/utilisateurs` | `utilisateurs/actions.ts` (`enregistrerCompte`) | `EMAIL_DEJA_UTILISE` sur le champ ; autres refus en tête du formulaire |
+| GET, PATCH, POST, DELETE | `/utilisateurs/{id}`, `/utilisateurs/{id}/affectations`, `/utilisateurs/{id}/affectations/{affectationId}` | `utilisateurs/actions.ts` (`enregistrerCompte`, modification) | refus d'une affectation (422, 404) sous le champ de sa ligne |
+| POST | `/utilisateurs/{id}/desactivation`, `/reactivation`, `/deverrouillage`, `/lien-activation`, `/reinitialisation-double-authentification` | `utilisateurs/actions.ts` | message de l'API en notification |
 | GET | `/roles`, `/permissions` | `roles/serveur.ts` | 401 (session), 403 (« Accès non autorisé »), error.tsx de l'espace |
 | POST, PUT | `/roles`, `/roles/{id}` | `roles/actions.ts` (`enregistrerRole`) | `ROLE_LIBELLE_DEJA_UTILISE` sur le champ [Proposition], violations par champ |
 | POST | `/roles/{id}/duplication` | `roles/actions.ts` (`dupliquerRole`) | message de l'API en notification |
@@ -78,10 +79,12 @@ Design system : `CheckboxTree` (installé pour l'écran des rôles), `DataGrid`,
 | `premiere-connexion.test.ts` | étapes de la première connexion, clé secrète groupée |
 | `composants/champs-mot-de-passe.test.tsx` | bouton désactivé tant que le mot de passe n'est pas robuste et confirmé |
 | `composants/ecrans-refus.test.tsx` | compte à rebours du verrouillage |
-| `utilisateurs/libelles.test.ts` | dernière connexion relative, couleurs des rôles, périodes, compteurs, filtres, désactivation de soi |
+| `utilisateurs/libelles.test.ts` | dernière connexion relative, couleurs des rôles (code retrouvé d'après le libellé), périmètre supprimé, périodes, compteurs, filtres, désactivation de soi, périmètres tirés du référentiel |
+| `utilisateurs/affectations.test.ts` | conversions formulaire ↔ API, plan des ajouts et retraits (rien à faire, remplacement, pas de doublon après un envoi interrompu), champ d'un refus |
+| `utilisateurs/actions.test.ts` | Server Functions face à l'API simulée : création en un appel, `EMAIL_DEJA_UTILISE`, modification (GET, PATCH, POST, DELETE dans l'ordre), refus sous la ligne sans retrait, route de la double authentification |
 | `utilisateurs/schemas.test.ts` | formulaire du compte (périmètre exigé, période, adresse normalisée), dates |
 | `utilisateurs/composants/menu-compte.test.tsx` | actions proposées selon le statut |
-| `utilisateurs/composants/dialogue-compte.test.tsx` | rôle exigé avant l'envoi, adresse en lecture seule à la modification |
+| `utilisateurs/composants/dialogue-compte.test.tsx` | rôle exigé avant l'envoi, adresse en lecture seule à la modification, identifiant des affectations reprises, refus de l'API sous la ligne |
 | `roles/libelles.test.ts` | regroupement sans ECOLE_GERER, deux colonnes de la maquette, résumés, date de création, compteur, tri des rôles |
 | `roles/composants/editeur-role.test.tsx` | rôle prédéfini en lecture seule avec « Dupliquer », libellé exigé, cochage d'un groupe, erreur de libellé de l'API |
 | `src/lib/routes.test.ts` | `destinationApresGoogle`, `estRouteVisiteur`, couverture publique |
@@ -90,7 +93,7 @@ Design system : `CheckboxTree` (installé pour l'écran des rôles), `DataGrid`,
 
 - Connexion avec Google : absente des cahiers, présente dans les maquettes. Contrat proposé, voir [0006](../../../docs/decisions/0006-connexion-google.md).
 - Utilisateurs : `Select` au lieu de `Combobox` pour le cycle ou le niveau, et `DateField` (saisie jj/mm/aaaa) au lieu de `DatePicker` : `Combobox` et `DatePicker` ajouteraient deux dépendances (`cmdk`, `react-day-picker`), qui demandent une décision. À revoir si une école dépasse 10 niveaux.
-- Utilisateurs : modification des rôles par `PUT /utilisateurs/{id}` (liste complète) plutôt que `POST`/`DELETE` par affectation : une seule action, un seul enregistrement au journal [Proposition].
+- Utilisateurs : aligné sur l'API (`fix/securite-utilisateurs-contrat`). La liste ne montre que les libellés des rôles en cours, sans périmètre, et n'a plus de filtre par périmètre ; le menu dit « verrouillé » sans l'heure (elle est sur la fiche). La modification enchaîne `PATCH`, `POST` et `DELETE`, sans transaction. Besoins 6 à 8 du SPEC.md (section 4) transmis à l'équipe backend.
 - Rôles : la maquette ne montre que le libellé ; le SPEC.md cite aussi un code. Le client n'envoie que `{ libelle, permissions }` et l'API attribue le code [Proposition].
 - Rôles : `GET /permissions` renvoie `{ code, libelle, groupe }`, et l'écran regroupe par `groupe` dans l'ordre reçu [Proposition]. Les libellés et les cinq groupes viennent de la maquette.
 - Rôles : « Dupliquer » (SPEC.md) et « Supprimer le rôle » n'apparaissent pas dans la maquette, qui ne montre qu'un rôle personnalisé ; ils sont placés dans le pied de l'éditeur. « Dupliquer » est aussi proposé pour un rôle personnalisé.

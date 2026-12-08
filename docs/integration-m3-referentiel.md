@@ -16,7 +16,7 @@ Il a été établi le 07/12/2026 à partir de :
 
 | Côté | Ce qui existe | Ce qui manque |
 | --- | --- | --- |
-| **API** (`delibera-core-api`) | **Cycles et niveaux** : modèle, routes lecture et écriture, contrôle des boucles. Livré par `feature/referentiel-cycles-niveaux`, qui suit la décision 0002 de l'API. | Années, semestres, sessions, filières, spécialités, classes, UE, EC, maquettes (« À faire » dans le README de l'API). Route `/referentiel/perimetres`, dont M1 a besoin (§ 7). |
+| **API** (`delibera-core-api`) | **Cycles et niveaux** : modèle, routes lecture et écriture, contrôle des boucles. Livré par `feature/referentiel-cycles-niveaux`, qui suit la décision 0002 de l'API. | Années, semestres, sessions, filières, spécialités, classes, UE, EC, maquettes (« À faire » dans le README de l'API). Pas de route `/referentiel/perimetres` : le client s'en passe (§ 7). |
 | **Client** (ce dépôt) | `SPEC.md` du module ; route `ROUTES.referentiel` (`/referentiel`) ; entrée de menu (permission `REFERENTIEL_GERER`) ; page `src/app/(espace)/referentiel/page.tsx`, qui n'affiche que le cadre (`EspaceAVenir`). | Tout le reste : types, lectures, Server Functions, écrans, données fictives, tests. |
 | **Maquettes** | Figma : [Écrans – Référentiel académique (CU01)](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=163-31094) | Le déroulé de CU01 n'est pas validé (question ouverte 1). |
 
@@ -233,6 +233,8 @@ Deux solutions, à trancher avec l'équipe backend :
 
 L'option 2 débloque M1 tout de suite. Elle est cohérente avec la décision 0002 de l'API (« cycles et niveaux pour alimenter les périmètres de M1 »).
 
+**Décision (08/12/2026) : option 2.** `lireOptionsAffectation` appelle `lireCycles` et `lireNiveaux`, puis `versPerimetres` (`securite/utilisateurs/libelles.ts`) donne les cycles, puis les niveaux regroupés par cycle. Un niveau est nommé « niveau · cycle », comme le `perimetreLibelle` des affectations renvoyées par l'API. Si l'API ajoute un jour une route dédiée, seul `lireOptionsAffectation` change.
+
 ---
 
 ## 8. Questions ouvertes à poser avant de coder
@@ -240,7 +242,7 @@ L'option 2 débloque M1 tout de suite. Elle est cohérente avec la décision 000
 1. **Déroulé de CU01 et organisation des onglets** (SPEC client, question 1) : les maquettes Figma tranchent-elles ?
 2. **Un niveau peut-il mener à deux niveaux ?** (question 2) Le modèle actuel n'en permet qu'un (0..1). Le formulaire suit l'API : un seul niveau suivant.
 3. **Forme JSON des pages** (§ 3.3).
-4. **`/referentiel/perimetres`** (§ 7).
+4. ~~**`/referentiel/perimetres`** (§ 7).~~ Tranché le 08/12/2026 : le client construit la liste (option 2).
 5. **Messages des codes 409 et 422** : les textes du § 3.4 sont des propositions.
 
 Notez chaque réponse dans la section « Questions ouvertes » de `src/modules/referentiel/SPEC.md`.
@@ -260,7 +262,7 @@ Notez chaque réponse dans la section « Questions ouvertes » de `src/modules/r
 - [x] Composants : écran à onglets, onglet Structure (parcours affichés dans la carte du cycle), dialogues cycle et niveau
 - [x] `src/app/(espace)/referentiel/page.tsx` branché (`ExigerPermission`, `Suspense`)
 - [ ] Testé dans le navigateur avec la session fictive **et** avec l'API locale (création, modification, code en double, boucle) : pas encore fait, le poste de développement manquait de mémoire
-- [ ] Décision prise pour `/referentiel/perimetres` (§ 7) et, si c'est l'option 2, `lireOptionsAffectation` adapté
+- [x] Décision prise pour `/referentiel/perimetres` (§ 7) : option 2, `lireOptionsAffectation` adapté (`fix/securite-perimetres`)
 - [x] `SPEC.md` (contrat réel), `README.md` du module, `README.md` racine mis à jour
 - [x] Types, lint, Prettier et tests (218) au vert
 - [ ] PR vers `develop`

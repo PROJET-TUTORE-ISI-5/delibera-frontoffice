@@ -67,7 +67,7 @@ Maquettes : Figma, sections « Écrans – Gestion des utilisateurs » et « Éc
 - Activation (première connexion) : étapes « Mot de passe », « Vérification » (si l'école exige la double authentification : QR code, clé secrète copiable, code à 6 chiffres) et « Vos accès » (rôles, périmètres et périodes lus dans `/moi`).
 
 ### 3.3. Utilisateurs (CU12, en place, maquettes « Utilisateurs – … »)
-- Tableau des comptes **de l'école** : nom, prénom, e-mail, rôles avec périmètre et période, statut (actif, en attente d'activation, verrouillé, désactivé), dernière connexion. Filtres par rôle, statut et périmètre ; recherche par nom ou e-mail.
+- Tableau des comptes **de l'école** : nom, prénom, e-mail, rôles valables aujourd'hui (libellés : la liste de l'API ne donne ni périmètre ni période, qui sont sur la fiche), statut (actif, en attente d'activation, verrouillé, désactivé), dernière connexion. Filtres par rôle et par statut ; recherche par nom ou e-mail. Pas de filtre par périmètre tant que l'API ne le permet pas (besoin 6, section 4).
 - Création : nom, prénom, e-mail, puis un ou plusieurs rôles, chacun avec un type de périmètre (`ECOLE`, `CYCLE`, `NIVEAU`), le périmètre visé (liste issue du référentiel M3) et une période (date de début, date de fin facultative). Message de confirmation : un lien d'activation valable 72 h est envoyé.
 - Actions par compte (menu `DropdownMenu`, selon le statut) **[Proposition]** :
   - tous : voir la fiche, modifier le compte, voir le journal du compte ;
@@ -78,10 +78,11 @@ Maquettes : Figma, sections « Écrans – Gestion des utilisateurs » et « Éc
 - Fiche (`Sheet`) : statut, dernière connexion et échecs, sessions ouvertes, rôles avec périmètre et période, jurys, état de la double authentification avec le bouton de réinitialisation.
 - Le maquettage Figma « Utilisateurs – comptes » (équipe Delibera Plateform) sert de référence visuelle.
 - Quatre indicateurs en tête (actifs, en attente d'activation, verrouillés, désactivés) ; un clic filtre le tableau sur ce statut.
-- Menu « … » selon le statut : actif (fiche, modifier, journal, désactiver) ; en attente (modifier, **renvoyer le lien d'activation**, journal, désactiver) ; verrouillé (« verrouillé jusqu'à 10:47 », fiche, modifier, **déverrouiller**, **réinitialiser la double authentification**, journal, désactiver) ; désactivé (fiche, **réactiver**, journal). On ne peut pas désactiver son propre compte.
-- Fiche latérale (`?compte=<id>`) : statut, dernière connexion et échecs depuis, sessions ouvertes, rôles avec périmètre et période, jurys (qualité, délibération, état), double authentification (exigée ou non, date d'enregistrement) avec « Réinitialiser » après vérification de l'identité.
+- Menu « … » selon le statut : actif (fiche, modifier, journal, désactiver) ; en attente (modifier, **renvoyer le lien d'activation**, journal, désactiver) ; verrouillé (« verrouillé » ; l'heure de fin est sur la fiche, fiche, modifier, **déverrouiller**, **réinitialiser la double authentification**, journal, désactiver) ; désactivé (fiche, **réactiver**, journal). On ne peut pas désactiver son propre compte.
+- Fiche latérale (`?compte=<id>`) : statut (et fin du verrouillage), dernière connexion et échecs depuis, sessions ouvertes, rôles avec périmètre et période, jurys (qualité, délibération, état), double authentification (exigée ou non, date d'enregistrement) avec « Réinitialiser » après vérification de l'identité.
 - Désactivation et réinitialisation de la double authentification : boîte de confirmation qui rappelle les conséquences (sessions fermées, rôles conservés, nouveau QR code). Chaque action se termine par une notification.
-- Formulaire : prénom, nom, adresse (non modifiable ensuite : identifiant de connexion), rôles (rôle, type de périmètre, cycle ou niveau, du … au …), case « Envoyer le lien d'activation maintenant ». Aucun rôle n'est obligatoire : un membre de jury peut n'avoir aucun rôle.
+- Formulaire : prénom, nom, adresse (non modifiable ensuite : identifiant de connexion), rôles (rôle, type de périmètre, cycle ou niveau, du … au …). L'API envoie toujours le lien d'activation à la création : pas de case « envoyer maintenant ». Aucun rôle n'est obligatoire : un membre de jury peut n'avoir aucun rôle.
+- La modification part de la fiche (`GET /utilisateurs/{id}`), seule à donner les affectations : depuis la liste, « Modifier le compte » ouvre la fiche, puis le formulaire. À l'enregistrement, le client corrige le nom (`PATCH`), ajoute les rôles nouveaux ou modifiés (`POST …/affectations`), puis retire les autres (`DELETE …/affectations/{id}`). Un rôle refusé s'affiche sous le champ de sa ligne ; ce qui a été enregistré avant le refus le reste.
 - « Voir le journal du compte » ouvre `/audit?utilisateur=<id>` (écran du module audit, à construire).
 
 ### 3.3 bis. Menu de l'utilisateur et « Mon compte » [Proposition]
@@ -117,14 +118,16 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 | POST | `/auth/google/connexion` | `google.ts` | `{ code, redirection }` | **[Proposition]** `ResultatConnexion` (comme `/auth/connexion`) |
 | PUT | `/moi/mot-de-passe` | `actions.ts` | `{ ancienMotDePasse, nouveauMotDePasse }` | 204 |
 | GET | `/moi` | `serveur.ts` (`lireMoi`) | — | `Moi { id, nom, prenom, email, ecole?, permissions[], affectations[], jurys[{ deliberationId, qualite }], doitChangerMotDePasse }` |
-| GET | `/utilisateurs` | `utilisateurs/serveur.ts` | — | **[Proposition]** `CompteResume[]` : tous les comptes de l'école du jeton `{ id, prenom, nom, email, statut, affectations[{ id, roleId, roleCode, role, typePerimetre, perimetreId?, perimetre?, debut, fin? }], derniereConnexion?, verrouilleJusqua? }` |
-| GET | `/utilisateurs/{id}` | `utilisateurs/serveur.ts` | — | **[Proposition]** `CompteDetail` : `CompteResume` + `{ creeLe, creePar?, echecsDepuisConnexion, sessionsOuvertes, jurys[{ deliberationId, libelle, qualite, etat }], doubleAuthentification { exigee, enregistreeLe? } }` |
-| POST | `/utilisateurs` | `utilisateurs/actions.ts` | `{ prenom, nom, email, affectations[{ roleId, typePerimetre, perimetreId?, debut, fin? }], envoyerLien }` | 201 ; `EMAIL_DEJA_UTILISE` (409) |
-| PUT | `/utilisateurs/{id}` | `utilisateurs/actions.ts` | `{ prenom, nom, affectations[…] }` (remplace les affectations) | 200 ou 204 **[Proposition]**, à la place de `PATCH` + `/affectations` |
-| POST | `/utilisateurs/{id}/desactivation`, `/reactivation` | `utilisateurs/actions.ts` | — | 204 |
-| POST | `/utilisateurs/{id}/deverrouillage`, `/lien-activation`, `/double-authentification/reinitialisation` | `utilisateurs/actions.ts` | — | **[Proposition]** 204 |
-| GET | `/roles?attribuables=true` | `utilisateurs/serveur.ts` | — | **[Proposition]** `[{ id, code, libelle }]` sans `ECOLE_GERER` |
-| GET | `/referentiel/perimetres` | `utilisateurs/serveur.ts` | — | **[Proposition]** `[{ id, type: CYCLE \| NIVEAU, libelle }]` (référentiel M3) |
+| GET | `/utilisateurs?size=1000` | `utilisateurs/serveur.ts` | — | Page de `UtilisateurResumeReponse` `{ id, prenom, nom, email, statut, derniereConnexion \| null, roles: string[] }` (libellés des rôles valables aujourd'hui), triée par nom puis prénom. Le client lit `content` |
+| GET | `/utilisateurs/{id}` | `utilisateurs/serveur.ts`, `utilisateurs/actions.ts` (avant une modification) | — | `FicheUtilisateurReponse` `{ id, prenom, nom, email, statut, creeLe, derniereConnexion, nbEchecs, verrouilleJusqua, sessionsOuvertes, doubleAuthentificationExigee, totpEnregistreLe, affectations[{ id, roleId, roleCode, roleLibelle, typePerimetre, perimetreId, perimetreLibelle, dateDebut, dateFin, valide }], jurys }` ; `jurys` reste vide tant que M7 n'existe pas |
+| POST | `/utilisateurs` | `utilisateurs/actions.ts` | `{ email, prenom, nom, affectations[{ roleId, typePerimetre, perimetreId \| null, dateDebut, dateFin \| null }] }` | 201 ; le lien d'activation (72 h) part toujours. `EMAIL_DEJA_UTILISE` (409), `RESSOURCE_INTROUVABLE` (404, rôle), 422 de la section 5 |
+| PATCH | `/utilisateurs/{id}` | `utilisateurs/actions.ts` | `{ prenom, nom }` (un champ absent ne change pas ; le client n'envoie pas l'adresse) | 200, fiche |
+| POST | `/utilisateurs/{id}/affectations` | `utilisateurs/actions.ts` | `{ roleId, typePerimetre, perimetreId \| null, dateDebut, dateFin \| null }` | 201 ; 404 (rôle), 422 de la section 5 |
+| DELETE | `/utilisateurs/{id}/affectations/{affectationId}` | `utilisateurs/actions.ts` | — | 204 ; les sessions du compte sont fermées |
+| POST | `/utilisateurs/{id}/desactivation`, `/reactivation`, `/deverrouillage`, `/reinitialisation-double-authentification` | `utilisateurs/actions.ts` | — | 200, fiche ; `COMPTE_NON_VERROUILLE` (409) |
+| POST | `/utilisateurs/{id}/lien-activation` | `utilisateurs/actions.ts` | — | 204 ; `COMPTE_DEJA_ACTIVE` (409) |
+| GET | `/roles` | `utilisateurs/serveur.ts` | — | `[{ id, code, libelle, predefini, permissions }]` : rôles prédéfinis puis de l'école, jamais celui de la plateforme. Permission `ROLE_GERER` ou `UTILISATEUR_GERER` |
+| GET | `/cycles`, `/niveaux` (M3) | `utilisateurs/serveur.ts` | — | Pages `CycleResponse` et `NiveauResponse` (Swagger). Le client en tire les périmètres `{ id, type: CYCLE \| NIVEAU, libelle }` (`versPerimetres`) : l'API n'a pas de route `/referentiel/perimetres` (décision du 08/12/2026, `docs/integration-m3-referentiel.md` § 7) |
 | GET, POST, PUT, DELETE | `/roles`, `/roles/{id}`, `/roles/{id}/duplication` | CU16 | | |
 | GET | `/permissions` | CU16 | | |
 
@@ -134,6 +137,9 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 3. **`/moi`** doit renvoyer les **jurys** (délibération et qualité) en plus des permissions des rôles, et `doitChangerMotDePasse`.
 4. Un libellé de rôle lisible dans `affectations` (affiché sous le nom de l'utilisateur), et la **période** (`debut`, `fin`) de chaque affectation (écran « Vos accès »).
 5. Les **codes d'erreur** de la section 5 (`COMPTE_DESACTIVE`, `ECOLE_SUSPENDUE`, `COMPTE_VERROUILLE` avec `deverrouillageA`, `CODE_INCORRECT` avec `tentativesRestantes`, `LIEN_EXPIRE`, `COMPTE_GOOGLE_NON_RATTACHE` avec `email`) en extensions du `ProblemDetail`, avec `titulaire` pour les écrans dédiés. Ils ne doivent être renvoyés **qu'après** la vérification du mot de passe. **[Proposition]**
+6. **Filtrer les comptes par périmètre** : la liste (`GET /utilisateurs`) ne donne que les libellés des rôles en cours, sans affectation. Proposition : ajouter à chaque compte ses affectations valables (`roleId`, `roleCode`, `typePerimetre`, `perimetreId`, `perimetreLibelle`), ou des paramètres `roleId`, `typePerimetre` et `perimetreId` à la liste. Sans cela, l'écran ne filtre que par rôle et par statut, et la maquette (rôle et périmètre sur chaque ligne) n'est pas suivie. **[Proposition]**
+7. **Remplacer les affectations d'un compte en un appel** (`PUT /utilisateurs/{id}/affectations`, liste complète) : aujourd'hui, le client enchaîne `PATCH`, `POST` et `DELETE`, sans transaction ; un refus au milieu laisse une partie des changements enregistrée. **[Proposition]**
+8. **Violations de validation (400)** avec le champ fautif (`violations[{ champ, message }]`), comme le propose le `SPEC.md` du référentiel (§ 4.1 G) : aujourd'hui, un 400 ne s'affiche qu'en message général.
 
 ## 5. Erreurs à gérer
 
@@ -150,7 +156,8 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 | `EMAIL_DEJA_UTILISE` | Création d'un compte | Erreur sur le champ e-mail |
 | `MOT_DE_PASSE_ACTUEL_INCORRECT` | Mon compte | Erreur sur le champ « Mot de passe actuel » **[Proposition]** |
 | `CODE_INVALIDE` | Changer d'application | Erreur sur le code **[Proposition]** |
-| `COMPTE_NON_VERROUILLE`, `COMPTE_DEJA_ACTIVE` | Utilisateurs | `detail` de l'API, puis rechargement de la liste **[Proposition]** |
+| `COMPTE_NON_VERROUILLE`, `COMPTE_DEJA_ACTIVE` | Utilisateurs | `detail` de l'API en notification |
+| `PERIMETRE_INTROUVABLE`, `PERIMETRE_INVALIDE`, `DATE_DEBUT_OBLIGATOIRE`, `PERIODE_INVALIDE`, `ROLE_INCOMPATIBLE`, `RESSOURCE_INTROUVABLE` (rôle) | Modification d'un compte | `detail` de l'API en tête du formulaire et sous le champ de la ligne refusée (périmètre, début, fin ou rôle). À la création, l'API ne dit pas quelle ligne : message en tête du formulaire |
 | Rôle attribué, code déjà utilisé | Rôles | `detail` de l'API |
 | 401 ailleurs | Toute page | Boîte « Session expirée » dans l'espace ; sinon retour à `/connexion?suite=…` |
 
@@ -181,6 +188,6 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 6. Critères du mot de passe affichés (majuscule, minuscule, chiffre) : à aligner sur la politique réelle de l'API (BNF05).
 2. Enrôlement TOTP (QR code) : quel écran, et quand (première connexion si l'école l'exige) ? Les maquettes proposent l'étape « Vérification » de la première connexion (« Activez la double authentification » : QR code, clé à saisir, code de confirmation), reprise à la connexion qui suit une réinitialisation par l'administrateur **[Proposition]**.
 3. Durée de vie du jeton de renouvellement (question ouverte de l'API) : le cookie dure 8 h par défaut (`DELIBERA_DUREE_RENOUVELLEMENT`).
-7. Contrat des comptes (section 4) : `PUT /utilisateurs/{id}` qui remplace les affectations, routes de déverrouillage, de renvoi du lien et de réinitialisation de la double authentification, liste des périmètres.
+7. ~~Contrat des comptes (section 4).~~ Aligné sur l'API le 08/12/2026 (`fix/securite-utilisateurs-contrat`). Restent les besoins 6 à 8 de la section 4.
 8. Un compte sans aucun rôle (membre de jury seulement) est-il permis à la création ?
 4. Écran « Mon profil » (menu utilisateur) : prévu par le design system (`NavUser`), absent des cahiers.

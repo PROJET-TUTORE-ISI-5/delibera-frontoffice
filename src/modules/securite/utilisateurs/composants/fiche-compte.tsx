@@ -15,6 +15,7 @@ import { formaterDate } from "@/lib/format";
 
 import {
   ETAT_DELIBERATION,
+  heureDans,
   libelleDerniereConnexion,
   libellePerimetre,
   libellePeriode,
@@ -67,8 +68,9 @@ export function FicheCompte({
   onReinitialiserDoubleAuthentification: () => void;
   onFermer: () => void;
 }) {
-  const echecs = compte.echecsDepuisConnexion;
-  const deuxFacteurs = compte.doubleAuthentification;
+  const echecs = compte.nbEchecs;
+  const finVerrou =
+    compte.statut === "VERROUILLE" ? heureDans(compte.verrouilleJusqua, fuseau) : undefined;
   return (
     <>
       <SheetHeader>
@@ -77,12 +79,14 @@ export function FicheCompte({
         </SheetTitle>
         <SheetDescription>
           {compte.email} · compte créé le {formaterDate(compte.creeLe, fuseau)}
-          {compte.creePar ? ` par ${compte.creePar}` : ""}
         </SheetDescription>
       </SheetHeader>
       <SheetBody className="pb-5">
         <Section titre="Compte">
-          <Ligne libelle="Statut" valeur={STATUT[compte.statut].libelle} />
+          <Ligne
+            libelle="Statut"
+            valeur={`${STATUT[compte.statut].libelle}${finVerrou ? ` jusqu’à ${finVerrou}` : ""}`}
+          />
           <Ligne
             libelle="Dernière connexion"
             aide={
@@ -104,8 +108,8 @@ export function FicheCompte({
             compte.affectations.map((a) => (
               <Ligne
                 key={a.id}
-                libelle={a.role}
-                aide={libellePerimetre(a)}
+                libelle={a.roleLibelle}
+                aide={`${libellePerimetre(a)}${a.valide ? "" : " · hors période"}`}
                 valeur={libellePeriode(a, fuseau)}
               />
             ))
@@ -129,15 +133,15 @@ export function FicheCompte({
         <Section titre="Double authentification">
           <Ligne
             libelle="Application d’authentification"
-            aide={deuxFacteurs.exigee ? "Exigée par l’école" : "Facultative"}
+            aide={compte.doubleAuthentificationExigee ? "Exigée par l’école" : "Facultative"}
             valeur={
-              deuxFacteurs.enregistreeLe
-                ? `Enregistrée le ${formaterDate(deuxFacteurs.enregistreeLe, fuseau)}`
+              compte.totpEnregistreLe
+                ? `Enregistrée le ${formaterDate(compte.totpEnregistreLe, fuseau)}`
                 : "Non enregistrée"
             }
           />
         </Section>
-        {deuxFacteurs.enregistreeLe ? (
+        {compte.totpEnregistreLe ? (
           <div className="flex flex-col items-start gap-2 pt-3">
             <Button variant="secondary" onClick={onReinitialiserDoubleAuthentification}>
               <RefreshCw />
