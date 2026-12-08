@@ -24,8 +24,8 @@ describe("moiDepuisApi", () => {
     ],
     permissions: ["DONNEES_IMPORTER", "STATS_CONSULTER"],
     jurys: [],
-    motDePasseModifieLe: null,
-    doubleAuthentification: { active: false },
+    motDePasseModifieLe: "2026-10-12T10:15:00Z",
+    doubleAuthentification: { exigee: true, enregistreeLe: "2026-09-02T10:20:00Z" },
   };
 
   it("lit MonCompteReponse : école par son sigle, rôles en affectations, permissions", () => {
@@ -48,6 +48,9 @@ describe("moiDepuisApi", () => {
       ],
       jurys: [],
       doitChangerMotDePasse: false,
+      creeLe: "2026-09-01T08:00:00Z",
+      motDePasseModifieLe: "2026-10-12T10:15:00Z",
+      doubleAuthentification: { exigee: true, enregistreeLe: "2026-09-02T10:20:00Z" },
     });
     expect(libelleRole(moi)).toBe("Gestionnaire académique");
   });
@@ -63,6 +66,7 @@ describe("moiDepuisApi", () => {
     expect(moi.affectations).toEqual([]);
     expect(moi.permissions).toEqual([]);
     expect(moi.jurys).toEqual([]);
+    expect(moi.doubleAuthentification).toEqual({ exigee: false, enregistreeLe: undefined });
   });
 });
 

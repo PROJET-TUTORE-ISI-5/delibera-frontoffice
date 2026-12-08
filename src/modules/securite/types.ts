@@ -2,8 +2,9 @@ import type { DesignationJury } from "@/lib/permissions";
 
 /**
  * Contrat des routes /api/v1/auth/** de delibera-core-api (M1), d'après le Swagger
- * (http://<EC2_HOST>/v3/api-docs, étiquette « Authentification ») et les records AuthDto.
- * /api/v1/moi n'existe pas encore côté API : son type reste une [Proposition] (plus bas).
+ * (http://<EC2_HOST>/v3/api-docs, étiquette « M1 – Sécurité et accès ») et les records AuthDto.
+ * GET /api/v1/moi (`MonCompteReponse`) est lu par `moiDepuisApi` ; les actions de « Mon compte »
+ * (/api/v1/moi/…) ont leurs types dans mon-compte/types.ts.
  */
 
 /** Étape qui reste à franchir avant l'ouverture de la session (enum EtapeConnexion). */
@@ -93,7 +94,10 @@ export const CODES_SECURITE = {
   COMPTE_DESACTIVE: "COMPTE_DESACTIVE",
   /** 403, bon mot de passe, école suspendue : écran dédié. */
   ECOLE_SUSPENDUE: "ECOLE_SUSPENDUE",
-  /** 423, code TOTP faux de trop. Extension : verrouilleJusqua (UTC, sans fuseau). */
+  /**
+   * 423, code TOTP faux de trop ; dans « Mon compte », aussi le 5e mot de passe actuel ou code
+   * faux, et toute action pendant un verrouillage. Extension : verrouilleJusqua (UTC, sans fuseau).
+   */
   COMPTE_VERROUILLE: "COMPTE_VERROUILLE",
   /** 422, code TOTP faux. Extension : tentativesRestantes. */
   CODE_INVALIDE: "CODE_INVALIDE",
@@ -107,6 +111,10 @@ export const CODES_SECURITE = {
   MOT_DE_PASSE_NON_CONFORME: "MOT_DE_PASSE_NON_CONFORME",
   /** [Proposition] Adresse Google rattachée à aucun compte. Extension : email (adresse Google). */
   COMPTE_GOOGLE_NON_RATTACHE: "COMPTE_GOOGLE_NON_RATTACHE",
+  /** 422, « Mon compte » : mot de passe actuel faux (compte dans les 5 échecs du verrouillage). */
+  MOT_DE_PASSE_ACTUEL_INCORRECT: "MOT_DE_PASSE_ACTUEL_INCORRECT",
+  /** 409, « Mon compte » : changement d'application sans application enregistrée. */
+  AUCUNE_APPLICATION_AUTHENTIFICATION: "AUCUNE_APPLICATION_AUTHENTIFICATION",
 } as const;
 
 /** Écran dédié affiché après la vérification du mot de passe (ou du compte Google). */
@@ -177,6 +185,12 @@ export type Moi = {
   /** Délibérations où l'utilisateur est désigné, avec sa qualité (CU17). */
   jurys: DesignationJury[];
   doitChangerMotDePasse: boolean;
+  /** Création du compte (instant UTC), pour « Mon compte ». */
+  creeLe?: string;
+  /** Dernier changement du mot de passe (instant UTC) ; absent s'il n'a jamais changé. */
+  motDePasseModifieLe?: string;
+  /** Double authentification : exigée par l'école, et date d'enregistrement de l'application. */
+  doubleAuthentification?: { exigee: boolean; enregistreeLe?: string };
 };
 
 const TYPES_PERIMETRE = ["ECOLE", "CYCLE", "NIVEAU"] as const;
@@ -245,6 +259,12 @@ export function moiDepuisApi(donnees: unknown, fuseauParDefaut: string): Moi {
         : [];
     }),
     doitChangerMotDePasse: d.doitChangerMotDePasse === true,
+    creeLe: texte(d.creeLe),
+    motDePasseModifieLe: texte(d.motDePasseModifieLe),
+    doubleAuthentification: {
+      exigee: objet(d.doubleAuthentification)?.exigee === true,
+      enregistreeLe: texte(objet(d.doubleAuthentification)?.enregistreeLe),
+    },
   };
 }
 

@@ -18,12 +18,14 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 
 import { libelleSuivant, niveauxDuCycle, parcoursDuCycle } from "../libelles";
-import type { Cycle, Niveau } from "../types";
+import type { Cycle, FiliereVue, Niveau, SpecialiteVue } from "../types";
+import { FilieresDuCycle } from "./filieres-du-cycle";
 
 /**
- * Onglet « Structure » (CU01, lot A) : les cycles de l'école à gauche, les niveaux du cycle choisi
- * à droite, avec les parcours que dessine la chaîne des niveaux suivants. Les formulaires sont
- * ouverts par l'écran parent.
+ * Onglet « Structure » (CU01) : les cycles de l'école à gauche ; à droite, les niveaux du cycle
+ * choisi avec les parcours que dessine la chaîne des niveaux suivants (lot A), puis ses filières,
+ * leurs niveaux couverts et leurs spécialités (lot B). Les formulaires sont ouverts par l'écran
+ * parent.
  */
 export function OngletStructure({
   cycles,
@@ -34,6 +36,12 @@ export function OngletStructure({
   onModifierCycle,
   onNouveauNiveau,
   onModifierNiveau,
+  filieres,
+  specialites,
+  onNouvelleFiliere,
+  onModifierFiliere,
+  onNouvelleSpecialite,
+  onModifierSpecialite,
 }: {
   cycles: readonly Cycle[];
   niveaux: readonly Niveau[];
@@ -43,6 +51,12 @@ export function OngletStructure({
   onModifierCycle: (cycle: Cycle) => void;
   onNouveauNiveau: () => void;
   onModifierNiveau: (niveau: Niveau) => void;
+  filieres: readonly FiliereVue[];
+  specialites: readonly SpecialiteVue[];
+  onNouvelleFiliere: () => void;
+  onModifierFiliere: (filiere: FiliereVue) => void;
+  onNouvelleSpecialite: (filiere: FiliereVue) => void;
+  onModifierSpecialite: (specialite: SpecialiteVue) => void;
 }) {
   if (cycles.length === 0) {
     return (
@@ -78,13 +92,24 @@ export function OngletStructure({
       </nav>
 
       {cycleChoisi ? (
-        <NiveauxDuCycle
-          cycle={cycleChoisi}
-          niveaux={niveaux}
-          onModifierCycle={() => onModifierCycle(cycleChoisi)}
-          onNouveauNiveau={onNouveauNiveau}
-          onModifierNiveau={onModifierNiveau}
-        />
+        <div className="flex min-w-0 flex-col gap-4">
+          <NiveauxDuCycle
+            cycle={cycleChoisi}
+            niveaux={niveaux}
+            onModifierCycle={() => onModifierCycle(cycleChoisi)}
+            onNouveauNiveau={onNouveauNiveau}
+            onModifierNiveau={onModifierNiveau}
+          />
+          <FilieresDuCycle
+            cycle={cycleChoisi}
+            filieres={filieres}
+            specialites={specialites}
+            onNouvelleFiliere={onNouvelleFiliere}
+            onModifierFiliere={onModifierFiliere}
+            onNouvelleSpecialite={onNouvelleSpecialite}
+            onModifierSpecialite={onModifierSpecialite}
+          />
+        </div>
       ) : null}
     </div>
   );

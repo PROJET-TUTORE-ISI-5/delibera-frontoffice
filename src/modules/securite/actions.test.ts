@@ -101,6 +101,29 @@ describe("connecter (POST /auth/connexion)", () => {
     expect(magasin.get(COOKIE_RENOUVELLEMENT)?.value).toBe("r-1");
   });
 
+  it("transmet l'appareil et l'adresse du navigateur, affichés dans « Sessions ouvertes »", async () => {
+    // Étant donné une requête du navigateur passée par le proxy
+    enTetesRequete.set("user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0");
+    enTetesRequete.set("x-real-ip", "102.244.10.7");
+    fetchApi.mockResolvedValueOnce(
+      Response.json({
+        statut: "ETAPE_REQUISE",
+        etape: "CODE_TOTP",
+        jetonEtape: "etape-1",
+        jetonEtapeExpireDans: 300,
+        identite: IDENTITE,
+      }),
+    );
+    // Quand la personne se connecte
+    await redirectionDe(actions.connecter({}, formulaire(saisie)));
+    // Alors l'API reçoit le navigateur et l'adresse de la personne, pas ceux du serveur web
+    const enTetes = new Headers(fetchApi.mock.calls[0]![1]?.headers);
+    expect(enTetes.get("user-agent")).toBe(
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0",
+    );
+    expect(enTetes.get("x-forwarded-for")).toBe("102.244.10.7");
+  });
+
   it("garde l'étape du code et mène à son écran", async () => {
     fetchApi.mockResolvedValueOnce(
       Response.json({

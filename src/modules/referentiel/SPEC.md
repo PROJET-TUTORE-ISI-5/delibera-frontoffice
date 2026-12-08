@@ -1,6 +1,6 @@
 # M3 – Référentiel et maquettes : spécifications du client web
 
-> **Sources** : cahier d'analyse v2.3 (CU01, BF01 à BF03, contraintes §4.2.7), cahier de conception (version en ligne de fin novembre 2026 : §6.1.2), `SPEC.md` du module `referentiel` de `delibera-core-api`.
+> **Sources** : cahier d'analyse v2.3 (CU01, BF01 à BF03, contraintes §4.2.7), cahier de conception (version en ligne de fin novembre 2026 : §6.1.2), `SPEC.md` et `README.md` du module `referentiel` de `delibera-core-api` (contrat livré le 08/12/2026).
 > **Maquettes Figma** : [Écrans – Référentiel académique (CU01)](https://www.figma.com/design/XkXJyz4XoZqoxzj0nhNqJz/Delibera?node-id=163-31094).
 > Les éléments marqués **[Proposition]** ne figurent pas dans les cahiers : faites-les valider avant de les implémenter.
 > **Plan d'intégration** (état de l'API, lots, fichiers à créer) : [`docs/integration-m3-referentiel.md`](../../../docs/integration-m3-referentiel.md).
@@ -13,136 +13,132 @@ Le cahier d'analyse ne détaille pas CU01 : les écrans ci-dessous sont une **[P
 
 ## 2. Écrans
 
-| Écran | Route du client [Proposition] | Accès | Composants du design system |
+| Écran | Route du client | Accès | Composants du design system |
 | --- | --- | --- | --- |
-| Référentiel (onglets) | `/referentiel` | `REFERENTIEL_GERER` | `Tabs`, `DataGrid`, `Dialog`, `Combobox`, `Field`, `ConfirmButton` |
-| Années académiques | onglet « Années » | Idem | `DataGrid`, `Badge` (statut), `DatePicker` |
-| Cycles, niveaux, filières, spécialités | onglet « Structure » | Idem | `Tree` ou `DataGrid`, `MultiSelect` (niveaux couverts) |
-| Classes | onglet « Classes » | Idem | `DataGrid` |
-| UE et EC | onglet « Catalogue » | Idem | `DataGrid` |
-| Maquette de l'année | onglet « Maquette » ou `/referentiel/maquettes/[anneeId]` | Idem | `DataGrid`, `Sheet` (enseignements et types d'évaluation) |
+| Référentiel (onglets) | `/referentiel?onglet=<onglet>` | `REFERENTIEL_GERER` | `Tabs`, `DataGrid`, `Dialog`, `Combobox`, `Form`, `ConfirmButton` |
+| Années académiques | onglet « Années » (`?onglet=annees&annee=<id>`) | Idem | `DataGrid`, `Badge` (statut), `DateField` |
+| Cycles, niveaux, filières, spécialités | onglet « Structure » (`?cycle=<id>`) | Idem | `DataGrid`, `Checkbox` (niveaux couverts) |
+| Classes | onglet « Classes » (`?onglet=classes&annee=<id>&niveau=<id>`) | Idem | `DataGrid`, `Select` |
+| UE et EC | onglet « Catalogue » (`?onglet=catalogue`) | Idem | `DataGrid` |
+| Maquette de l'année | onglet « Maquettes » (`?onglet=maquettes&annee=<id>&niveau=<id>`) | Idem | `DataGrid`, `Sheet` (enseignements et types d'évaluation), `Switch`, `Checkbox` |
+
+Le design system installé n'a ni `DatePicker`, ni `MultiSelect`, ni `Tree` : les dates se saisissent avec `DateField` (comme dans l'écran « Utilisateurs », `securite/README.md`), les niveaux couverts et les filières avec des `Checkbox`, la structure avec des cartes et des `DataGrid`.
+
+L'année choisie (`?annee=`) vaut pour les onglets Années, Classes et Maquettes. Sans choix, l'écran ouvre l'année `OUVERTE`, sinon la plus récente.
 
 ## 3. Comportement attendu
 
-- **Années** : création (code `2026-2027`, dates), puis transitions `EN_PREPARATION` → `OUVERTE` → `CLOTUREE` → `ARCHIVEE` par des actions explicites (`ConfirmButton` pour clôturer et archiver). Les imports (M5) exigent une année ouverte : le rappeler.
-- **Structure** : une filière ne couvre que des niveaux de son cycle (exemple de SJI : Tronc commun couvre Ing 1 et Ing 2 ; ISI, SRT, GC et GELEC couvrent Ing 3 à Ing 5). Le choix des niveaux couverts se limite aux niveaux du cycle. Niveau : numéro, libellé, diplômant (indépendant du niveau suivant), niveau suivant (éventuellement dans un autre cycle, L3 → M1).
-- **Maquette** : pour chaque UE ouverte, niveau, semestre, filières (et spécialités), caractère obligatoire ; ses enseignements (EC, crédits) ; pour chaque enseignement, ses types d'évaluation (`CC`, `TP`, `SN`, `RAT`) et leurs pourcentages. Les crédits d'une UE sont **affichés tels que l'API les calcule** (somme des enseignements), jamais recalculés par le client. Les pourcentages hors RAT doivent faire 100 : le client le signale, l'API le vérifie.
+- **Années** : création (code `2026-2027`, dates), puis transitions `EN_PREPARATION` → `OUVERTE` → `CLOTUREE` → `ARCHIVEE` par des actions explicites (`ConfirmButton` pour clôturer et archiver). Le code et les dates ne se modifient pas après la création (l'API n'a pas de `PUT`). Les imports (M5) exigent une année ouverte : le rappeler.
+- **Semestres et sessions** : ajoutés à une année qui se prépare ou se déroule ; ni modifiés, ni supprimés. Une année clôturée ou archivée ne change plus : l'écran masque les actions d'écriture (semestres, sessions, classes, maquettes), l'API refuse de toute façon (`ANNEE_NON_MODIFIABLE`).
+- **Structure** : une filière ne couvre que des niveaux de son cycle (exemple de SJI : Tronc commun couvre Ing 1 et Ing 2 ; ISI, SRT, GC et GELEC couvrent Ing 3 à Ing 5), au moins un. Le choix des niveaux couverts se limite aux niveaux du cycle. Le cycle d'une filière et la filière d'une spécialité ne changent pas après la création. Niveau : numéro, libellé, diplômant (indépendant du niveau suivant), niveau suivant (éventuellement dans un autre cycle, L3 → M1).
+- **Classes** : libellé unique dans l'année, niveau, filière qui couvre ce niveau, spécialité éventuelle de cette filière. L'année d'une classe ne change pas.
+- **Maquette** : pour chaque UE ouverte, niveau, semestre (donc année), filières (et spécialités), caractère obligatoire ; ses enseignements (EC, crédits) ; pour chaque enseignement, ses types d'évaluation (`CC`, `TP`, `SN`, `RAT`) et leurs pourcentages. Les filières proposées sont celles qui couvrent le niveau ; sans spécialité, l'UE vaut pour toutes les spécialités de ses filières. Les crédits d'une UE sont **affichés tels que l'API les calcule** (somme des enseignements), jamais recalculés par le client. Les pourcentages hors RAT doivent faire 100 : le client le signale, l'API le vérifie.
 - Une maquette est propre à une année : modifier l'année courante ne touche pas les années passées.
 
 ## 4. Contrat de l'API
 
-| Verbe | Route | Usage |
-| --- | --- | --- |
-| GET, POST | `/annees-academiques` | Années |
-| POST | `/annees-academiques/{id}/ouverture`, `/cloture`, `/archivage` | Transitions |
-| GET, POST | `/annees-academiques/{id}/semestres`, `/sessions-evaluation` | Semestres, sessions |
-| GET, POST, PUT | `/cycles`, `/niveaux`, `/filieres`, `/specialites`, `/classes`, `/ues`, `/ecs` | Structure et catalogue |
-| PUT | `/filieres/{id}/niveaux` | Niveaux couverts |
-| GET, POST, PUT, DELETE | `/maquettes` | Maquette (suppression refusée s'il existe des inscriptions) |
+Routes livrées par l'API : lot A le 07/12/2026 (`feature/referentiel-cycles-niveaux`, décision 0002 de l'API), lot B le 08/12/2026 (`feature/referentiel-academique`, demande de fusion n° 17 de `delibera-core-api`). Sources : `README.md` du module `referentiel` de l'API, records `RequetesReferentiel` et `VuesReferentiel`, contrôleurs. **Le Swagger prime.**
 
-Lecture : tout utilisateur de l'école **[Proposition]** (listes de choix des autres espaces) ; écriture : `REFERENTIEL_GERER`. Toutes **[Proposition]** tant qu'elles ne sont pas dans le Swagger.
-
-**Livré par l'API et intégré (lot A, décision 0002 de l'API)** : `GET /cycles`, `GET /cycles/{id}`, `POST /cycles`, `PUT /cycles/{id}`, `GET /niveaux[?cycleId=]`, `GET /niveaux/{id}`, `POST /niveaux`, `PUT /niveaux/{id}`. Lecture : authentifié ; écriture : `REFERENTIEL_GERER`. Listes paginées (Spring Data) : le client lit `content` avec `size=500`. Pas de suppression. Corps et réponses : `src/modules/referentiel/types.ts`.
-
-### 4.1. Contrats proposés pour le lot B **[Proposition]**
-
-Rédigés le 07/12/2026 pour que l'équipe backend les valide ou les corrige **avant** que le client code les onglets du lot B. Ils prolongent les conventions des routes déjà livrées :
-- listes paginées (`Page` de Spring Data, paramètres `page`, `size` et `sort`), lecture ouverte à tout utilisateur authentifié de l'école ;
-- `POST` renvoie 201 avec l'en-tête `Location` et la ressource créée ; `PUT` remplace toute la ressource et la renvoie ;
-- écriture protégée par `REFERENTIEL_GERER` ;
+Conventions communes :
+- lecture : tout utilisateur authentifié de l'école ; écriture : `REFERENTIEL_GERER` (403 `ACCES_REFUSE` sinon) ;
+- listes paginées (`Page` de Spring Data, paramètres `page`, `size` et `sort`, 20 éléments par défaut) : le client lit `content` avec `size=500`. Le tri porte sur les propriétés des entités ; une propriété inconnue fait échouer la requête (500). Le client ne trie donc par l'API que sur des propriétés sûres (`code`, `numero`, `dateDebut`) et trie à l'écran les classes, les UE et les EC (les entités nomment leurs codes `codeUE` et `codeEC`) ;
+- `POST` renvoie 201 avec l'en-tête `Location` et la ressource créée ; `PUT` remplace et renvoie la ressource ; aucun `DELETE`, sauf pour les maquettes ;
 - erreurs au format RFC 9457 avec un `code` stable ; `RESSOURCE_INTROUVABLE` (404) pour tout identifiant inconnu dans l'école ;
-- aucun identifiant d'école dans les corps (BNF12). Dates au format ISO `aaaa-mm-jj`.
+- aucun identifiant d'école dans les corps (BNF12). Dates au format ISO `aaaa-mm-jj` ;
+- aucun verrou (`version`) : la dernière écriture l'emporte ;
+- un 400 de validation (`@Valid`) arrive sans `code` ni `violations` (proposition G du 07/12/2026 non retenue à ce jour) : le client affiche un message général.
 
-Tant qu'une route n'est pas dans le Swagger, le client ne la branche pas : il la simule dans `fictif.ts`.
+### 4.1. Lot A : cycles et niveaux (intégré)
+
+`GET /cycles`, `GET /cycles/{id}`, `POST /cycles`, `PUT /cycles/{id}`, `GET /niveaux[?cycleId=]`, `GET /niveaux/{id}`, `POST /niveaux`, `PUT /niveaux/{id}`. Pas de suppression. Corps et réponses : `types.ts` (`Cycle`, `Niveau`, `DonneesCycle`, `DonneesNiveau`).
+
+### 4.2. Lot B : contrat livré le 08/12/2026
+
+Les types du client reprennent les noms des records de l'API (`types.ts`).
 
 #### A. Années, semestres, sessions d'évaluation
 
 | Verbe | Route | Corps | Réponse |
 | --- | --- | --- | --- |
-| GET | `/annees-academiques` | — | page de `AnneeResponse`, triée par `dateDebut` décroissante |
-| GET | `/annees-academiques/{id}` | — | `AnneeResponse` |
-| POST | `/annees-academiques` | `EnregistrerAnneeRequest` | 201, `AnneeResponse` (statut `EN_PREPARATION`) |
-| PUT | `/annees-academiques/{id}` | `EnregistrerAnneeRequest` | 200, `AnneeResponse` |
-| POST | `/annees-academiques/{id}/ouverture`, `/cloture`, `/archivage` | — | 200, `AnneeResponse` |
-| GET, POST | `/annees-academiques/{id}/semestres` | `EnregistrerSemestreRequest` | liste (non paginée) / 201, `SemestreResponse` |
-| PUT | `/annees-academiques/{id}/semestres/{semestreId}` | `EnregistrerSemestreRequest` | 200, `SemestreResponse` |
-| GET, POST | `/annees-academiques/{id}/sessions-evaluation` | `EnregistrerSessionRequest` | liste (non paginée) / 201, `SessionResponse` |
-| PUT | `/annees-academiques/{id}/sessions-evaluation/{sessionId}` | `EnregistrerSessionRequest` | 200, `SessionResponse` |
+| GET | `/annees-academiques` | — | page de `AnneeVue` (pas de tri par défaut : le client demande `sort=dateDebut,desc`) |
+| GET | `/annees-academiques/{id}` | — | `AnneeVue` |
+| POST | `/annees-academiques` | `CreerAnneeRequete` | 201, `AnneeVue` (statut `EN_PREPARATION`) |
+| POST | `/annees-academiques/{id}/ouverture`, `/cloture`, `/archivage` | — | 200, `AnneeVue` |
+| GET, POST | `/annees-academiques/{id}/semestres` | `SemestreRequete` | liste (non paginée) de `SemestreVue` / 201, `SemestreVue` |
+| GET, POST | `/annees-academiques/{id}/sessions-evaluation` | `SessionRequete` | liste (non paginée) de `SessionVue` / 201, `SessionVue` |
 
 ```ts
 type StatutAnnee = "EN_PREPARATION" | "OUVERTE" | "CLOTUREE" | "ARCHIVEE";
-type AnneeResponse = { id: number; code: string; dateDebut: string; dateFin: string; statut: StatutAnnee };
-type EnregistrerAnneeRequest = { code: string; dateDebut: string; dateFin: string };
+type AnneeVue = { id: number; code: string; dateDebut: string; dateFin: string; statut: StatutAnnee };
+type CreerAnneeRequete = { code: string; dateDebut: string; dateFin: string }; // code : 20 caractères au plus
 
-type SemestreResponse = { id: number; anneeId: number; libelle: string; rang: number };
-type EnregistrerSemestreRequest = { libelle: string; rang: number };
+type SemestreVue = { id: number; anneeId: number; libelle: string; rang: number };
+type SemestreRequete = { libelle: string; rang: number }; // libellé : 100 caractères au plus ; rang ≥ 1
 
 type TypeSession = "NORMALE" | "RATTRAPAGE";
-type SessionResponse = { id: number; anneeId: number; type: TypeSession; dateDebut: string; dateFin: string };
-type EnregistrerSessionRequest = { type: TypeSession; dateDebut: string; dateFin: string };
+type SessionVue = { id: number; anneeId: number; type: TypeSession; dateDebut: string; dateFin: string };
+type SessionRequete = { type: TypeSession; dateDebut: string; dateFin: string };
 ```
 
 | Code | Statut | Situation |
 | --- | --- | --- |
 | `CODE_ANNEE_DEJA_UTILISE` | 409 | Code d'année déjà pris dans l'école |
-| `DATES_INCOHERENTES` | 422 | `dateDebut` n'est pas avant `dateFin` (année ou session) |
-| `TRANSITION_ANNEE_INTERDITE` | 422 | Transition hors de `EN_PREPARATION` → `OUVERTE` → `CLOTUREE` → `ARCHIVEE` ; `detail` donne le statut actuel |
-| `ANNEE_NON_MODIFIABLE` | 422 | Modification d'une année `CLOTUREE` ou `ARCHIVEE`, ou de ses semestres et sessions |
+| `DATES_INVALIDES` | 422 | `dateDebut` ne précède pas `dateFin` (année ou session) |
+| `TRANSITION_ANNEE_INVALIDE` | 422 | Transition hors de `EN_PREPARATION` → `OUVERTE` → `CLOTUREE` → `ARCHIVEE` ; `detail` donne le statut actuel |
+| `ANNEE_NON_MODIFIABLE` | 422 | Ajout d'un semestre ou d'une session à une année `CLOTUREE` ou `ARCHIVEE` |
 | `RANG_SEMESTRE_DEJA_UTILISE` | 409 | Deux semestres de même rang dans l'année |
+| `RANG_INVALIDE` | 422 | Rang inférieur à 1 |
 | `SESSION_DEJA_DEFINIE` | 409 | Deuxième session du même type dans l'année |
 
 #### B. Filières et spécialités
 
 | Verbe | Route | Corps | Réponse |
 | --- | --- | --- | --- |
-| GET | `/filieres?cycleId=` | — | page de `FiliereResponse` |
-| GET | `/filieres/{id}` | — | `FiliereResponse` |
-| POST, PUT | `/filieres`, `/filieres/{id}` | `EnregistrerFiliereRequest` | 201 / 200, `FiliereResponse` |
-| PUT | `/filieres/{id}/niveaux` | `NiveauxCouvertsRequest` | 200, `FiliereResponse` |
-| GET | `/specialites?filiereId=` | — | page de `SpecialiteResponse` |
-| POST, PUT | `/specialites`, `/specialites/{id}` | `EnregistrerSpecialiteRequest` | 201 / 200, `SpecialiteResponse` |
+| GET | `/filieres?cycleId=` | — | page de `FiliereVue` |
+| GET | `/filieres/{id}` | — | `FiliereVue` |
+| POST | `/filieres` | `CreerFiliereRequete` | 201, `FiliereVue` |
+| PUT | `/filieres/{id}` | `CodeLibelleRequete` | 200, `FiliereVue` (le cycle ne change pas) |
+| PUT | `/filieres/{id}/niveaux` | `NiveauxRequete` | 200, `FiliereVue` |
+| GET | `/specialites?filiereId=` | — | page de `SpecialiteVue` |
+| GET | `/specialites/{id}` | — | `SpecialiteVue` |
+| POST | `/specialites` | `CreerSpecialiteRequete` | 201, `SpecialiteVue` |
+| PUT | `/specialites/{id}` | `CodeLibelleRequete` | 200, `SpecialiteVue` (la filière ne change pas) |
 
 ```ts
-type NiveauResume = { id: number; code: string; libelle: string };
-type FiliereResponse = {
-  id: number; code: string; libelle: string;
-  cycleId: number; cycleCode: string; cycleLibelle: string;
-  niveaux: NiveauResume[];        // niveaux couverts, par numéro
-};
-type EnregistrerFiliereRequest = { code: string; libelle: string; cycleId: number };
-type NiveauxCouvertsRequest = { niveauIds: number[] };   // remplace toute la liste
+type Reference = { id: number; code: string; libelle: string };
+type FiliereVue = { id: number; code: string; libelle: string; cycle: Reference; niveaux: Reference[] }; // niveaux par numéro
+type CodeLibelleRequete = { code: string; libelle: string }; // code ≤ 20, libellé ≤ 150
+type CreerFiliereRequete = { code: string; libelle: string; cycleId: number; niveauIds: number[] }; // au moins un niveau
+type NiveauxRequete = { niveauIds: number[] }; // remplace toute la liste, au moins un niveau
 
-type SpecialiteResponse = {
-  id: number; code: string; libelle: string;
-  filiereId: number; filiereCode: string; filiereLibelle: string;
-};
-type EnregistrerSpecialiteRequest = { code: string; libelle: string; filiereId: number };
+type SpecialiteVue = { id: number; code: string; libelle: string; filiere: Reference };
+type CreerSpecialiteRequete = { filiereId: number; code: string; libelle: string };
 ```
 
 | Code | Statut | Situation |
 | --- | --- | --- |
 | `CODE_FILIERE_DEJA_UTILISE` | 409 | Code de filière déjà pris dans l'école |
 | `CODE_SPECIALITE_DEJA_UTILISE` | 409 | Code de spécialité déjà pris dans l'école |
-| `NIVEAU_HORS_CYCLE` | 422 | Niveau couvert qui n'appartient pas au cycle de la filière ; `niveauIds` en propriété du problème |
-| `NIVEAU_COUVERT_UTILISE` | 409 | Retrait d'un niveau couvert encore utilisé par une classe ou une maquette |
+| `NIVEAUX_OBLIGATOIRES` | 422 | Filière sans niveau couvert |
+| `NIVEAU_HORS_CYCLE` | 422 | Niveau couvert qui n'appartient pas au cycle de la filière ; `detail` le nomme |
+| `NIVEAU_UTILISE` | 409 | Retrait d'un niveau encore relié à la filière par une classe ou une maquette |
 
 #### C. Classes
 
 | Verbe | Route | Corps | Réponse |
 | --- | --- | --- | --- |
-| GET | `/classes?anneeId=&niveauId=&filiereId=` | — | page de `ClasseResponse` |
-| POST, PUT | `/classes`, `/classes/{id}` | `EnregistrerClasseRequest` | 201 / 200, `ClasseResponse` |
+| GET | `/classes?anneeId=&niveauId=` | — | page de `ClasseVue` (filtres facultatifs) |
+| GET | `/classes/{id}` | — | `ClasseVue` |
+| POST, PUT | `/classes`, `/classes/{id}` | `DonneesClasse` | 201 / 200, `ClasseVue` |
 
 ```ts
-type ClasseResponse = {
-  id: number; libelle: string;
-  anneeId: number; anneeCode: string;
-  niveauId: number; niveauLibelle: string;
-  filiereId: number; filiereLibelle: string;
-  specialiteId: number | null; specialiteLibelle: string | null;
+type ClasseVue = {
+  id: number; libelle: string; anneeId: number; anneeCode: string;
+  niveau: Reference; filiere: Reference; specialite: Reference | null;
 };
-type EnregistrerClasseRequest = {
-  libelle: string; anneeId: number; niveauId: number; filiereId: number; specialiteId: number | null;
+type DonneesClasse = {
+  anneeId: number; // ignoré par PUT : l'année d'une classe ne change pas
+  libelle: string; niveauId: number; filiereId: number; specialiteId: number | null;
 };
 ```
 
@@ -157,15 +153,13 @@ type EnregistrerClasseRequest = {
 
 | Verbe | Route | Corps | Réponse |
 | --- | --- | --- | --- |
-| GET | `/ues`, `/ecs` | — | page de `UeResponse` / `EcResponse` |
-| POST, PUT | `/ues`, `/ues/{id}`, `/ecs`, `/ecs/{id}` | `EnregistrerUeRequest` / `EnregistrerEcRequest` | 201 / 200 |
+| GET | `/ues`, `/ecs` | — | page de `ElementCatalogueVue` |
+| GET | `/ues/{id}`, `/ecs/{id}` | — | `ElementCatalogueVue` |
+| POST, PUT | `/ues`, `/ues/{id}`, `/ecs`, `/ecs/{id}` | `CodeLibelleRequete` | 201 / 200, `ElementCatalogueVue` |
 
 ```ts
-// Le modèle nomme les codes codeUE et codeEC ; dans le JSON, `code`, comme pour les cycles.
-type UeResponse = { id: number; code: string; libelle: string };
-type EcResponse = { id: number; code: string; libelle: string };
-type EnregistrerUeRequest = { code: string; libelle: string };
-type EnregistrerEcRequest = { code: string; libelle: string };
+// Les entités nomment les codes codeUE et codeEC ; dans le JSON, `code`.
+type ElementCatalogueVue = { id: number; code: string; libelle: string };
 ```
 
 | Code | Statut | Situation |
@@ -174,94 +168,94 @@ type EnregistrerEcRequest = { code: string; libelle: string };
 
 #### E. Maquettes
 
-Une maquette d'UE (`MaquetteUE`) est envoyée **entière**, avec ses enseignements et leurs types d'évaluation : `PUT` remplace le tout. Les crédits de l'UE sont **calculés par l'API** (somme des enseignements) et renvoyés ; le client ne les envoie jamais.
+Une UE de la maquette (`MaquetteUE`) est envoyée **entière**, avec ses enseignements et leurs types d'évaluation : `PUT` remplace le tout, en gardant les identifiants de l'enseignement du même EC et du type d'évaluation du même libellé. Les crédits de l'UE sont **calculés par l'API** (somme des enseignements, non stockée) ; le client ne les envoie jamais.
 
 | Verbe | Route | Corps | Réponse |
 | --- | --- | --- | --- |
-| GET | `/maquettes?anneeId=&niveauId=&semestreId=&filiereId=` | — | page de `MaquetteResume` (`anneeId` obligatoire) |
-| GET | `/maquettes/{id}` | — | `MaquetteResponse` |
-| POST, PUT | `/maquettes`, `/maquettes/{id}` | `EnregistrerMaquetteRequest` | 201 / 200, `MaquetteResponse` |
+| GET | `/maquettes?anneeId=&niveauId=` | — | liste (non paginée) de `MaquetteVue`, complètes, par rang de semestre puis code d'UE (filtres facultatifs) |
+| GET | `/maquettes/{id}` | — | `MaquetteVue` |
+| POST, PUT | `/maquettes`, `/maquettes/{id}` | `DonneesMaquette` | 201 / 200, `MaquetteVue` |
 | DELETE | `/maquettes/{id}` | — | 204 |
 
 ```ts
 type NatureEvaluation = "CC" | "TP" | "SN" | "RAT";
-type Reference = { id: number; code: string; libelle: string };
-
-type MaquetteResume = {
-  id: number;
-  ue: Reference;
-  niveau: Reference;
-  semestre: { id: number; libelle: string; rang: number };
-  anneeId: number;
+type SemestreReference = { id: number; libelle: string; rang: number; anneeId: number; anneeCode: string };
+type TypeEvaluationVue = { id: number; nature: NatureEvaluation; libelle: string; pourcentage: number }; // décimal
+type EnseignementVue = { id: number; ec: Reference; credits: number; typesEvaluation: TypeEvaluationVue[] };
+type MaquetteVue = {
+  id: number; ue: Reference; niveau: Reference; semestre: SemestreReference;
   obligatoire: boolean;
-  credits: number;                 // calculé par l'API
+  credits: number; // calculé par l'API
   filieres: Reference[];
-  specialites: Reference[];        // vide : toutes les spécialités des filières
+  specialites: Reference[]; // vide : toutes les spécialités des filières
+  enseignements: EnseignementVue[];
 };
-type MaquetteResponse = MaquetteResume & {
-  enseignements: {
-    id: number;
-    ec: Reference;
-    credits: number;
-    typesEvaluation: { id: number; nature: NatureEvaluation; libelle: string; pourcentage: number }[];
-  }[];
-};
-type EnregistrerMaquetteRequest = {
+type DonneesMaquette = {
   ueId: number; niveauId: number; semestreId: number; obligatoire: boolean;
-  filiereIds: number[]; specialiteIds: number[];
-  enseignements: {
-    ecId: number; credits: number;
-    typesEvaluation: { nature: NatureEvaluation; libelle: string; pourcentage: number }[];
+  filiereIds: number[]; // au moins une
+  specialiteIds: number[];
+  enseignements: { // au moins un
+    ecId: number; credits: number; // entier > 0
+    typesEvaluation: { nature: NatureEvaluation; libelle: string; pourcentage: number }[]; // au moins un ; libellé ≤ 100 ; 0 < pourcentage ≤ 100
   }[];
 };
 ```
 
 | Code | Statut | Situation |
 | --- | --- | --- |
-| `MAQUETTE_DEJA_DEFINIE` | 409 | La même UE a déjà une maquette pour ce niveau et ce semestre |
+| `MAQUETTE_DEJA_DEFINIE` | 409 | La même UE est déjà programmée à ce niveau et à ce semestre |
+| `FILIERES_OBLIGATOIRES` | 422 | Aucune filière |
 | `FILIERE_NE_COUVRE_PAS_NIVEAU` | 422 | Une filière ne couvre pas le niveau de la maquette |
 | `SPECIALITE_HORS_FILIERE` | 422 | Une spécialité n'appartient à aucune des filières |
+| `ENSEIGNEMENTS_OBLIGATOIRES` | 422 | Aucun enseignement |
 | `EC_EN_DOUBLE` | 422 | Le même EC apparaît deux fois dans la maquette |
-| `POURCENTAGES_INCORRECTS` | 422 | Les pourcentages hors `RAT` d'un enseignement ne font pas 100 ; `enseignement` (indice) en propriété du problème |
-| `MAQUETTE_UTILISEE` | 409 | Suppression d'une maquette dont l'année a des inscriptions |
-| `ANNEE_NON_MODIFIABLE` | 422 | Année `CLOTUREE` ou `ARCHIVEE` |
+| `CREDITS_INVALIDES` | 422 | Crédits d'un enseignement nuls ou négatifs |
+| `TYPES_EVALUATION_OBLIGATOIRES` | 422 | Enseignement sans type d'évaluation |
+| `LIBELLE_EVALUATION_EN_DOUBLE` | 422 | Deux types d'évaluation de même libellé dans un enseignement |
+| `POURCENTAGE_INVALIDE` | 422 | Pourcentage hors de ]0, 100] |
+| `POURCENTAGES_INVALIDES` | 422 | CC + TP + SN d'un enseignement ne font pas 100 ; `detail` nomme l'EC |
+| `ANNEE_NON_MODIFIABLE` | 422 | Année `CLOTUREE` ou `ARCHIVEE` (création, remplacement, suppression) |
 
-#### F. Périmètres des rôles (pour M1)
+#### F. Écarts avec les contrats proposés le 07/12/2026
 
-L'écran « Utilisateurs » appelle déjà cette route, absente de l'API (voir `docs/integration-m3-referentiel.md`, § 7).
+| Proposition | Contrat livré |
+| --- | --- |
+| `PUT` d'une année, d'un semestre, d'une session | Absents : une année ne se modifie pas après sa création ; semestres et sessions s'ajoutent seulement |
+| `GET /annees-academiques` triée par `dateDebut` décroissante | Pas de tri par défaut : le client passe `sort=dateDebut,desc` |
+| `AnneeResponse`, `EnregistrerAnneeRequest` | `AnneeVue` (mêmes champs), `CreerAnneeRequete` |
+| `DATES_INCOHERENTES`, `TRANSITION_ANNEE_INTERDITE` | `DATES_INVALIDES`, `TRANSITION_ANNEE_INVALIDE` ; en plus `RANG_INVALIDE` |
+| `FiliereResponse` à plat (`cycleId`, `cycleCode`, `cycleLibelle`) | `FiliereVue` avec `cycle: Reference` et `niveaux: Reference[]` |
+| `EnregistrerFiliereRequest` pour `POST` et `PUT` | `POST` : `CreerFiliereRequete`, niveaux couverts compris (au moins un) ; `PUT` : code et libellé seulement |
+| `NIVEAU_COUVERT_UTILISE`, propriété `niveauIds` de `NIVEAU_HORS_CYCLE` | `NIVEAU_UTILISE` ; pas de propriété, `detail` nomme le niveau ; en plus `NIVEAUX_OBLIGATOIRES` |
+| `SpecialiteResponse` à plat (`filiereId`…) | `SpecialiteVue` avec `filiere: Reference` ; `PUT` : code et libellé seulement |
+| `GET /classes?anneeId=&niveauId=&filiereId=` | Pas de filtre `filiereId` |
+| `ClasseResponse` à plat (`niveauId`, `niveauLibelle`…) | `ClasseVue` avec `niveau`, `filiere`, `specialite` en `Reference` |
+| `GET /maquettes` paginé, `MaquetteResume`, `anneeId` obligatoire, filtres `semestreId` et `filiereId` | Liste complète de `MaquetteVue` (enseignements compris), filtres `anneeId` et `niveauId` facultatifs |
+| `MaquetteResume.anneeId`, `semestre { id, libelle, rang }` | `semestre: SemestreReference` (avec `anneeId` et `anneeCode`) |
+| Crédits décimaux | Crédits entiers (`int`) ; pourcentages décimaux (`numeric(5, 2)`) |
+| `POURCENTAGES_INCORRECTS` avec l'indice `enseignement` | `POURCENTAGES_INVALIDES`, `detail` nomme l'EC ; en plus `FILIERES_OBLIGATOIRES`, `ENSEIGNEMENTS_OBLIGATOIRES`, `CREDITS_INVALIDES`, `TYPES_EVALUATION_OBLIGATOIRES`, `LIBELLE_EVALUATION_EN_DOUBLE`, `POURCENTAGE_INVALIDE` |
+| `MAQUETTE_UTILISEE` (suppression s'il existe des inscriptions) | Pas encore : viendra avec M6 ; aujourd'hui, seule une année clôturée ou archivée empêche la suppression (`ANNEE_NON_MODIFIABLE`) |
+| `GET /referentiel/perimetres` (F) | Absente : le client construit les périmètres depuis `/cycles` et `/niveaux` (décision du 08/12/2026) |
+| `violations` dans les 400 (G) | Non retenue : 400 sans `code` ni `violations` |
+| `Evaluation` | Reportée à M5 ou M6 ; `TypeEvaluation` et `SessionEvaluation` restent dans M3 |
 
-| Verbe | Route | Réponse |
-| --- | --- | --- |
-| GET | `/referentiel/perimetres` | liste (non paginée) de `{ id: number; type: "CYCLE" \| "NIVEAU"; libelle: string }`, cycles puis niveaux |
+#### G. Réponses aux questions du 07/12/2026
 
-À défaut, le client construira cette liste à partir de `/cycles` et `/niveaux`.
-
-#### G. Erreurs de validation (400), pour toutes les routes, lot A compris
-
-Aujourd'hui, `GestionnaireErreurs` de l'API laisse Spring produire les 400 de `@Valid` : le corps ne dit pas quel champ est fautif, et le client ne peut afficher qu'un message général. Proposition : ajouter au problème une propriété `violations`, que le client lit déjà (`src/lib/api/probleme.ts`).
-
-```json
-{ "status": 400, "code": "DONNEES_INVALIDES", "title": "Données invalides",
-  "violations": [ { "champ": "libelle", "message": "Le libellé est obligatoire." },
-                  { "champ": "enseignements.0.typesEvaluation.1.pourcentage", "message": "…" } ] }
-```
-
-Le chemin des champs imbriqués utilise des points et des indices (`enseignements.0.credits`), comme React Hook Form : l'erreur s'affiche alors sous le bon champ sans conversion.
-
-#### H. Questions à trancher avec l'équipe backend
-
-1. Une année se modifie-t-elle (code, dates) après son ouverture, ou seulement en `EN_PREPARATION` ?
-2. Les semestres et les sessions sont-ils créés avec l'année (corps imbriqué) ou à part, comme ci-dessus ?
-3. Un semestre ou une session peut-il être supprimé tant que l'année est en préparation ?
-4. Peut-on changer le cycle d'une filière qui couvre déjà des niveaux ?
-5. Une classe a-t-elle un code (clé d'import) en plus de son libellé ?
-6. Une `MaquetteUE` sans spécialité vaut-elle pour toutes les spécialités de ses filières ?
-7. Le pourcentage est-il un entier ou un décimal (`BigDecimal` dans le modèle) ? Ci-dessus : un nombre décimal.
-8. Faut-il un verrou (`version`) sur les maquettes, modifiables par plusieurs gestionnaires ?
+1. **Une année se modifie-t-elle après son ouverture ?** Non, ni avant : code et dates sont fixés à la création. L'année reste « modifiable » (semestres, sessions, classes, maquettes) tant qu'elle est `EN_PREPARATION` ou `OUVERTE`, et se fige une fois `CLOTUREE`.
+2. **Semestres et sessions créés avec l'année ou à part ?** À part (`POST …/semestres`, `POST …/sessions-evaluation`).
+3. **Suppression d'un semestre ou d'une session ?** Non : ni suppression, ni modification.
+4. **Changer le cycle d'une filière ?** Non : seuls le code, le libellé et les niveaux couverts changent. De même, la filière d'une spécialité ne change pas.
+5. **Code de classe ?** Non : le libellé, unique dans l'année, suffit.
+6. **Maquette sans spécialité ?** Oui : elle vaut pour toutes les spécialités de ses filières.
+7. **Pourcentage entier ou décimal ?** Décimal (`BigDecimal`, deux décimales), entre 0 exclu et 100.
+8. **Verrou sur les maquettes ?** Non : pas de `version`, la dernière écriture l'emporte.
 
 ## 5. Erreurs à gérer
 
-Lot A (codes de l'API) : `CODE_CYCLE_DEJA_UTILISE` et `CODE_NIVEAU_DEJA_UTILISE` (409) sous le code ; `NIVEAU_DEJA_PRECEDE` (409) et `CHAINE_NIVEAUX_EN_BOUCLE` (422) sous le niveau suivant, avec le `detail` de l'API ; `RESSOURCE_INTROUVABLE` (404) en message. Lot B : codes proposés au § 4.1 (409 pour les codes déjà utilisés, 422 pour les contraintes du modèle), affichés avec le `detail` de l'API, sur le champ quand c'est possible (`violations`, § 4.1 G).
+- Lot A : `CODE_CYCLE_DEJA_UTILISE` et `CODE_NIVEAU_DEJA_UTILISE` (409) sous le code ; `NIVEAU_DEJA_PRECEDE` (409) et `CHAINE_NIVEAUX_EN_BOUCLE` (422) sous le niveau suivant, avec le `detail` de l'API ; `RESSOURCE_INTROUVABLE` (404) en message.
+- Lot B : codes du § 4.2. Les codes « déjà utilisé » s'affichent sous le champ en cause (code, libellé, rang, type, UE) ; les règles de la filière sous les niveaux couverts, celles de la classe et de la maquette sous la filière ou la spécialité ; les autres (transition, année figée, règles des enseignements) en message général, avec le `detail` de l'API, qui nomme l'année ou l'EC.
+- 400 sans `violations` : message général « Certaines informations sont invalides. » ; les erreurs par champ s'affichent si l'API les ajoute un jour.
+- 404 : message « … n'existe plus », puis rechargement. 403 : `AccesRefuse`.
 
 ## 6. Tests d'acceptation (interface)
 
@@ -270,8 +264,12 @@ Lot A (codes de l'API) : `CODE_CYCLE_DEJA_UTILISE` et `CODE_NIVEAU_DEJA_UTILISE`
 - Les crédits d'une UE affichés sont ceux renvoyés par l'API.
 - Clôturer une année demande une confirmation.
 - Lot A : le choix du niveau suivant propose les niveaux des autres cycles (L3 → M1), sans le niveau édité ; « diplômant » n'est jamais coché d'office ; une boucle ou un niveau déjà précédé, refusés par l'API, s'affichent sous le niveau suivant.
+- Lot B : une année clôturée n'offre plus d'ajout de semestre, de session, de classe ni de maquette ; les pourcentages hors rattrapage qui ne font pas 100 sont signalés sans bloquer l'envoi (l'API juge).
 
 ## 7. Questions ouvertes
 
 1. Déroulé de CU01 à valider (question 1 de l'API), donc l'organisation des onglets.
-2. Un niveau peut-il mener à deux niveaux différents (question 2 de l'API) ?
+2. ~~Un niveau peut-il mener à deux niveaux différents ?~~ Tranché le 08/12/2026 par l'API : un seul niveau suivant.
+3. Une erreur de saisie sur le code ou les dates d'une année ne peut plus être corrigée (pas de `PUT`) : faut-il une modification tant que l'année est `EN_PREPARATION` ?
+4. Erreurs de validation champ par champ (`violations` dans les 400, ancienne proposition G) : toujours attendues côté API.
+5. Suppression d'une maquette quand des inscriptions existent (`MAQUETTE_UTILISEE`) : à brancher avec M6.
