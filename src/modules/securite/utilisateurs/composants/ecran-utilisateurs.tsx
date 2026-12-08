@@ -32,17 +32,18 @@ import {
   renvoyerLienActivation,
 } from "../actions";
 import {
+  codeDuRole,
   compterParStatut,
   filtrerComptes,
   FILTRES_VIDES,
   libelleDerniereConnexion,
-  libellePerimetre,
   STATUT,
   varianteRole,
   type FiltresComptes,
 } from "../libelles";
 import {
   STATUTS_COMPTE,
+  type CompteCible,
   type CompteDetail,
   type CompteResume,
   type OptionsAffectation,
@@ -54,8 +55,13 @@ import { DialogueCompte } from "./dialogue-compte";
 import { FicheCompte } from "./fiche-compte";
 import { MenuCompte, type ActionCompte } from "./menu-compte";
 
-type Formulaire = { compte?: CompteResume } | null;
-type Sensible = { type: "desactiver" | "reinitialiser-2fa"; compte: CompteResume } | null;
+/**
+ * Formulaire ouvert. La modification part de la fiche (GET /utilisateurs/{id}) : la liste de l'API
+ * ne donne pas les affectations. Depuis la liste, « Modifier » ouvre donc la fiche, et le formulaire
+ * s'affiche dès qu'elle est chargée.
+ */
+type Formulaire = { type: "creation" } | { type: "modification"; compteId: number } | null;
+type Sensible = { type: "desactiver" | "reinitialiser-2fa"; compte: CompteCible } | null;
 
 /**
  * CU12 – écran « Utilisateurs » (maquettes « Utilisateurs – comptes » et suivantes) : indicateurs
@@ -101,6 +107,7 @@ export function EcranUtilisateurs({
 
   function fermerFiche() {
     setFicheDemandee(null);
+    setFormulaire((f) => (f?.type === "modification" ? null : f));
     naviguer(() => router.replace(chemin, { scroll: false }));
   }
 
@@ -126,7 +133,9 @@ export function EcranUtilisateurs({
       case "fiche":
         return ouvrirFiche(compte.id);
       case "modifier":
-        return setFormulaire({ compte });
+        setFormulaire({ type: "modification", compteId: compte.id });
+        if (fiche?.id !== compte.id) ouvrirFiche(compte.id);
+        return;
       case "desactiver":
       case "reinitialiser-2fa":
         return setSensible({ type: action, compte });
@@ -197,19 +206,19 @@ export function EcranUtilisateurs({
     },
     {
       id: "roles",
-      header: "Rôles et périmètres",
-      accessor: (c) => c.affectations.map((a) => `${a.role} ${libellePerimetre(a)}`).join(" "),
+      // Rôles valables aujourd'hui ; les périmètres et les périodes sont sur la fiche.
+      header: "Rôles",
+      accessor: (c) => c.roles.join(" "),
       sortable: false,
       filterable: true,
       cell: (c) =>
-        c.affectations.length === 0 ? (
-          <span className="text-xs text-fg-tertiary">Aucun rôle</span>
+        c.roles.length === 0 ? (
+          <span className="text-xs text-fg-tertiary">Aucun rôle en cours</span>
         ) : (
-          <ul className="flex flex-col gap-1">
-            {c.affectations.map((a) => (
-              <li key={a.id} className="flex items-center gap-1.5">
-                <Badge variant={varianteRole(a.roleCode)}>{a.role}</Badge>
-                <span className="text-xs text-fg-tertiary">{libellePerimetre(a)}</span>
+          <ul className="flex flex-wrap gap-1">
+            {c.roles.map((libelle) => (
+              <li key={libelle}>
+                <Badge variant={varianteRole(codeDuRole(libelle, options.roles))}>{libelle}</Badge>
               </li>
             ))}
           </ul>
@@ -244,14 +253,12 @@ export function EcranUtilisateurs({
       className: "w-12 text-right",
       cell: (c) => (
         <div onClick={(e) => e.stopPropagation()}>
-          <MenuCompte compte={c} moiId={moiId} fuseau={fuseau} onAction={(a) => agir(c, a)} />
+          <MenuCompte compte={c} moiId={moiId} onAction={(a) => agir(c, a)} />
         </div>
       ),
     },
   ];
 
-  const cycles = options.perimetres.filter((p) => p.type === "CYCLE");
-  const niveaux = options.perimetres.filter((p) => p.type === "NIVEAU");
   const total = comptes.length;
 
   return (
@@ -277,7 +284,7 @@ export function EcranUtilisateurs({
         title="Utilisateurs"
         description={`${total} compte${total > 1 ? "s" : ""} · chaque rôle s’applique à un périmètre (école, cycle ou niveau) et pour une période`}
         actions={
-          <Button variant="primary" onClick={() => setFormulaire({})}>
+          <Button variant="primary" onClick={() => setFormulaire({ type: "creation" })}>
             <UserPlus />
             Nouvel utilisateur
           </Button>
@@ -303,7 +310,7 @@ export function EcranUtilisateurs({
           allLabel="Tous"
           value={filtres.role}
           onValueChange={(role) => setFiltres((f) => ({ ...f, role }))}
-          options={options.roles.map((r) => ({ value: String(r.id), label: r.libelle }))}
+          options={options.roles.map((r) => ({ value: r.libelle, label: r.libelle }))}
         />
         <SelectMenu
           label="Statut"
@@ -313,16 +320,6 @@ export function EcranUtilisateurs({
             setFiltres((f) => ({ ...f, statut: statut as StatutCompte | "" }))
           }
           options={STATUTS_COMPTE.map((s) => ({ value: s, label: STATUT[s].libelle }))}
-        />
-        <SelectMenu
-          label="Périmètre"
-          allLabel="Toute l’école"
-          value={filtres.perimetre}
-          onValueChange={(perimetre) => setFiltres((f) => ({ ...f, perimetre }))}
-          options={[
-            ...cycles.map((p) => ({ value: `CYCLE:${p.id}`, label: p.libelle })),
-            ...niveaux.map((p) => ({ value: `NIVEAU:${p.id}`, label: p.libelle })),
-          ]}
         />
         <FilterSearch
           className="ml-auto w-64"
@@ -350,7 +347,7 @@ export function EcranUtilisateurs({
               fuseau={fuseau}
               maintenant={maintenantDate}
               onFermer={fermerFiche}
-              onModifier={() => setFormulaire({ compte: fiche })}
+              onModifier={() => setFormulaire({ type: "modification", compteId: fiche.id })}
               onReinitialiserDoubleAuthentification={() =>
                 setSensible({ type: "reinitialiser-2fa", compte: fiche })
               }
@@ -366,12 +363,11 @@ export function EcranUtilisateurs({
         </SheetContent>
       </Sheet>
 
-      {formulaire ? (
-        <DialogueCompte
-          compte={formulaire.compte}
-          options={options}
-          onFermer={() => setFormulaire(null)}
-        />
+      {formulaire?.type === "creation" ? (
+        <DialogueCompte options={options} onFermer={() => setFormulaire(null)} />
+      ) : null}
+      {formulaire?.type === "modification" && fiche?.id === formulaire.compteId && !navigation ? (
+        <DialogueCompte compte={fiche} options={options} onFermer={() => setFormulaire(null)} />
       ) : null}
 
       {sensible ? (

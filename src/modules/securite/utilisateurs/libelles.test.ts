@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  codeDuRole,
   compterParStatut,
   filtrerComptes,
   FILTRES_VIDES,
@@ -9,7 +10,10 @@ import {
   libellePeriode,
   peutDesactiver,
   varianteRole,
+  versPerimetres,
 } from "./libelles";
+import type { Cycle, Niveau } from "@/modules/referentiel/types";
+
 import type { Affectation, CompteResume } from "./types";
 
 const FUSEAU = "Africa/Douala";
@@ -19,9 +23,13 @@ function affectation(partiel: Partial<Affectation> = {}): Affectation {
     id: 1,
     roleId: 2,
     roleCode: "GESTIONNAIRE",
-    role: "Gestionnaire académique",
+    roleLibelle: "Gestionnaire académique",
     typePerimetre: "ECOLE",
-    debut: "2025-09-01",
+    perimetreId: null,
+    perimetreLibelle: "École d'exemple",
+    dateDebut: "2025-09-01",
+    dateFin: null,
+    valide: true,
     ...partiel,
   };
 }
@@ -33,7 +41,8 @@ function compte(partiel: Partial<CompteResume> = {}): CompteResume {
     nom: "Fictive",
     email: "a.fictive@exemple.test",
     statut: "ACTIF",
-    affectations: [affectation()],
+    derniereConnexion: null,
+    roles: ["Gestionnaire académique"],
     ...partiel,
   };
 }
@@ -61,7 +70,7 @@ describe("libelleDerniereConnexion", () => {
   });
 
   it("signale un compte qui ne s'est jamais connecté", () => {
-    expect(libelleDerniereConnexion(undefined, maintenant, FUSEAU)).toBe("Jamais connecté");
+    expect(libelleDerniereConnexion(null, maintenant, FUSEAU)).toBe("Jamais connecté");
   });
 });
 
@@ -72,13 +81,27 @@ describe("libellés des rôles", () => {
     expect(varianteRole("GESTIONNAIRE")).toBe("blue");
   });
 
+  it("retrouve le code d'un rôle d'après son libellé, pour la couleur du badge de la liste", () => {
+    const roles = [{ code: "AUDITEUR", libelle: "Auditeur" }];
+    expect(codeDuRole("Auditeur", roles)).toBe("AUDITEUR");
+    expect(varianteRole(codeDuRole("Rôle inconnu", roles))).toBe("blue");
+  });
+
   it("présente le périmètre et la période", () => {
     expect(libellePerimetre(affectation())).toBe("Toute l’école");
-    expect(libellePerimetre(affectation({ typePerimetre: "NIVEAU", perimetre: "Ing 3" }))).toBe(
-      "Ing 3",
-    );
+    expect(
+      libellePerimetre(
+        affectation({ typePerimetre: "NIVEAU", perimetreId: 13, perimetreLibelle: "Ing 3 · ING" }),
+      ),
+    ).toBe("Ing 3 · ING");
+    // L'API renvoie null quand le cycle ou le niveau n'existe plus.
+    expect(
+      libellePerimetre(
+        affectation({ typePerimetre: "CYCLE", perimetreId: 4, perimetreLibelle: null }),
+      ),
+    ).toBe("Un cycle supprimé");
     expect(libellePeriode(affectation(), FUSEAU)).toBe("Depuis le 01/09/2025");
-    expect(libellePeriode(affectation({ fin: "2027-08-31" }), FUSEAU)).toBe(
+    expect(libellePeriode(affectation({ dateFin: "2027-08-31" }), FUSEAU)).toBe(
       "Du 01/09/2025 au 31/08/2027",
     );
   });
@@ -111,10 +134,7 @@ describe("filtrerComptes", () => {
       nom: "Nana",
       email: "j.nana@exemple.test",
       statut: "EN_ATTENTE_ACTIVATION",
-      affectations: [
-        affectation({ typePerimetre: "NIVEAU", perimetreId: 13, perimetre: "Ing 3" }),
-        affectation({ id: 2, roleId: 3, roleCode: "AUDITEUR", role: "Auditeur" }),
-      ],
+      roles: ["Gestionnaire académique", "Auditeur"],
     }),
   ];
 
@@ -127,13 +147,12 @@ describe("filtrerComptes", () => {
     expect(resultat.map((c) => c.id)).toEqual([1]);
   });
 
-  it("filtre par statut, par rôle et par périmètre", () => {
+  it("filtre par statut et par rôle valable aujourd'hui (libellé)", () => {
     expect(
       filtrerComptes(comptes, { ...FILTRES_VIDES, statut: "DESACTIVE" }).map((c) => c.id),
     ).toEqual([1]);
-    expect(filtrerComptes(comptes, { ...FILTRES_VIDES, role: "3" }).map((c) => c.id)).toEqual([2]);
     expect(
-      filtrerComptes(comptes, { ...FILTRES_VIDES, perimetre: "NIVEAU:13" }).map((c) => c.id),
+      filtrerComptes(comptes, { ...FILTRES_VIDES, role: "Auditeur" }).map((c) => c.id),
     ).toEqual([2]);
   });
 });
@@ -143,5 +162,60 @@ describe("peutDesactiver", () => {
     expect(peutDesactiver({ id: 4, statut: "ACTIF" }, 4)).toBe(false);
     expect(peutDesactiver({ id: 5, statut: "DESACTIVE" }, 4)).toBe(false);
     expect(peutDesactiver({ id: 5, statut: "VERROUILLE" }, 4)).toBe(true);
+  });
+});
+
+describe("versPerimetres", () => {
+  const cycles: Cycle[] = [
+    { id: 2, code: "LIC", libelle: "Licence" },
+    { id: 3, code: "MAS", libelle: "Master" },
+  ];
+  const niveau = (id: number, code: string, numero: number, cycle: Cycle): Niveau => ({
+    id,
+    code,
+    numero,
+    libelle: code,
+    diplomant: false,
+    cycleId: cycle.id,
+    cycleCode: cycle.code,
+    cycleLibelle: cycle.libelle,
+    niveauSuivantId: null,
+    niveauSuivantCode: null,
+  });
+  const [licence, master] = cycles as [Cycle, Cycle];
+
+  it("donne les cycles puis les niveaux, nommés « niveau · cycle » comme les affectations", () => {
+    expect(versPerimetres(cycles, [niveau(21, "L1", 1, licence)])).toEqual([
+      { id: 2, type: "CYCLE", libelle: "Licence" },
+      { id: 3, type: "CYCLE", libelle: "Master" },
+      { id: 21, type: "NIVEAU", libelle: "L1 · Licence" },
+    ]);
+  });
+
+  it("regroupe les niveaux par cycle, dans l'ordre des cycles, puis par numéro", () => {
+    // GET /niveaux trie par numéro, tous cycles confondus.
+    const niveaux = [
+      niveau(31, "M1", 1, master),
+      niveau(21, "L1", 1, licence),
+      niveau(32, "M2", 2, master),
+      niveau(22, "L2", 2, licence),
+    ];
+    const ids = versPerimetres(cycles, niveaux)
+      .filter((p) => p.type === "NIVEAU")
+      .map((p) => p.id);
+    expect(ids).toEqual([21, 22, 31, 32]);
+  });
+
+  it("garde un niveau dont le cycle n'est pas dans la liste, en dernier", () => {
+    const inconnu = { id: 9, code: "X", libelle: "Autre" };
+    const perimetres = versPerimetres(cycles, [
+      niveau(91, "X1", 1, inconnu),
+      niveau(21, "L1", 1, licence),
+    ]);
+    expect(perimetres.map((p) => p.id)).toEqual([2, 3, 21, 91]);
+  });
+
+  it("renvoie une liste vide pour une école sans structure", () => {
+    expect(versPerimetres([], [])).toEqual([]);
   });
 });

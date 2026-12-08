@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { ExigerPermission } from "@/components/espace/acces";
 import { PageContainer } from "@/components/ui/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FUSEAU_PAR_DEFAUT } from "@/lib/format";
 import { valeurParametre } from "@/lib/routes";
 import { EcranRoles } from "@/modules/securite/roles/composants/ecran-roles";
 import { lirePermissions, lireRoles } from "@/modules/securite/roles/serveur";
@@ -34,7 +33,6 @@ async function Roles({ searchParams }: Pick<PageProps<"/roles">, "searchParams">
       permissions={permissions}
       roleInitial={valeurParametre(role) || undefined}
       codeEcole={moi.ecole?.code}
-      fuseau={moi.ecole?.fuseauHoraire ?? FUSEAU_PAR_DEFAUT}
     />
   );
 }

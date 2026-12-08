@@ -8,7 +8,6 @@ import type { z } from "zod";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { DateField } from "@/components/ui/date-field";
 import {
   Dialog,
@@ -28,7 +27,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -41,35 +39,23 @@ import {
 import { toast } from "@/components/ui/toast";
 
 import { enregistrerCompte } from "../actions";
+import { versValeursAffectation } from "../affectations";
 import { depuisIso, versIso } from "../dates";
 import { TYPES_PERIMETRE } from "../libelles";
 import { affectationVide, schemaCompte, type ValeursCompte } from "../schemas";
-import type { CompteResume, OptionsAffectation, TypePerimetre } from "../types";
+import type { CompteDetail, OptionsAffectation, TypePerimetre } from "../types";
 
 type Sortie = z.output<typeof schemaCompte>;
 
-function valeursInitiales(compte: CompteResume | undefined, aujourdhui: string): ValeursCompte {
+function valeursInitiales(compte: CompteDetail | undefined, aujourdhui: string): ValeursCompte {
   if (!compte) {
-    return {
-      prenom: "",
-      nom: "",
-      email: "",
-      affectations: [affectationVide(aujourdhui)],
-      envoyerLien: true,
-    };
+    return { prenom: "", nom: "", email: "", affectations: [affectationVide(aujourdhui)] };
   }
   return {
     prenom: compte.prenom,
     nom: compte.nom,
     email: compte.email,
-    affectations: compte.affectations.map((a) => ({
-      roleId: String(a.roleId),
-      typePerimetre: a.typePerimetre,
-      perimetreId: a.perimetreId === undefined ? "" : String(a.perimetreId),
-      debut: a.debut,
-      fin: a.fin ?? "",
-    })),
-    envoyerLien: false,
+    affectations: compte.affectations.map(versValeursAffectation),
   };
 }
 
@@ -82,8 +68,8 @@ export function DialogueCompte({
   options,
   onFermer,
 }: {
-  /** Absent pour une création. */
-  compte?: CompteResume;
+  /** Fiche du compte (avec ses affectations) ; absente pour une création. */
+  compte?: CompteDetail;
   options: OptionsAffectation;
   onFermer: () => void;
 }) {
@@ -102,8 +88,9 @@ export function DialogueCompte({
     demarrer(async () => {
       const resultat = await enregistrerCompte(compte?.id ?? null, valeurs);
       if (!resultat.ok) {
+        // Champs simples (email) ou d'une ligne de rôle (affectations.1.perimetreId).
         for (const [champ, message] of Object.entries(resultat.erreurs ?? {})) {
-          formulaire.setError(champ as keyof ValeursCompte, { message });
+          formulaire.setError(champ as Parameters<typeof formulaire.setError>[0], { message });
         }
         formulaire.setError("root", { message: resultat.message });
         return;
@@ -112,9 +99,7 @@ export function DialogueCompte({
         creation ? `Compte de ${valeurs.prenom} ${valeurs.nom} créé` : "Compte modifié",
         {
           description: creation
-            ? valeurs.envoyerLien
-              ? `Un lien d’activation valable 72 h a été envoyé à ${valeurs.email}.`
-              : "Le compte attend son activation : envoyez le lien depuis le menu du compte."
+            ? `Un lien d’activation valable 72 h a été envoyé à ${valeurs.email}.`
             : "Les rôles et le nom sont à jour. L’action est inscrite au journal d’audit.",
         },
       );
@@ -230,20 +215,9 @@ export function DialogueCompte({
 
             <DialogFooter className="items-center sm:justify-between">
               {creation ? (
-                <FormField
-                  control={formulaire.control}
-                  name="envoyerLien"
-                  render={({ field }) => (
-                    <div className="flex items-center gap-2">
-                      <Checkbox
-                        id="envoyer-lien"
-                        checked={field.value}
-                        onCheckedChange={(v) => field.onChange(v === true)}
-                      />
-                      <Label htmlFor="envoyer-lien">Envoyer le lien d’activation maintenant</Label>
-                    </div>
-                  )}
-                />
+                <p className="text-xs text-fg-tertiary">
+                  Le lien d’activation (72 h) part dès la création du compte.
+                </p>
               ) : (
                 <span />
               )}
