@@ -23,7 +23,7 @@ import {
   schemaDemandeReinitialisation,
   schemaNouveauMotDePasse,
 } from "./schemas";
-import { ecranDeRefus, poursuivreConnexion } from "./connexion";
+import { ecranDeRefus, enTetesNavigateur, poursuivreConnexion } from "./connexion";
 import {
   MESSAGE_IDENTIFIANTS,
   messageCodeIncorrect,
@@ -107,9 +107,17 @@ function lireSuite(donnees: FormData): string {
   return suiteSure(String(donnees.get("suite") ?? ""));
 }
 
-/** Appel d'une route /auth/** qui répond une ConnexionReponse (corps et en-têtes). */
-function appelerEtape(chemin: `/auth/${string}`, corps: unknown) {
-  return appelerApiAvecEnTetes<ConnexionReponse>(chemin, { methode: "POST", jeton: null, corps });
+/**
+ * Appel d'une route /auth/** qui répond une ConnexionReponse (corps et en-têtes). Elle peut ouvrir
+ * la session : le navigateur et son adresse l'accompagnent (« Sessions ouvertes »).
+ */
+async function appelerEtape(chemin: `/auth/${string}`, corps: unknown) {
+  return appelerApiAvecEnTetes<ConnexionReponse>(chemin, {
+    methode: "POST",
+    jeton: null,
+    corps,
+    enTetes: enTetesNavigateur(await headers()),
+  });
 }
 
 /** Ouvre la session ou passe à l'étape suivante ; ne revient que si la réponse est inattendue. */

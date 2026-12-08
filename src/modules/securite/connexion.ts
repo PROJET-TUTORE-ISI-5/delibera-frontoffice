@@ -19,6 +19,21 @@ import {
  */
 
 /**
+ * Navigateur et adresse de la personne, à joindre aux appels /auth/** qui peuvent ouvrir une
+ * session : l'API les enregistre avec la session (« Sessions ouvertes » de « Mon compte »). Sans
+ * eux, elle ne verrait que le serveur Next.js. L'adresse suit la même règle que le relais
+ * (X-Real-IP posé par Nginx, sinon X-Forwarded-For).
+ */
+export function enTetesNavigateur(requete: Headers): Record<string, string> {
+  const enTetes: Record<string, string> = {};
+  const agent = requete.get("user-agent");
+  if (agent) enTetes["user-agent"] = agent;
+  const ip = requete.get("x-real-ip") ?? requete.get("x-forwarded-for");
+  if (ip) enTetes["x-forwarded-for"] = ip;
+  return enTetes;
+}
+
+/**
  * Écran dédié d'après le code d'erreur de l'API : compte désactivé, école suspendue, compte
  * verrouillé. L'API ne renvoie ces codes qu'une fois l'identité vérifiée ; elle ne joint pas
  * l'identité à l'erreur, d'où `titulaire`, connu quand l'étape du code est en cours.
