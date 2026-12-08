@@ -20,7 +20,7 @@ Spécifications : [SPEC.md](SPEC.md). Les appels marqués **[Proposition]** atte
 | Changement imposé (étape `CHANGEMENT_MOT_DE_PASSE`) | `/connexion/mot-de-passe` | CU00 | fait, branché sur l'API | idem, `feature/securite-integration-auth` |
 | Session expirée (boîte de dialogue) | toute page de l'espace | CU00 | fait | idem |
 | Utilisateurs : comptes, filtres, fiche, création, modification, désactivation, déverrouillage, lien, double authentification | `/utilisateurs` | CU12 | fait, contrat à valider | `feature/securite-utilisateurs` |
-| Rôles et permissions : liste, matrice des permissions, création, modification, duplication, suppression | `/roles` | CU16 | fait, contrat à valider | `feature/securite-utilisateurs` |
+| Rôles et permissions : liste, matrice des permissions, création, modification, duplication, suppression | `/roles` | CU16 | fait, aligné sur l'API | `feature/securite-utilisateurs`, `fix/securite-roles-contrat` |
 
 ## Appels à l'API
 
@@ -43,9 +43,10 @@ Spécifications : [SPEC.md](SPEC.md). Les appels marqués **[Proposition]** atte
 | GET, PATCH, POST, DELETE | `/utilisateurs/{id}`, `/utilisateurs/{id}/affectations`, `/utilisateurs/{id}/affectations/{affectationId}` | `utilisateurs/actions.ts` (`enregistrerCompte`, modification) | refus d'une affectation (422, 404) sous le champ de sa ligne |
 | POST | `/utilisateurs/{id}/desactivation`, `/reactivation`, `/deverrouillage`, `/lien-activation`, `/reinitialisation-double-authentification` | `utilisateurs/actions.ts` | message de l'API en notification |
 | GET | `/roles`, `/permissions` | `roles/serveur.ts` | 401 (session), 403 (« Accès non autorisé »), error.tsx de l'espace |
-| POST, PUT | `/roles`, `/roles/{id}` | `roles/actions.ts` (`enregistrerRole`) | `ROLE_LIBELLE_DEJA_UTILISE` sur le champ [Proposition], violations par champ |
-| POST | `/roles/{id}/duplication` | `roles/actions.ts` (`dupliquerRole`) | message de l'API en notification |
-| DELETE | `/roles/{id}` | `roles/actions.ts` (`supprimerRole`) | rôle attribué ou prédéfini : message de l'API en notification |
+| POST | `/roles` | `roles/actions.ts` (`creerRole`) | `CODE_ROLE_DEJA_UTILISE` sous le champ « Code » ; autres refus : message de l'API en notification |
+| PUT | `/roles/{id}` | `roles/actions.ts` (`modifierRole`) | `ROLE_PREDEFINI_NON_MODIFIABLE`, `PERMISSION_INCONNUE` : message de l'API en notification |
+| POST | `/roles/{id}/duplication` | `roles/actions.ts` (`dupliquerRole`), depuis `dialogue-copie` | `CODE_ROLE_DEJA_UTILISE` sous le champ « Code » et en tête de la boîte |
+| DELETE | `/roles/{id}` | `roles/actions.ts` (`supprimerRole`) | `ROLE_ATTRIBUE`, `ROLE_PREDEFINI_NON_MODIFIABLE` : message de l'API en notification |
 | POST | `/auth/google/autorisation` | `google.ts` (`debuterConnexionGoogle`) | échec : message sur la connexion |
 | POST | `/auth/google/connexion` | `google.ts` (`terminerConnexionGoogle`) | `COMPTE_GOOGLE_NON_RATTACHE`, `COMPTE_DESACTIVE`, `ECOLE_SUSPENDUE` |
 
@@ -59,7 +60,7 @@ Composants du module (`composants/`) :
 
 Comptes de l'école (`utilisateurs/composants/`) : `ecran-utilisateurs` (indicateurs, filtres, tableau), `menu-compte`, `fiche-compte`, `dialogue-compte` (formulaire react-hook-form), `confirmation`. En session fictive, `utilisateurs/fictif.ts` tient des comptes inventés en mémoire.
 
-Rôles de l'école (`roles/composants/`) : `ecran-roles` (liste des rôles, rôle ouvert dans `?role=<id>` ou `?role=nouveau`, confirmation de suppression) et `editeur-role` (libellé, matrice `CheckboxTree` sur deux colonnes, lecture seule pour un rôle prédéfini). En session fictive, `roles/fictif.ts` tient les rôles et les 17 permissions de la maquette en mémoire.
+Rôles de l'école (`roles/composants/`) : `ecran-roles` (liste des rôles, rôle ouvert dans `?role=<id>` ou `?role=nouveau`, confirmation de suppression), `editeur-role` (code à la création, libellé, matrice `CheckboxTree` groupée par module sur deux colonnes, lecture seule pour un rôle prédéfini) et `dialogue-copie` (code et libellé de la copie). En session fictive, `roles/fictif.ts` tient en mémoire les 17 permissions et les rôles prédéfinis de l'API (migration V5), plus un rôle personnalisé attribué (sa suppression est refusée, comme `ROLE_ATTRIBUE`).
 
 Hors module : `components/espace/dialogue-session-expiree.tsx` (boîte « Session expirée »).
 
@@ -85,8 +86,10 @@ Design system : `CheckboxTree` (installé pour l'écran des rôles), `DataGrid`,
 | `utilisateurs/schemas.test.ts` | formulaire du compte (périmètre exigé, période, adresse normalisée), dates |
 | `utilisateurs/composants/menu-compte.test.tsx` | actions proposées selon le statut |
 | `utilisateurs/composants/dialogue-compte.test.tsx` | rôle exigé avant l'envoi, adresse en lecture seule à la modification, identifiant des affectations reprises, refus de l'API sous la ligne |
-| `roles/libelles.test.ts` | regroupement sans ECOLE_GERER, deux colonnes de la maquette, résumés, date de création, compteur, tri des rôles |
-| `roles/composants/editeur-role.test.tsx` | rôle prédéfini en lecture seule avec « Dupliquer », libellé exigé, cochage d'un groupe, erreur de libellé de l'API |
+| `roles/libelles.test.ts` | regroupement par module sans ECOLE_GERER, noms des modules, deux colonnes, résumés, code sous le titre, compteur, tri des rôles |
+| `roles/actions.test.ts` | routes et corps de `POST /roles`, `PUT /roles/{id}`, `POST /roles/{id}/duplication`, `DELETE /roles/{id}` ; code en majuscules ; `CODE_ROLE_DEJA_UTILISE` sous le code ; `ROLE_ATTRIBUE` en message |
+| `roles/composants/editeur-role.test.tsx` | rôle prédéfini en lecture seule avec « Dupliquer », code et libellé exigés, code en majuscules à la création, cochage d'un module sans code à la modification, refus du code sous le champ |
+| `roles/composants/dialogue-copie.test.tsx` | valeurs proposées, code et libellé envoyés, copie ouverte, refus « code déjà utilisé » |
 | `src/lib/routes.test.ts` | `destinationApresGoogle`, `estRouteVisiteur`, couverture publique |
 
 ## Écarts avec le SPEC.md
@@ -94,8 +97,9 @@ Design system : `CheckboxTree` (installé pour l'écran des rôles), `DataGrid`,
 - Connexion avec Google : absente des cahiers, présente dans les maquettes. Contrat proposé, voir [0006](../../../docs/decisions/0006-connexion-google.md).
 - Utilisateurs : `Select` au lieu de `Combobox` pour le cycle ou le niveau, et `DateField` (saisie jj/mm/aaaa) au lieu de `DatePicker` : `Combobox` et `DatePicker` ajouteraient deux dépendances (`cmdk`, `react-day-picker`), qui demandent une décision. À revoir si une école dépasse 10 niveaux.
 - Utilisateurs : aligné sur l'API (`fix/securite-utilisateurs-contrat`). La liste ne montre que les libellés des rôles en cours, sans périmètre, et n'a plus de filtre par périmètre ; le menu dit « verrouillé » sans l'heure (elle est sur la fiche). La modification enchaîne `PATCH`, `POST` et `DELETE`, sans transaction. Besoins 6 à 8 du SPEC.md (section 4) transmis à l'équipe backend.
-- Rôles : la maquette ne montre que le libellé ; le SPEC.md cite aussi un code. Le client n'envoie que `{ libelle, permissions }` et l'API attribue le code [Proposition].
-- Rôles : `GET /permissions` renvoie `{ code, libelle, groupe }`, et l'écran regroupe par `groupe` dans l'ordre reçu [Proposition]. Les libellés et les cinq groupes viennent de la maquette.
+- Rôles : aligné sur l'API (`fix/securite-roles-contrat`). La maquette ne montre que le libellé ; l'API exige un code à la création et à la copie : l'éditeur d'un nouveau rôle a un champ « Code », et « Dupliquer » ouvre une boîte (code et libellé de la copie). Le code s'affiche sous le titre du rôle.
+- Rôles : `GET /permissions` renvoie `{ code, libelle, module }` ; la matrice regroupe par module, titré par le nom du module (cahier de conception, tableau 5), et non par les cinq groupes de la maquette.
+- Rôles : l'API ne dit ni combien de comptes portent un rôle, ni qui l'a créé (besoin 9 du SPEC.md, section 4). La liste montre le nombre de permissions au lieu du nombre de comptes, et la confirmation de suppression prévient que l'API refuse un rôle encore attribué, même par une affectation échue.
 - Rôles : « Dupliquer » (SPEC.md) et « Supprimer le rôle » n'apparaissent pas dans la maquette, qui ne montre qu'un rôle personnalisé ; ils sont placés dans le pied de l'éditeur. « Dupliquer » est aussi proposé pour un rôle personnalisé.
 - Couverture `/bienvenue` : un visiteur sans session y arrive au lieu de `/connexion` (choix validé pendant la réalisation des maquettes).
 - Authentification (branche `feature/securite-integration-auth`) : alignée sur le Swagger de l'API, qui prime sur les [Proposition] du SPEC.md (AGENT.md §1). Conséquences :

@@ -1,22 +1,44 @@
-import { FUSEAU_PAR_DEFAUT, formaterDateLongue } from "@/lib/format";
-
 import type { PermissionResponse, RoleResponse } from "./types";
 
 /** Réservée à l'administration de la plateforme : jamais proposée à une école (CU16, BNF13). */
 export const PERMISSION_PLATEFORME = "ECOLE_GERER";
 
-export type GroupePermissions = { groupe: string; permissions: PermissionResponse[] };
+/** Noms des modules du cahier de conception (tableau 5), titres des groupes de la matrice. */
+const NOMS_MODULES: Record<string, string> = {
+  M1: "Sécurité et accès",
+  M2: "Écoles clientes",
+  M3: "Référentiel et maquettes",
+  M4: "Règles et paramètres",
+  M5: "Import",
+  M6: "Moteur de calcul",
+  M7: "Délibération et jury",
+  M8: "Documents et statistiques",
+  M9: "Audit",
+  M10: "Notifications",
+};
 
-/** Regroupe les permissions dans l'ordre de l'API, sans ECOLE_GERER. */
+/** « Délibération et jury » pour M7 ; un module inconnu garde son code. */
+export function nomModule(module: string): string {
+  return NOMS_MODULES[module] ?? module;
+}
+
+export type GroupePermissions = {
+  /** Titre du groupe (nom du module). */
+  groupe: string;
+  module: string;
+  permissions: PermissionResponse[];
+};
+
+/** Regroupe les permissions par module, dans l'ordre de l'API (module, puis code), sans ECOLE_GERER. */
 export function grouperPermissions(
   permissions: readonly PermissionResponse[],
 ): GroupePermissions[] {
   const groupes: GroupePermissions[] = [];
   for (const p of permissions) {
     if (p.code === PERMISSION_PLATEFORME) continue;
-    const g = groupes.find((x) => x.groupe === p.groupe);
+    const g = groupes.find((x) => x.module === p.module);
     if (g) g.permissions.push(p);
-    else groupes.push({ groupe: p.groupe, permissions: [p] });
+    else groupes.push({ groupe: nomModule(p.module), module: p.module, permissions: [p] });
   }
   return groupes;
 }
@@ -54,28 +76,20 @@ export function permissionsProposees(
   return [...new Set(codes)].filter((c) => proposees.has(c));
 }
 
-export function nombreDeComptes(n: number): string {
-  return `${n} compte${n > 1 ? "s" : ""}`;
+/**
+ * Sous le nom, dans la liste : « Prédéfini · 7 permissions ». L'API ne dit pas combien de comptes
+ * portent un rôle (SPEC.md du module, besoins envers l'API).
+ */
+export function resumeRole(role: Pick<RoleResponse, "predefini" | "permissions">): string {
+  const n = role.permissions.length;
+  return `${role.predefini ? "Prédéfini" : "Personnalisé"} · ${n} permission${n > 1 ? "s" : ""}`;
 }
 
-/** Sous le nom, dans la liste : « Prédéfini · 2 comptes ». */
-export function resumeRole(role: Pick<RoleResponse, "predefini" | "nombreComptes">): string {
-  return `${role.predefini ? "Prédéfini" : "Personnalisé"} · ${nombreDeComptes(role.nombreComptes)}`;
-}
-
-/** Sous le titre de l'éditeur : « Attribué à 3 comptes · créé le 2 octobre 2026 par P. Mbida ». */
-export function sousTitreRole(
-  role: Pick<RoleResponse, "predefini" | "nombreComptes" | "creeLe" | "creePar">,
-  fuseau = FUSEAU_PAR_DEFAUT,
-): string {
-  const attribution =
-    role.nombreComptes === 0
-      ? "Attribué à aucun compte"
-      : `Attribué à ${nombreDeComptes(role.nombreComptes)}`;
-  if (role.predefini) return `${attribution} · livré avec la plateforme, non modifiable`;
-  if (!role.creeLe) return attribution;
-  const creation = `créé le ${formaterDateLongue(role.creeLe, fuseau)}`;
-  return `${attribution} · ${role.creePar ? `${creation} par ${role.creePar}` : creation}`;
+/** Sous le titre de l'éditeur : « Code AUDITEUR · livré avec la plateforme, non modifiable ». */
+export function sousTitreRole(role: Pick<RoleResponse, "predefini" | "code">): string {
+  return role.predefini
+    ? `Code ${role.code} · livré avec la plateforme, non modifiable`
+    : `Code ${role.code}`;
 }
 
 /** « 10 permissions sur 17 accordées. » */

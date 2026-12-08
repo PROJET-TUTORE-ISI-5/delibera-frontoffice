@@ -92,10 +92,11 @@ Maquettes : Figma, sections « Écrans – Gestion des utilisateurs » et « Éc
 - Changer le mot de passe (`Dialog`) : actuel, nouveau avec robustesse et règles, confirmation ; « Enregistrer » désactivé tant que le formulaire n'est pas valide ; rappel que les autres sessions seront fermées.
 - Changer d'application : code de l'application actuelle, puis QR code et code de la nouvelle application (mêmes composants que l'enrôlement de la première connexion).
 
-### 3.4. Rôles et permissions (CU16, à construire)
-- Matrice rôles × permissions (`CheckboxTree` groupé par module M1 à M10).
-- Rôles prédéfinis en lecture seule, avec l'action « Dupliquer ». Rôles personnalisés : code, libellé, permissions cochées.
-- `ECOLE_GERER` n'est jamais proposée. Un rôle encore attribué ne peut pas être supprimé (message de l'API).
+### 3.4. Rôles et permissions (CU16, aligné sur l'API)
+- Liste des rôles (prédéfinis d'abord) avec leur nombre de permissions ; éditeur du rôle ouvert : code sous le titre, libellé, matrice des permissions (`CheckboxTree` groupé par module, titré par le nom du module du cahier de conception, tableau 5 ; deux colonnes).
+- Rôles prédéfinis en lecture seule, avec l'action « Dupliquer ». Rôles personnalisés : code (saisi à la création, en majuscules, puis figé), libellé, permissions cochées.
+- « Dupliquer » ouvre une boîte qui demande le code et le libellé de la copie (proposés : `<CODE>_COPIE`, « Copie de <libellé> ») ; la copie reprend les permissions et s'ouvre dans l'éditeur.
+- `ECOLE_GERER` n'est jamais proposée. Un rôle encore attribué, même par une affectation échue, ne peut pas être supprimé (`ROLE_ATTRIBUE`, message de l'API) : la confirmation le rappelle, faute de savoir combien de comptes le portent (besoin 9, section 4).
 
 ## 4. Contrat de l'API
 
@@ -126,10 +127,13 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 | DELETE | `/utilisateurs/{id}/affectations/{affectationId}` | `utilisateurs/actions.ts` | — | 204 ; les sessions du compte sont fermées |
 | POST | `/utilisateurs/{id}/desactivation`, `/reactivation`, `/deverrouillage`, `/reinitialisation-double-authentification` | `utilisateurs/actions.ts` | — | 200, fiche ; `COMPTE_NON_VERROUILLE` (409) |
 | POST | `/utilisateurs/{id}/lien-activation` | `utilisateurs/actions.ts` | — | 204 ; `COMPTE_DEJA_ACTIVE` (409) |
-| GET | `/roles` | `utilisateurs/serveur.ts` | — | `[{ id, code, libelle, predefini, permissions }]` : rôles prédéfinis puis de l'école, jamais celui de la plateforme. Permission `ROLE_GERER` ou `UTILISATEUR_GERER` |
+| GET | `/roles` | `utilisateurs/serveur.ts`, `roles/serveur.ts` | — | `[{ id, code, libelle, predefini, permissions }]` : rôles prédéfinis puis de l'école, jamais celui de la plateforme. Permission `ROLE_GERER` ou `UTILISATEUR_GERER` |
 | GET | `/cycles`, `/niveaux` (M3) | `utilisateurs/serveur.ts` | — | Pages `CycleResponse` et `NiveauResponse` (Swagger). Le client en tire les périmètres `{ id, type: CYCLE \| NIVEAU, libelle }` (`versPerimetres`) : l'API n'a pas de route `/referentiel/perimetres` (décision du 08/12/2026, `docs/integration-m3-referentiel.md` § 7) |
-| GET, POST, PUT, DELETE | `/roles`, `/roles/{id}`, `/roles/{id}/duplication` | CU16 | | |
-| GET | `/permissions` | CU16 | | |
+| POST | `/roles` | `roles/actions.ts` (`creerRole`) | `{ code, libelle, permissions }` (code de 40 caractères au plus, mis en majuscules ; libellé de 100 au plus) | 201, rôle ; `CODE_ROLE_DEJA_UTILISE` (409, code d'un rôle de l'école ou prédéfini), `PERMISSION_INCONNUE`, `PERMISSION_RESERVEE_PLATEFORME` (422) |
+| PUT | `/roles/{id}` | `roles/actions.ts` (`modifierRole`) | `{ libelle, permissions }` (le code ne change pas ; les permissions remplacent les actuelles) | 200, rôle ; 404, `ROLE_PREDEFINI_NON_MODIFIABLE` (422) |
+| POST | `/roles/{id}/duplication` | `roles/actions.ts` (`dupliquerRole`) | `{ code, libelle }` | 201, copie dans l'école avec les permissions de l'original ; `CODE_ROLE_DEJA_UTILISE` (409) ; 404 pour le rôle de la plateforme |
+| DELETE | `/roles/{id}` | `roles/actions.ts` (`supprimerRole`) | — | 204 ; `ROLE_ATTRIBUE` (409, même pour une affectation échue), `ROLE_PREDEFINI_NON_MODIFIABLE` (422) |
+| GET | `/permissions` | `roles/serveur.ts` | — | `[{ code, libelle, module }]` triées par module puis code, sans `ECOLE_GERER`. Permission `ROLE_GERER` |
 
 **Besoins envers l'API** (à transmettre à l'équipe backend) :
 1. Le **`jetonIntermediaire`** de la double authentification : le `SPEC.md` de l'API prévoit `verifierCode(utilisateurId, code)`. Le client ne doit pas envoyer un identifiant d'utilisateur choisi par le navigateur : il demande un jeton court, signé, remis à la connexion. **[Proposition]**
@@ -140,6 +144,7 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 6. **Filtrer les comptes par périmètre** : la liste (`GET /utilisateurs`) ne donne que les libellés des rôles en cours, sans affectation. Proposition : ajouter à chaque compte ses affectations valables (`roleId`, `roleCode`, `typePerimetre`, `perimetreId`, `perimetreLibelle`), ou des paramètres `roleId`, `typePerimetre` et `perimetreId` à la liste. Sans cela, l'écran ne filtre que par rôle et par statut, et la maquette (rôle et périmètre sur chaque ligne) n'est pas suivie. **[Proposition]**
 7. **Remplacer les affectations d'un compte en un appel** (`PUT /utilisateurs/{id}/affectations`, liste complète) : aujourd'hui, le client enchaîne `PATCH`, `POST` et `DELETE`, sans transaction ; un refus au milieu laisse une partie des changements enregistrée. **[Proposition]**
 8. **Violations de validation (400)** avec le champ fautif (`violations[{ champ, message }]`), comme le propose le `SPEC.md` du référentiel (§ 4.1 G) : aujourd'hui, un 400 ne s'affiche qu'en message général.
+9. **Usage d'un rôle** dans `GET /roles` : nombre de comptes qui le portent (`nombreComptes`), et pour un rôle de l'école sa création (`creeLe`, `creePar`). La maquette les montre (« Attribué à 3 comptes · créé le 2 octobre 2026 par … ») ; sans eux, la liste montre le nombre de permissions et la confirmation de suppression ne peut que prévenir du refus `ROLE_ATTRIBUE`. **[Proposition]**
 
 ## 5. Erreurs à gérer
 
@@ -158,7 +163,8 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 | `CODE_INVALIDE` | Changer d'application | Erreur sur le code **[Proposition]** |
 | `COMPTE_NON_VERROUILLE`, `COMPTE_DEJA_ACTIVE` | Utilisateurs | `detail` de l'API en notification |
 | `PERIMETRE_INTROUVABLE`, `PERIMETRE_INVALIDE`, `DATE_DEBUT_OBLIGATOIRE`, `PERIODE_INVALIDE`, `ROLE_INCOMPATIBLE`, `RESSOURCE_INTROUVABLE` (rôle) | Modification d'un compte | `detail` de l'API en tête du formulaire et sous le champ de la ligne refusée (périmètre, début, fin ou rôle). À la création, l'API ne dit pas quelle ligne : message en tête du formulaire |
-| Rôle attribué, code déjà utilisé | Rôles | `detail` de l'API |
+| `CODE_ROLE_DEJA_UTILISE` | Rôles : création, copie | `detail` de l'API en notification (copie : en tête de la boîte) et sous le champ « Code » |
+| `ROLE_ATTRIBUE`, `ROLE_PREDEFINI_NON_MODIFIABLE`, `PERMISSION_INCONNUE`, `PERMISSION_RESERVEE_PLATEFORME` | Rôles | `detail` de l'API en notification |
 | 401 ailleurs | Toute page | Boîte « Session expirée » dans l'espace ; sinon retour à `/connexion?suite=…` |
 
 ## 6. Tests d'acceptation (interface)
@@ -178,7 +184,10 @@ Routes du `SPEC.md` de l'API (section 9), toutes **[Proposition]** tant qu'elles
 - Le menu d'un compte verrouillé propose « Déverrouiller le compte » ; celui d'un compte en attente propose « Renvoyer le lien d'activation ».
 - « Réinitialiser la double authentification » demande une confirmation qui rappelle la vérification d'identité.
 - « Mon compte » : changer le mot de passe garde la session courante ouverte ; « Fermer » une autre session la retire de la liste.
-- `ECOLE_GERER` n'apparaît pas dans la matrice d'une école ; un rôle prédéfini n'est pas modifiable.
+- `ECOLE_GERER` n'apparaît pas dans la matrice d'une école ; un rôle prédéfini n'est pas modifiable. *(en place, tests `libelles.test.ts`, `editeur-role.test.tsx`)*
+- Un nouveau rôle exige un code et un libellé ; le code part en majuscules ; un code déjà pris s'affiche sous le champ. *(en place, tests `editeur-role.test.tsx`, `actions.test.ts`)*
+- « Dupliquer » demande le code et le libellé de la copie, puis ouvre la copie. *(en place, tests `dialogue-copie.test.tsx`)*
+- La suppression d'un rôle encore attribué est refusée avec le message de l'API. *(en place, tests `actions.test.ts`)*
 
 ## 7. Questions ouvertes
 

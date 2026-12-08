@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   compteurPermissions,
   grouperPermissions,
+  nomModule,
   permissionsProposees,
   repartirEnColonnes,
   resumeRole,
@@ -11,17 +12,27 @@ import {
 } from "./libelles";
 import type { PermissionResponse, RoleResponse } from "./types";
 
-function permission(code: string, groupe: string): PermissionResponse {
-  return { code, libelle: code.toLowerCase(), groupe };
+function permission(code: string, module: string): PermissionResponse {
+  return { code, libelle: code.toLowerCase(), module };
 }
 
-/** Les 17 permissions de la maquette, en cinq groupes (3, 3, 2, 7, 2). */
-const MAQUETTE: PermissionResponse[] = [
-  ...["A1", "A2", "A3"].map((c) => permission(c, "Référentiel et règles")),
-  ...["B1", "B2", "B3"].map((c) => permission(c, "Accès")),
-  ...["C1", "C2"].map((c) => permission(c, "Données")),
-  ...["D1", "D2", "D3", "D4", "D5", "D6", "D7"].map((c) => permission(c, "Délibération")),
-  ...["E1", "E2"].map((c) => permission(c, "Suivi")),
+/** Les 17 permissions proposées aux écoles, réparties comme dans l'API (V5). */
+const API: PermissionResponse[] = [
+  ...["ROLE_GERER", "UTILISATEUR_GERER"].map((c) => permission(c, "M1")),
+  permission("REFERENTIEL_GERER", "M3"),
+  ...["PARAM_GERER", "REGLE_GERER"].map((c) => permission(c, "M4")),
+  ...["DONNEES_IMPORTER", "RATTRAPAGE_SAISIR"].map((c) => permission(c, "M5")),
+  ...[
+    "DELIB_VALIDER",
+    "DOSSIER_CONSULTER",
+    "DOSSIER_STATUER",
+    "JURY_CONSTITUER",
+    "PREDELIB_LANCER",
+    "RECLAMATION_TRAITER",
+    "REOUVERTURE_AUTORISER",
+  ].map((c) => permission(c, "M7")),
+  ...["PV_GENERER", "STATS_CONSULTER"].map((c) => permission(c, "M8")),
+  permission("AUDIT_CONSULTER", "M9"),
 ];
 
 function role(partiel: Partial<RoleResponse>): RoleResponse {
@@ -30,39 +41,47 @@ function role(partiel: Partial<RoleResponse>): RoleResponse {
     code: "R",
     libelle: "Rôle",
     predefini: false,
-    nombreComptes: 0,
     permissions: [],
     ...partiel,
   };
 }
 
 describe("grouperPermissions", () => {
-  it("regroupe dans l'ordre de l'API et écarte ECOLE_GERER", () => {
+  it("regroupe par module dans l'ordre de l'API et écarte ECOLE_GERER", () => {
     // Étant donné une liste qui contient, par erreur, la permission de la plateforme
-    const liste = [permission("ECOLE_GERER", "Plateforme"), ...MAQUETTE];
+    const liste = [permission("ECOLE_GERER", "M2"), ...API];
     // Quand on la regroupe
     const groupes = grouperPermissions(liste);
-    // Alors ECOLE_GERER n'apparaît pas et l'ordre des groupes est conservé
+    // Alors chaque module porte son nom, dans l'ordre reçu, sans ECOLE_GERER
     expect(groupes.map((g) => g.groupe)).toEqual([
-      "Référentiel et règles",
-      "Accès",
-      "Données",
-      "Délibération",
-      "Suivi",
+      "Sécurité et accès",
+      "Référentiel et maquettes",
+      "Règles et paramètres",
+      "Import",
+      "Délibération et jury",
+      "Documents et statistiques",
+      "Audit",
     ]);
+    expect(groupes.flatMap((g) => g.permissions)).toHaveLength(17);
     expect(groupes.flatMap((g) => g.permissions).some((p) => p.code === "ECOLE_GERER")).toBe(false);
+  });
+
+  it("garde le code d'un module que le client ne connaît pas", () => {
+    expect(nomModule("M7")).toBe("Délibération et jury");
+    expect(nomModule("M42")).toBe("M42");
   });
 });
 
 describe("repartirEnColonnes", () => {
-  it("reproduit les deux colonnes de la maquette sans couper un groupe", () => {
-    const [gauche, droite] = repartirEnColonnes(grouperPermissions(MAQUETTE));
-    expect(gauche.map((g) => g.groupe)).toEqual(["Référentiel et règles", "Accès", "Données"]);
-    expect(droite.map((g) => g.groupe)).toEqual(["Délibération", "Suivi"]);
+  it("répartit les modules sur deux colonnes sans en couper un", () => {
+    // Étant donné 17 permissions : la première colonne s'arrête avant de dépasser 9
+    const [gauche, droite] = repartirEnColonnes(grouperPermissions(API));
+    expect(gauche.map((g) => g.module)).toEqual(["M1", "M3", "M4", "M5"]);
+    expect(droite.map((g) => g.module)).toEqual(["M7", "M8", "M9"]);
   });
 
   it("met toujours au moins un groupe dans la première colonne", () => {
-    const [gauche, droite] = repartirEnColonnes(grouperPermissions(MAQUETTE.slice(8, 15)));
+    const [gauche, droite] = repartirEnColonnes(grouperPermissions(API.slice(7, 14)));
     expect(gauche).toHaveLength(1);
     expect(droite).toHaveLength(0);
   });
@@ -70,28 +89,28 @@ describe("repartirEnColonnes", () => {
 
 describe("permissionsProposees", () => {
   it("ne garde que les permissions proposées, sans doublon", () => {
-    expect(permissionsProposees(["A1", "A1", "ECOLE_GERER", "INCONNUE"], MAQUETTE)).toEqual(["A1"]);
+    expect(
+      permissionsProposees(["ROLE_GERER", "ROLE_GERER", "ECOLE_GERER", "INCONNUE"], API),
+    ).toEqual(["ROLE_GERER"]);
   });
 });
 
 describe("libellés d'un rôle", () => {
-  it("résume un rôle dans la liste", () => {
-    expect(resumeRole(role({ predefini: true, nombreComptes: 2 }))).toBe("Prédéfini · 2 comptes");
-    expect(resumeRole(role({ nombreComptes: 1 }))).toBe("Personnalisé · 1 compte");
+  it("résume un rôle dans la liste par son nombre de permissions", () => {
+    const sept = ["A", "B", "C", "D", "E", "F", "G"];
+    expect(resumeRole(role({ predefini: true, permissions: sept }))).toBe(
+      "Prédéfini · 7 permissions",
+    );
+    expect(resumeRole(role({ permissions: ["A"] }))).toBe("Personnalisé · 1 permission");
   });
 
-  it("donne la création d'un rôle personnalisé dans le fuseau de l'école", () => {
-    // Étant donné un rôle créé le 2 octobre 2026 à 8 h 30 UTC
-    const r = role({ nombreComptes: 3, creeLe: "2026-10-02T08:30:00Z", creePar: "P. Mbida" });
-    // Alors le sous-titre reprend la maquette
-    expect(sousTitreRole(r, "Africa/Douala")).toBe(
-      "Attribué à 3 comptes · créé le 2 octobre 2026 par P. Mbida",
-    );
+  it("donne le code du rôle sous son titre", () => {
+    expect(sousTitreRole(role({ code: "RESPONSABLE_CYCLE" }))).toBe("Code RESPONSABLE_CYCLE");
   });
 
   it("signale qu'un rôle prédéfini n'est pas modifiable", () => {
-    expect(sousTitreRole(role({ predefini: true, nombreComptes: 0 }))).toBe(
-      "Attribué à aucun compte · livré avec la plateforme, non modifiable",
+    expect(sousTitreRole(role({ code: "AUDITEUR", predefini: true }))).toBe(
+      "Code AUDITEUR · livré avec la plateforme, non modifiable",
     );
   });
 
