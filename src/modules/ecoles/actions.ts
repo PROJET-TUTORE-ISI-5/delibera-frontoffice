@@ -6,27 +6,38 @@ import { z } from "zod";
 import { appelerApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
-import { ROUTES } from "@/lib/routes";
+import { routeFicheEcole, ROUTES } from "@/lib/routes";
 
-import { changerStatutFictif, creerEcoleFictive, type EchecFictif } from "./fictif";
 import {
+  changerStatutFictif,
+  creerEcoleFictive,
+  modifierEcoleFictive,
+  parametrerEcoleFictive,
+  type EchecFictif,
+} from "./fictif";
+import {
+  schemaModificationEcole,
   schemaNouvelleEcole,
+  schemaReglagesEcole,
   schemaSuspension,
   versDonneesNouvelleEcole,
+  type ValeursModificationEcole,
   type ValeursNouvelleEcole,
+  type ValeursReglagesEcole,
   type ValeursSuspension,
 } from "./schemas";
-import type { Ecole, ResultatEcole } from "./types";
+import type { Ecole, ModifierEcoleRequete, ParametrerEcoleRequete, ResultatEcole } from "./types";
 
 /**
- * Server Functions de la console (CU15). Chacune revalide ses entrées, puis l'API décide :
- * permission ECOLE_GERER, code et adresse uniques sur la plateforme, fuseau connu, motif de
- * suspension, journal d'audit.
+ * Server Functions du module. Chacune revalide ses entrées, puis l'API décide : permission
+ * ECOLE_GERER (console) ou PARAM_GERER (onglet « École »), code et adresse uniques sur la
+ * plateforme, fuseau connu, motif de suspension, journal d'audit.
  */
 
 const MESSAGES = {
   code: "Ce code est déjà utilisé par une autre école.",
   email: "Cette adresse est déjà utilisée par un compte.",
+  nom: "Saisissez le nom de l’école.",
   sigle: "Le sigle compte de 2 à 12 caractères.",
   fuseau: "Ce fuseau horaire est inconnu.",
   motif: "Saisissez le motif de la suspension.",
@@ -36,6 +47,14 @@ const INTROUVABLE: ResultatEcole = { ok: false, message: "Cette école est intro
 
 function surChamp(champ: string, message: string): ResultatEcole {
   return { ok: false, message, erreurs: { [champ]: message } };
+}
+
+function invalide(erreur: z.ZodError): ResultatEcole {
+  return {
+    ok: false,
+    message: "Certaines informations sont invalides.",
+    erreurs: Object.fromEntries(erreur.issues.map((i) => [i.path.join("."), i.message])),
+  };
 }
 
 /** Codes d'erreur de l'API (README du module ecole de delibera-core-api). */
@@ -48,6 +67,8 @@ function echec(erreur: unknown): ResultatEcole {
       return surChamp("code", MESSAGES.code);
     case "EMAIL_DEJA_UTILISE":
       return surChamp("administrateur.email", MESSAGES.email);
+    case "NOM_OBLIGATOIRE":
+      return surChamp("nom", erreur.probleme.detail ?? MESSAGES.nom);
     case "SIGLE_INVALIDE":
       return surChamp("sigle", erreur.probleme.detail ?? MESSAGES.sigle);
     case "FUSEAU_HORAIRE_INVALIDE":
@@ -67,18 +88,37 @@ const RESULTATS_FICTIFS: Record<EchecFictif, ResultatEcole> = {
   EMAIL_PRIS: surChamp("administrateur.email", MESSAGES.email),
 };
 
+/** Session fictive : un fuseau que le moteur JavaScript ne connaît pas est refusé, comme l'API. */
+function fuseauInconnu(fuseau: string | undefined): boolean {
+  if (fuseau === undefined) return false;
+  try {
+    new Intl.DateTimeFormat("fr-FR", { timeZone: fuseau });
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** Champs réellement transmis : un champ absent ne change pas (PATCH). */
+function sansVides<T extends Record<string, unknown>>(corps: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(corps).filter(([, valeur]) => valeur !== undefined),
+  ) as Partial<T>;
+}
+
 const identifiant = z.number().int().nonnegative();
+
+/** Tableau de bord, liste et fiche : tout ce que la console affiche d'une école. */
+function revaliderConsole(id?: number) {
+  revalidatePath(ROUTES.plateforme);
+  revalidatePath(ROUTES.ecoles);
+  if (id !== undefined) revalidatePath(routeFicheEcole(id));
+}
 
 /** Crée l'école, active, et son premier administrateur (lien d'activation de 72 h). */
 export async function creerEcole(valeurs: ValeursNouvelleEcole): Promise<ResultatEcole> {
   const lecture = schemaNouvelleEcole.safeParse(valeurs);
-  if (!lecture.success) {
-    return {
-      ok: false,
-      message: "Certaines informations sont invalides.",
-      erreurs: Object.fromEntries(lecture.error.issues.map((i) => [i.path.join("."), i.message])),
-    };
-  }
+  if (!lecture.success) return invalide(lecture.error);
   const donnees = versDonneesNouvelleEcole(lecture.data);
 
   let id: number;
@@ -93,7 +133,7 @@ export async function creerEcole(valeurs: ValeursNouvelleEcole): Promise<Resulta
   } catch (erreur) {
     return echec(erreur);
   }
-  revalidatePath(ROUTES.ecoles);
+  revaliderConsole();
   return { ok: true, id };
 }
 
@@ -107,14 +147,14 @@ export async function suspendreEcole(
   if (!lecture.success) return surChamp("motif", MESSAGES.motif);
   try {
     if (config.sessionFictive) {
-      if (!changerStatutFictif(id, "SUSPENDUE")) return INTROUVABLE;
+      if (!changerStatutFictif(id, "SUSPENDUE", lecture.data.motif)) return INTROUVABLE;
     } else {
       await appelerApi(`/ecoles/${id}/suspension`, { methode: "POST", corps: lecture.data });
     }
   } catch (erreur) {
     return echec(erreur);
   }
-  revalidatePath(ROUTES.ecoles);
+  revaliderConsole(id);
   return { ok: true };
 }
 
@@ -130,6 +170,59 @@ export async function reactiverEcole(id: number): Promise<ResultatEcole> {
   } catch (erreur) {
     return echec(erreur);
   }
-  revalidatePath(ROUTES.ecoles);
+  revaliderConsole(id);
+  return { ok: true };
+}
+
+/**
+ * Console (CU15) : modifie le nom, le fuseau ou la double authentification d'une école. Seuls les
+ * champs transmis changent ; le code et le sigle ne se modifient pas ici.
+ */
+export async function modifierEcole(
+  id: number,
+  corps: Partial<ValeursModificationEcole>,
+): Promise<ResultatEcole> {
+  if (!identifiant.safeParse(id).success) return INTROUVABLE;
+  const lecture = schemaModificationEcole.partial().safeParse(corps);
+  if (!lecture.success) return invalide(lecture.error);
+  const requete: ModifierEcoleRequete = sansVides(lecture.data);
+  if (Object.keys(requete).length === 0) return { ok: true };
+  try {
+    if (config.sessionFictive) {
+      if (fuseauInconnu(requete.fuseauHoraire)) return surChamp("fuseauHoraire", MESSAGES.fuseau);
+      if (!modifierEcoleFictive(id, requete)) return INTROUVABLE;
+    } else {
+      await appelerApi<Ecole>(`/ecoles/${id}`, { methode: "PATCH", corps: requete });
+    }
+  } catch (erreur) {
+    return echec(erreur);
+  }
+  revaliderConsole(id);
+  return { ok: true };
+}
+
+/**
+ * Onglet « École » (PARAM_GERER) : règle l'école de l'utilisateur connecté, jamais une autre
+ * (aucun identifiant d'école n'est envoyé, BNF12). Seuls les champs transmis changent.
+ */
+export async function parametrerEcole(
+  corps: Partial<ValeursReglagesEcole>,
+): Promise<ResultatEcole> {
+  const lecture = schemaReglagesEcole.partial().safeParse(corps);
+  if (!lecture.success) return invalide(lecture.error);
+  const requete: ParametrerEcoleRequete = sansVides(lecture.data);
+  if (Object.keys(requete).length === 0) return { ok: true };
+  try {
+    if (config.sessionFictive) {
+      if (fuseauInconnu(requete.fuseauHoraire)) return surChamp("fuseauHoraire", MESSAGES.fuseau);
+      parametrerEcoleFictive(requete);
+    } else {
+      await appelerApi("/ecoles/courante", { methode: "PATCH", corps: requete });
+    }
+  } catch (erreur) {
+    return echec(erreur);
+  }
+  // Le nom et le sigle figurent dans la barre supérieure de toutes les pages.
+  revalidatePath(ROUTES.accueil, "layout");
   return { ok: true };
 }

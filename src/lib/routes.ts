@@ -27,12 +27,21 @@ export const ROUTES = {
   referentiel: "/referentiel",
   regles: "/regles",
   parametres: "/parametres",
+  /** Onglet « École » de « Règles et paramètres » : l'administrateur d'école règle son école. */
+  parametresEcole: "/parametres/ecole",
   statistiques: "/statistiques",
   audit: "/audit",
   utilisateurs: "/utilisateurs",
   roles: "/roles",
+  /** Tableau de bord de la console de la plateforme (M2, ECOLE_GERER). */
+  plateforme: "/plateforme",
   ecoles: "/plateforme/ecoles",
 } as const;
+
+/** Fiche d'une école cliente dans la console (M2). */
+export function routeFicheEcole(id: number): string {
+  return `${ROUTES.ecoles}/${id}`;
+}
 
 /** Pages accessibles sans session (CU00, CU18, activation d'un compte CU12). */
 export const ROUTES_PUBLIQUES: readonly string[] = [
