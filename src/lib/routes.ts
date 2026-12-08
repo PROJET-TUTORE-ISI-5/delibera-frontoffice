@@ -26,7 +26,11 @@ export const ROUTES = {
   importation: "/import",
   referentiel: "/referentiel",
   regles: "/regles",
+  /** Éditeur d'une nouvelle règle de passage (M4, CU02). */
+  nouvelleRegle: "/regles/nouvelle",
   parametres: "/parametres",
+  /** Éditeur d'un nouveau jeu de paramètres de délibération (M4, CU13). */
+  nouveauJeuParametres: "/parametres/nouveau",
   /** Onglet « École » de « Règles et paramètres » : l'administrateur d'école règle son école. */
   parametresEcole: "/parametres/ecole",
   statistiques: "/statistiques",
@@ -41,6 +45,16 @@ export const ROUTES = {
 /** Fiche d'une école cliente dans la console (M2). */
 export function routeFicheEcole(id: number): string {
   return `${ROUTES.ecoles}/${id}`;
+}
+
+/** Une version d'une règle de passage (M4) : brouillon à reprendre, règle active, archive. */
+export function routeRegle(id: number): string {
+  return `${ROUTES.regles}/${id}`;
+}
+
+/** Une version d'un jeu de paramètres de délibération (M4). */
+export function routeJeuParametres(id: number): string {
+  return `${ROUTES.parametres}/${id}`;
 }
 
 /** Pages accessibles sans session (CU00, CU18, activation d'un compte CU12). */

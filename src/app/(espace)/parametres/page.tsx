@@ -1,27 +1,59 @@
+import { Plus } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
-import { EspaceAVenir } from "@/components/espace/espace-a-venir";
+import { ExigerPermission } from "@/components/espace/acces";
 import { OngletsParametres } from "@/components/espace/onglets-parametres";
+import { PageContainer } from "@/components/ui/app-shell";
+import { buttonVariants } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ROUTES } from "@/lib/routes";
+import { anneeParDefaut } from "@/modules/referentiel/libelles";
+import { lireAnnees } from "@/modules/referentiel/serveur";
+import { EcranParametres } from "@/modules/regles/composants/ecran-parametres";
+import { lireJeuxParametres } from "@/modules/regles/serveur";
 
 export const metadata: Metadata = { title: "Paramètres de délibération" };
 
-/** M4 – Règles et paramètres : voir le SPEC.md du module dans src/modules/. */
+/** M4 – CU13 : jeux de paramètres de délibération (SPEC.md du module regles), PARAM_GERER. */
 export default function PageParametres() {
   return (
-    <EspaceAVenir
-      titre="Paramètres de délibération"
-      description="Crédits, note de validation, note éliminatoire, rattrapage, délai de réclamation, par école, cycle ou niveau."
-      module="M4 – Règles et paramètres"
-      onglets={
-        <Suspense fallback={null}>
-          <OngletsParametres actif="parametres" />
-        </Suspense>
-      }
-      iteration={2}
-      cas={[{ code: "CU13", libelle: "Gérer les paramètres de délibération" }]}
-      permissions={["PARAM_GERER"]}
-      composants={["SettingsPanel", "Switch", "Slider", "DatePicker"]}
+    <PageContainer>
+      <PageHeader
+        title="Règles et paramètres"
+        description="Règles de passage d’un niveau au suivant et paramètres de délibération."
+        actions={
+          <Link
+            href={ROUTES.nouveauJeuParametres}
+            className={buttonVariants({ variant: "primary" })}
+          >
+            <Plus />
+            Nouveau jeu de paramètres
+          </Link>
+        }
+      />
+      <Suspense fallback={null}>
+        <OngletsParametres actif="parametres" />
+      </Suspense>
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <ExigerPermission permissions={["PARAM_GERER"]}>
+          <Liste />
+        </ExigerPermission>
+      </Suspense>
+    </PageContainer>
+  );
+}
+
+async function Liste() {
+  const [jeux, annees] = await Promise.all([lireJeuxParametres(), lireAnnees()]);
+  const triees = [...annees].sort((a, b) => b.dateDebut.localeCompare(a.dateDebut));
+  return (
+    <EcranParametres
+      jeux={jeux}
+      annees={triees.map((a) => ({ id: a.id, code: a.code, libelle: a.code }))}
+      anneeParDefaut={anneeParDefaut(triees)?.id}
     />
   );
 }

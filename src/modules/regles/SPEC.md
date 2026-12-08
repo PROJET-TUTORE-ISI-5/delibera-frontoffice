@@ -13,8 +13,9 @@ Saisir sans code les **règles de passage** (qui passe) et les **jeux de paramè
 | Écran | Route du client [Proposition] | Cas | Accès | Composants du design system |
 | --- | --- | --- | --- | --- |
 | Règles de passage | `/regles` | CU02 | `REGLE_GERER` (lecture aussi avec `DOSSIER_CONSULTER`) | `DataGrid`, `Badge` (version, active) |
-| Éditeur de règle (maquette 4) | `/regles/nouvelle`, `/regles/[code]` | CU02 | `REGLE_GERER` | `Combobox` (portée), `ToggleGroup` (ET / OU), `Select` (variable, opérateur), `Switch` (dérogeable), `Button` `dashed` (ajouter une condition), `Card` (lecture en clair), `Badge` (version) |
-| Paramètres de délibération | `/parametres` | CU13 | `PARAM_GERER` | `SettingsPanel`, `Switch`, `Slider`, `DatePicker`, `Select` |
+| Éditeur de règle (maquette 4) | `/regles/nouvelle`, `/regles/[id]` (une version) | CU02 | `REGLE_GERER` (lecture seule avec `DOSSIER_CONSULTER`) | `Combobox` (portée), `ToggleGroup` (ET / OU), `Select` (variable, opérateur), `Switch` (dérogeable), `Button` `dashed` (ajouter une condition), `Card` (lecture en clair), `Badge` (version) |
+| Paramètres de délibération | `/parametres` | CU13 | `PARAM_GERER` | `DataGrid`, `ToggleGroup`, `Select` (année) |
+| Jeu de paramètres | `/parametres/nouveau`, `/parametres/[id]` (une version) | CU13 | `PARAM_GERER` | `SettingsPanel`, `Switch`, `Select`, `Input`, `Timeline` (versions) |
 
 Les écrans de « Règles et paramètres » partagent trois onglets : « Règles de passage », « Paramètres de délibération » et « École » (réglages de l'école, module `ecoles`, `PARAM_GERER`) **[Proposition]**. Un onglet n'apparaît que si l'utilisateur détient sa permission.
 
@@ -34,22 +35,47 @@ Les écrans de « Règles et paramètres » partagent trois onglets : « Règles
 - Le jeu applicable à un étudiant est le plus précis (niveau, puis cycle, puis école) : l'écran indique lequel s'applique.
 - Jeu déjà utilisé par une délibération clôturée : nouvelle version (annoncée).
 
-## 4. Contrat de l'API
+## 4. Contrat de l'API **[Proposition]**
 
-| Verbe | Route | Usage |
-| --- | --- | --- |
-| GET, POST | `/regles-passage` | Liste, création |
-| GET | `/regles-passage/{code}/versions` | Historique |
-| POST | `/regles-passage/{id}/activation`, `/nouvelle-version` | Activer, versionner |
-| GET, POST | `/parametres-deliberation` | Liste, création |
-| POST | `/parametres-deliberation/{id}/activation` | Activer |
-| GET | `/parametres-deliberation/applicable?anneeId=&niveauId=` | Jeu applicable |
+L'API n'expose encore aucune route de M4. Le client suit le contrat ci-dessous, servi par des données fictives (`fictif.ts`) en session fictive ; il est à faire valider par l'équipe de l'API. L'école vient du jeton : aucune requête ne porte d'`ecoleId` (BNF12).
 
-Listes de choix (niveaux, filières, spécialités, UE) : routes du référentiel (M3). Toutes **[Proposition]** tant qu'elles ne sont pas dans le Swagger.
+| Verbe | Route | Usage | Fonction |
+| --- | --- | --- | --- |
+| GET | `/regles-passage?size=500&sort=code` | Toutes les versions de toutes les règles | `lireRegles` |
+| POST | `/regles-passage` | Créer un brouillon (version 1) | `enregistrerRegle` |
+| PUT | `/regles-passage/{id}` | Modifier un brouillon | idem |
+| POST | `/regles-passage/{id}/nouvelle-version` | Brouillon de la version suivante (sans code ni portée) | idem |
+| POST | `/regles-passage/{id}/activation` | Activer ; archive la règle active de même portée | idem |
+| GET | `/parametres-deliberation?size=500` | Tous les jeux, toutes années | `lireJeuxParametres` |
+| POST, PUT | `/parametres-deliberation`, `/parametres-deliberation/{id}` | Créer, modifier (brouillon, ou jeu actif sans délibération) | `enregistrerJeuParametres` |
+| POST | `/parametres-deliberation/{id}/nouvelle-version` | Version suivante d'un jeu figé (sans année ni portée) | idem |
+| POST | `/parametres-deliberation/{id}/activation` | Activer ; remplace le jeu actif de même portée | idem |
+
+**Statut d'une version** **[Proposition]** : `BROUILLON`, `ACTIVE`, `ARCHIVEE`. Une version porte aussi `modifiable` (décidé par l'API) et `deliberations` (nombre de délibérations qui l'ont figée). Un jeu de paramètres expose `niveauxAppliques` : les niveaux auxquels il s'applique réellement, une fois retirés ceux couverts par un jeu plus précis (algorithme A2, calculé par l'API).
+
+Une condition `UE_VALIDEE` porte `operateur = EGAL` et `valeur` 1 (validée) ou 0 (non validée) **[Proposition]**.
+
+Listes de choix (années, cycles, niveaux, filières, spécialités, UE) : routes du référentiel (M3).
+
+La route `/parametres-deliberation/applicable` du cahier n'est pas appelée : la liste montre `niveauxAppliques` de chaque jeu.
 
 ## 5. Erreurs à gérer
 
-Erreurs de validation (400) affichées sur le champ concerné (`erreursParChamp`) ; incohérences métier (422 : seuil limite invalide, note éliminatoire trop haute, portée déjà couverte) affichées avec le `detail` de l'API.
+Erreurs de validation (400) affichées sur le champ concerné (`erreursParChamp`, `conditions[0].seuilLimite` devient `conditions.0.seuilLimite`) ; incohérences métier affichées avec le `detail` de l'API, sous le champ quand il est connu. Codes attendus **[Proposition]** :
+
+| Code | Statut | Champ |
+| --- | --- | --- |
+| `CODE_REGLE_DEJA_UTILISE` | 409 | `code` |
+| `CONDITIONS_OBLIGATOIRES`, `CONDITION_INCOMPLETE` | 422 | `conditions` |
+| `SEUIL_LIMITE_SANS_DEROGATION`, `SEUIL_LIMITE_INVALIDE` | 422 | `conditions` |
+| `FILIERE_NE_COUVRE_PAS_NIVEAU`, `SPECIALITE_HORS_FILIERE` | 422 | `filiereId` |
+| `REGLE_NON_MODIFIABLE`, `BROUILLON_EXISTANT`, `REGLE_NON_ACTIVABLE` | 409 | — |
+| `NOTE_ELIMINATOIRE_INVALIDE` | 422 | `noteEliminatoire` |
+| `PORTEE_INVALIDE` | 422 | `portee` |
+| `PORTEE_DEJA_COUVERTE` | 409 | — |
+| `PARAMETRES_NON_MODIFIABLES`, `PARAMETRES_NON_ACTIVABLES` | 409 | — |
+
+Quand le brouillon est enregistré mais que l'activation est refusée, l'écran le dit (« Le brouillon est enregistré, mais … ») et les envois suivants modifient ce brouillon.
 
 ## 6. Tests d'acceptation (interface)
 
@@ -63,3 +89,6 @@ Erreurs de validation (400) affichées sur le champ concerné (`erreursParChamp`
 
 1. Valeurs de `modeMoyenne`, `combinaisonCC` et `traitementAbsence` retenues par SJI et SJM (question 1 de l'API) : libellés à afficher.
 2. Une condition `MOYENNE_ANNUELLE` peut-elle être dérogeable ? (question 4 de l'API)
+3. Contrat du § 4 (routes, statut à trois valeurs, `modifiable`, `deliberations`, `niveauxAppliques`, codes d'erreur du § 5) : à valider par l'équipe de l'API.
+4. La maquette enregistre un brouillon incomplet ; le client exige des conditions complètes, même pour un brouillon. L'API acceptera-t-elle un brouillon incomplet ?
+5. Le sélecteur « École » des maquettes est omis : l'école vient du jeton (BNF12).
