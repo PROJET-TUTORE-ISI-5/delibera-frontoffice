@@ -90,7 +90,8 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
         href: ROUTES.regles,
         icone: ListChecks,
         module: "M4",
-        permissions: ["REGLE_GERER"],
+        // Lecture aussi avec DOSSIER_CONSULTER (SPEC.md du module regles).
+        permissions: ["REGLE_GERER", "DOSSIER_CONSULTER"],
       },
       {
         libelle: "Paramètres de délibération",

@@ -1,35 +1,72 @@
+import { Plus } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
-import { EspaceAVenir } from "@/components/espace/espace-a-venir";
+import { ExigerPermission } from "@/components/espace/acces";
 import { OngletsParametres } from "@/components/espace/onglets-parametres";
+import { PageContainer } from "@/components/ui/app-shell";
+import { buttonVariants } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { aUneDesPermissions } from "@/lib/permissions";
+import { ROUTES } from "@/lib/routes";
+import { EcranRegles } from "@/modules/regles/composants/ecran-regles";
+import { lireRegles } from "@/modules/regles/serveur";
+import { lireMoi } from "@/modules/securite/serveur";
 
 export const metadata: Metadata = { title: "Règles de passage" };
 
-/** M4 – Règles et paramètres : voir le SPEC.md du module dans src/modules/. */
+/**
+ * M4 – CU02 : règles de passage (SPEC.md du module regles). Gestion avec REGLE_GERER ; lecture
+ * aussi avec DOSSIER_CONSULTER.
+ */
 export default function PageRegles() {
   return (
-    <EspaceAVenir
-      titre="Règles de passage"
-      description="Règles versionnées par niveau, filière ou spécialité : conditions, combinaison ET/OU, seuils limites."
-      module="M4 – Règles et paramètres"
-      onglets={
-        <Suspense fallback={null}>
-          <OngletsParametres actif="regles" />
-        </Suspense>
-      }
-      iteration={2}
-      cas={[{ code: "CU02", libelle: "Gérer les règles de passage" }]}
-      permissions={["REGLE_GERER"]}
-      composants={[
-        "Combobox",
-        "ToggleGroup",
-        "Select",
-        "Switch",
-        "Button (dashed)",
-        "Card",
-        "Badge",
-      ]}
-    />
+    <PageContainer>
+      <Suspense fallback={<Squelette />}>
+        <Contenu />
+      </Suspense>
+    </PageContainer>
+  );
+}
+
+async function Contenu() {
+  const moi = await lireMoi();
+  const peutGerer = aUneDesPermissions(moi, ["REGLE_GERER"]);
+  return (
+    <>
+      <PageHeader
+        title="Règles et paramètres"
+        description="Règles de passage d’un niveau au suivant et paramètres de délibération."
+        actions={
+          peutGerer ? (
+            <Link href={ROUTES.nouvelleRegle} className={buttonVariants({ variant: "primary" })}>
+              <Plus />
+              Nouvelle règle
+            </Link>
+          ) : null
+        }
+      />
+      <OngletsParametres actif="regles" />
+      <ExigerPermission permissions={["REGLE_GERER", "DOSSIER_CONSULTER"]}>
+        <Liste peutGerer={peutGerer} />
+      </ExigerPermission>
+    </>
+  );
+}
+
+/** Lue seulement après le contrôle de permission : l'API refuserait la lecture (403). */
+async function Liste({ peutGerer }: { peutGerer: boolean }) {
+  return <EcranRegles regles={await lireRegles()} peutGerer={peutGerer} />;
+}
+
+function Squelette() {
+  return (
+    <div className="flex flex-col gap-6">
+      <Skeleton className="h-14 w-1/2" />
+      <Skeleton className="h-10 w-96" />
+      <Skeleton className="h-80 w-full" />
+    </div>
   );
 }
