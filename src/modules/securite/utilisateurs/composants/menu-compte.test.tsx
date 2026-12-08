@@ -12,26 +12,25 @@ function compte(partiel: Partial<CompteResume>): CompteResume {
     nom: "Fotso",
     email: "c.fotso@exemple.test",
     statut: "ACTIF",
-    affectations: [],
+    derniereConnexion: null,
+    roles: [],
     ...partiel,
   };
 }
 
 async function ouvrir(c: CompteResume, moiId = 0) {
   const onAction = vi.fn();
-  render(<MenuCompte compte={c} moiId={moiId} fuseau="Africa/Douala" onAction={onAction} />);
+  render(<MenuCompte compte={c} moiId={moiId} onAction={onAction} />);
   await userEvent.click(screen.getByRole("button", { name: /Actions sur le compte/ }));
   return onAction;
 }
 
 describe("MenuCompte", () => {
   it("propose le déverrouillage et la réinitialisation pour un compte verrouillé", async () => {
-    // Étant donné un compte verrouillé jusqu'à 10 h 47 (heure de Douala)
-    const onAction = await ouvrir(
-      compte({ statut: "VERROUILLE", verrouilleJusqua: "2026-12-05T09:47:00Z" }),
-    );
+    // Étant donné un compte verrouillé (la fin du verrouillage est sur la fiche)
+    const onAction = await ouvrir(compte({ statut: "VERROUILLE" }));
     // Alors le menu le dit et propose les actions du verrouillage
-    expect(screen.getByText(/verrouillé jusqu’à 10:47/)).toBeInTheDocument();
+    expect(screen.getByText(/· verrouillé/)).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: /Réinitialiser la double/ })).toBeInTheDocument();
     // Quand on choisit « Déverrouiller »
     await userEvent.click(screen.getByRole("menuitem", { name: /Déverrouiller/ }));

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  codeDuRole,
   compterParStatut,
   filtrerComptes,
   FILTRES_VIDES,
@@ -22,9 +23,13 @@ function affectation(partiel: Partial<Affectation> = {}): Affectation {
     id: 1,
     roleId: 2,
     roleCode: "GESTIONNAIRE",
-    role: "Gestionnaire académique",
+    roleLibelle: "Gestionnaire académique",
     typePerimetre: "ECOLE",
-    debut: "2025-09-01",
+    perimetreId: null,
+    perimetreLibelle: "École d'exemple",
+    dateDebut: "2025-09-01",
+    dateFin: null,
+    valide: true,
     ...partiel,
   };
 }
@@ -36,7 +41,8 @@ function compte(partiel: Partial<CompteResume> = {}): CompteResume {
     nom: "Fictive",
     email: "a.fictive@exemple.test",
     statut: "ACTIF",
-    affectations: [affectation()],
+    derniereConnexion: null,
+    roles: ["Gestionnaire académique"],
     ...partiel,
   };
 }
@@ -64,7 +70,7 @@ describe("libelleDerniereConnexion", () => {
   });
 
   it("signale un compte qui ne s'est jamais connecté", () => {
-    expect(libelleDerniereConnexion(undefined, maintenant, FUSEAU)).toBe("Jamais connecté");
+    expect(libelleDerniereConnexion(null, maintenant, FUSEAU)).toBe("Jamais connecté");
   });
 });
 
@@ -75,13 +81,27 @@ describe("libellés des rôles", () => {
     expect(varianteRole("GESTIONNAIRE")).toBe("blue");
   });
 
+  it("retrouve le code d'un rôle d'après son libellé, pour la couleur du badge de la liste", () => {
+    const roles = [{ code: "AUDITEUR", libelle: "Auditeur" }];
+    expect(codeDuRole("Auditeur", roles)).toBe("AUDITEUR");
+    expect(varianteRole(codeDuRole("Rôle inconnu", roles))).toBe("blue");
+  });
+
   it("présente le périmètre et la période", () => {
     expect(libellePerimetre(affectation())).toBe("Toute l’école");
-    expect(libellePerimetre(affectation({ typePerimetre: "NIVEAU", perimetre: "Ing 3" }))).toBe(
-      "Ing 3",
-    );
+    expect(
+      libellePerimetre(
+        affectation({ typePerimetre: "NIVEAU", perimetreId: 13, perimetreLibelle: "Ing 3 · ING" }),
+      ),
+    ).toBe("Ing 3 · ING");
+    // L'API renvoie null quand le cycle ou le niveau n'existe plus.
+    expect(
+      libellePerimetre(
+        affectation({ typePerimetre: "CYCLE", perimetreId: 4, perimetreLibelle: null }),
+      ),
+    ).toBe("Un cycle supprimé");
     expect(libellePeriode(affectation(), FUSEAU)).toBe("Depuis le 01/09/2025");
-    expect(libellePeriode(affectation({ fin: "2027-08-31" }), FUSEAU)).toBe(
+    expect(libellePeriode(affectation({ dateFin: "2027-08-31" }), FUSEAU)).toBe(
       "Du 01/09/2025 au 31/08/2027",
     );
   });
@@ -114,10 +134,7 @@ describe("filtrerComptes", () => {
       nom: "Nana",
       email: "j.nana@exemple.test",
       statut: "EN_ATTENTE_ACTIVATION",
-      affectations: [
-        affectation({ typePerimetre: "NIVEAU", perimetreId: 13, perimetre: "Ing 3" }),
-        affectation({ id: 2, roleId: 3, roleCode: "AUDITEUR", role: "Auditeur" }),
-      ],
+      roles: ["Gestionnaire académique", "Auditeur"],
     }),
   ];
 
@@ -130,13 +147,12 @@ describe("filtrerComptes", () => {
     expect(resultat.map((c) => c.id)).toEqual([1]);
   });
 
-  it("filtre par statut, par rôle et par périmètre", () => {
+  it("filtre par statut et par rôle valable aujourd'hui (libellé)", () => {
     expect(
       filtrerComptes(comptes, { ...FILTRES_VIDES, statut: "DESACTIVE" }).map((c) => c.id),
     ).toEqual([1]);
-    expect(filtrerComptes(comptes, { ...FILTRES_VIDES, role: "3" }).map((c) => c.id)).toEqual([2]);
     expect(
-      filtrerComptes(comptes, { ...FILTRES_VIDES, perimetre: "NIVEAU:13" }).map((c) => c.id),
+      filtrerComptes(comptes, { ...FILTRES_VIDES, role: "Auditeur" }).map((c) => c.id),
     ).toEqual([2]);
   });
 });

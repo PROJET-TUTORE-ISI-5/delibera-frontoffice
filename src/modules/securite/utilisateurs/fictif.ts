@@ -1,16 +1,20 @@
 import "server-only";
 
+import { planifierAffectations, type AffectationDemandee } from "./affectations";
 import type {
   Affectation,
   CompteDetail,
+  CompteResume,
+  DonneesAffectation,
   DonneesCompte,
+  DonneesIdentite,
   OptionsAffectation,
   StatutCompte,
 } from "./types";
 
 /**
- * Données fictives de DELIBERA_SESSION_FICTIVE (développement seulement) : de quoi construire et
- * essayer l'écran avant que l'API expose /utilisateurs. Noms inventés, adresses en .test.
+ * Données fictives de DELIBERA_SESSION_FICTIVE (développement seulement) : de quoi essayer l'écran
+ * sans l'API, avec les formes de ses réponses. Noms inventés, adresses en .test.
  * Les modifications vivent en mémoire jusqu'au redémarrage du serveur de développement.
  */
 
@@ -26,41 +30,49 @@ export const OPTIONS_FICTIVES: OptionsAffectation = {
     { id: 1, type: "CYCLE", libelle: "Cycle Licence" },
     { id: 2, type: "CYCLE", libelle: "Cycle Ingénieur" },
     { id: 3, type: "CYCLE", libelle: "Cycle Master" },
-    { id: 11, type: "NIVEAU", libelle: "Ing 1" },
-    { id: 12, type: "NIVEAU", libelle: "Ing 2" },
-    { id: 13, type: "NIVEAU", libelle: "Ing 3" },
-    { id: 14, type: "NIVEAU", libelle: "Ing 4" },
-    { id: 15, type: "NIVEAU", libelle: "Ing 5" },
+    { id: 11, type: "NIVEAU", libelle: "Ing 1 · Cycle Ingénieur" },
+    { id: 12, type: "NIVEAU", libelle: "Ing 2 · Cycle Ingénieur" },
+    { id: 13, type: "NIVEAU", libelle: "Ing 3 · Cycle Ingénieur" },
+    { id: 14, type: "NIVEAU", libelle: "Ing 4 · Cycle Ingénieur" },
+    { id: 15, type: "NIVEAU", libelle: "Ing 5 · Cycle Ingénieur" },
   ],
 };
 
 const HEURE = 60 * 60 * 1000;
 const ilYA = (heures: number) => new Date(Date.now() - heures * HEURE).toISOString();
 const dans = (minutes: number) => new Date(Date.now() + minutes * 60 * 1000).toISOString();
+const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
 let prochainId = 100;
 
-function affectation(
-  roleId: number,
-  typePerimetre: Affectation["typePerimetre"],
-  perimetreId: number | undefined,
-  debut: string,
-  fin?: string,
-): Affectation {
-  const role = OPTIONS_FICTIVES.roles.find((r) => r.id === roleId)!;
-  const perimetre = OPTIONS_FICTIVES.perimetres.find((p) => p.id === perimetreId);
+function affectation(d: DonneesAffectation): Affectation {
+  const role = OPTIONS_FICTIVES.roles.find((r) => r.id === d.roleId)!;
+  const perimetre = OPTIONS_FICTIVES.perimetres.find(
+    (p) => p.type === d.typePerimetre && p.id === d.perimetreId,
+  );
+  const jour = aujourdhui();
   return {
     id: prochainId++,
-    roleId,
+    roleId: d.roleId,
     roleCode: role.code,
-    role: role.libelle,
-    typePerimetre,
-    perimetreId: typePerimetre === "ECOLE" ? undefined : perimetreId,
-    perimetre: typePerimetre === "ECOLE" ? undefined : perimetre?.libelle,
-    debut,
-    fin,
+    roleLibelle: role.libelle,
+    typePerimetre: d.typePerimetre,
+    perimetreId: d.typePerimetre === "ECOLE" ? null : d.perimetreId,
+    perimetreLibelle:
+      d.typePerimetre === "ECOLE" ? OPTIONS_FICTIVES.ecole : (perimetre?.libelle ?? null),
+    dateDebut: d.dateDebut,
+    dateFin: d.dateFin,
+    valide: d.dateDebut <= jour && (d.dateFin === null || d.dateFin >= jour),
   };
 }
+
+const role = (
+  roleId: number,
+  typePerimetre: Affectation["typePerimetre"],
+  perimetreId: number | null,
+  dateDebut: string,
+  dateFin: string | null = null,
+) => affectation({ roleId, typePerimetre, perimetreId, dateDebut, dateFin });
 
 function compte(
   id: number,
@@ -68,7 +80,7 @@ function compte(
   nom: string,
   statut: StatutCompte,
   affectations: Affectation[],
-  derniereConnexion?: string,
+  derniereConnexion: string | null = null,
   complement: Partial<CompteDetail> = {},
 ): CompteDetail {
   return {
@@ -80,35 +92,25 @@ function compte(
       .replace(/\p{Diacritic}/gu, "")
       .toLowerCase(),
     statut,
-    affectations,
-    derniereConnexion,
     creeLe: "2025-09-02T09:00:00Z",
-    creePar: "S. Exemple",
-    echecsDepuisConnexion: 0,
+    derniereConnexion,
+    nbEchecs: 0,
+    verrouilleJusqua: null,
     sessionsOuvertes: statut === "ACTIF" && derniereConnexion ? 1 : 0,
+    doubleAuthentificationExigee: true,
+    totpEnregistreLe: derniereConnexion ? "2026-07-16T08:00:00Z" : null,
+    affectations,
     jurys: [],
-    doubleAuthentification: {
-      exigee: true,
-      enregistreeLe: derniereConnexion ? "2026-07-16" : undefined,
-    },
     ...complement,
   };
 }
 
 function comptesInitiaux(): CompteDetail[] {
   return [
-    compte(
-      0,
-      "Session",
-      "Exemple",
-      "ACTIF",
-      [affectation(1, "ECOLE", undefined, "2025-09-01")],
-      ilYA(1),
-      {
-        email: "session.fictive@exemple.cm",
-      },
-    ),
-    compte(1, "Marie", "Koné", "ACTIF", [affectation(2, "CYCLE", 2, "2025-09-01")], ilYA(2), {
+    compte(0, "Session", "Exemple", "ACTIF", [role(1, "ECOLE", null, "2025-09-01")], ilYA(1), {
+      email: "session.fictive@exemple.cm",
+    }),
+    compte(1, "Marie", "Koné", "ACTIF", [role(2, "CYCLE", 2, "2025-09-01")], ilYA(2), {
       jurys: [
         { deliberationId: 1, libelle: "Ing 1 · 2025-2026", qualite: "PRESIDENT", etat: "CLOTUREE" },
         {
@@ -125,10 +127,10 @@ function comptesInitiaux(): CompteDetail[] {
       "Nana",
       "EN_ATTENTE_ACTIVATION",
       [
-        affectation(2, "NIVEAU", 13, "2026-09-01", "2027-08-31"),
-        affectation(3, "ECOLE", undefined, "2026-09-01", "2027-07-31"),
+        role(2, "NIVEAU", 13, "2026-09-01", "2027-08-31"),
+        role(3, "ECOLE", null, "2026-09-01", "2027-07-31"),
       ],
-      undefined,
+      null,
       { creeLe: ilYA(48) },
     ),
     compte(
@@ -136,32 +138,15 @@ function comptesInitiaux(): CompteDetail[] {
       "Clarisse",
       "Fotso",
       "VERROUILLE",
-      [affectation(2, "CYCLE", 1, "2025-09-01")],
+      [role(2, "CYCLE", 1, "2025-09-01")],
       ilYA(24 * 11),
-      {
-        verrouilleJusqua: dans(12),
-        echecsDepuisConnexion: 5,
-      },
+      { verrouilleJusqua: dans(12), nbEchecs: 5 },
     ),
-    compte(
-      4,
-      "Aline",
-      "Ewane",
-      "ACTIF",
-      [affectation(2, "ECOLE", undefined, "2025-09-01")],
-      ilYA(24 * 13),
-    ),
-    compte(
-      5,
-      "Hervé",
-      "Talla",
-      "DESACTIVE",
-      [affectation(2, "CYCLE", 3, "2025-09-01")],
-      ilYA(24 * 93),
-    ),
-    compte(6, "Sandrine", "Mvogo", "ACTIF", [affectation(2, "NIVEAU", 11, "2025-09-01")], ilYA(20)),
-    compte(7, "Paul", "Mbida", "ACTIF", [affectation(4, "CYCLE", 2, "2026-10-02")], ilYA(30), {
-      doubleAuthentification: { exigee: true },
+    compte(4, "Aline", "Ewane", "ACTIF", [role(2, "ECOLE", null, "2025-09-01")], ilYA(24 * 13)),
+    compte(5, "Hervé", "Talla", "DESACTIVE", [role(2, "CYCLE", 3, "2025-09-01")], ilYA(24 * 93)),
+    compte(6, "Sandrine", "Mvogo", "ACTIF", [role(2, "NIVEAU", 11, "2025-09-01")], ilYA(20)),
+    compte(7, "Paul", "Mbida", "ACTIF", [role(4, "CYCLE", 2, "2026-10-02")], ilYA(30), {
+      totpEnregistreLe: null,
     }),
   ];
 }
@@ -169,19 +154,26 @@ function comptesInitiaux(): CompteDetail[] {
 // Conservé entre les rechargements du serveur de développement (modules rechargés à chaud).
 const memoire = globalThis as typeof globalThis & { __delibera_comptes_fictifs?: CompteDetail[] };
 
-export function comptesFictifs(): CompteDetail[] {
+function comptesFictifs(): CompteDetail[] {
   memoire.__delibera_comptes_fictifs ??= comptesInitiaux();
   return memoire.__delibera_comptes_fictifs;
 }
 
-export function compteFictif(id: number): CompteDetail | undefined {
-  return comptesFictifs().find((c) => c.id === id);
+/** Comme GET /utilisateurs : seuls les libellés des rôles valables aujourd'hui. */
+export function resumesFictifs(): CompteResume[] {
+  return comptesFictifs().map((c) => ({
+    id: c.id,
+    prenom: c.prenom,
+    nom: c.nom,
+    email: c.email,
+    statut: c.statut,
+    derniereConnexion: c.derniereConnexion,
+    roles: c.affectations.filter((a) => a.valide).map((a) => a.roleLibelle),
+  }));
 }
 
-function affectationsDepuis(donnees: DonneesCompte): Affectation[] {
-  return donnees.affectations.map((a) =>
-    affectation(a.roleId, a.typePerimetre, a.perimetreId, a.debut, a.fin),
-  );
+export function compteFictif(id: number): CompteDetail | undefined {
+  return comptesFictifs().find((c) => c.id === id);
 }
 
 /** Simule POST /utilisateurs ; renvoie undefined si l'adresse est déjà utilisée. */
@@ -193,24 +185,28 @@ export function creerCompteFictif(donnees: DonneesCompte): CompteDetail | undefi
     donnees.prenom,
     donnees.nom,
     "EN_ATTENTE_ACTIVATION",
-    affectationsDepuis(donnees),
-    undefined,
-    {
-      email: donnees.email,
-      creeLe: new Date().toISOString(),
-    },
+    donnees.affectations.map(affectation),
+    null,
+    { email: donnees.email, creeLe: new Date().toISOString() },
   );
   comptes.unshift(nouveau);
   return nouveau;
 }
 
-export function modifierCompteFictif(id: number, donnees: DonneesCompte): CompteDetail | undefined {
+/** Simule PATCH /utilisateurs/{id}, puis les ajouts et retraits d'affectations. */
+export function modifierCompteFictif(
+  id: number,
+  identite: DonneesIdentite,
+  demandees: readonly AffectationDemandee[],
+): CompteDetail | undefined {
   const c = compteFictif(id);
   if (!c) return undefined;
-  Object.assign(c, {
-    prenom: donnees.prenom,
-    nom: donnees.nom,
-    affectations: affectationsDepuis(donnees),
+  const plan = planifierAffectations(c.affectations, demandees);
+  Object.assign(c, identite, {
+    affectations: [
+      ...c.affectations.filter((a) => !plan.aRetirer.includes(a.id)),
+      ...plan.aAjouter.map(({ donnees }) => affectation(donnees)),
+    ],
   });
   return c;
 }
@@ -219,16 +215,16 @@ export function changerStatutFictif(id: number, statut: StatutCompte): CompteDet
   const c = compteFictif(id);
   if (!c) return undefined;
   c.statut = statut;
-  if (statut !== "VERROUILLE") c.verrouilleJusqua = undefined;
+  if (statut !== "VERROUILLE") c.verrouilleJusqua = null;
   if (statut === "DESACTIVE") c.sessionsOuvertes = 0;
-  if (statut === "ACTIF") c.echecsDepuisConnexion = 0;
+  if (statut === "ACTIF") c.nbEchecs = 0;
   return c;
 }
 
 export function reinitialiserDoubleAuthentificationFictive(id: number): CompteDetail | undefined {
   const c = compteFictif(id);
   if (!c) return undefined;
-  c.doubleAuthentification = { exigee: c.doubleAuthentification.exigee };
+  c.totpEnregistreLe = null;
   c.sessionsOuvertes = 0;
   return c;
 }

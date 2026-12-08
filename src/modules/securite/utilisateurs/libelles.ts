@@ -7,6 +7,7 @@ import type {
   CompteResume,
   EtatDeliberation,
   PerimetreAttribuable,
+  RoleAttribuable,
   StatutCompte,
   TypePerimetre,
 } from "./types";
@@ -46,25 +47,40 @@ export const ETAT_DELIBERATION: Record<EtatDeliberation, string> = {
 };
 
 /** Couleur du badge d'un rôle : violet pour l'administrateur, gris pour l'auditeur, bleu sinon. */
-export function varianteRole(roleCode: string): NonNullable<BadgeProps["variant"]> {
+export function varianteRole(roleCode: string | undefined): NonNullable<BadgeProps["variant"]> {
   if (roleCode === "ADMIN_ECOLE") return "violet";
   if (roleCode === "AUDITEUR") return "neutral";
   return "blue";
 }
 
-/** « Toute l’école », ou le cycle ou niveau visé. */
-export function libellePerimetre(a: Pick<Affectation, "typePerimetre" | "perimetre">): string {
+/**
+ * Code d'un rôle d'après son libellé : la liste des comptes ne donne que les libellés, la couleur du
+ * badge dépend du code. Libellé inconnu : undefined (badge bleu).
+ */
+export function codeDuRole(
+  libelle: string,
+  roles: readonly Pick<RoleAttribuable, "code" | "libelle">[],
+): string | undefined {
+  return roles.find((r) => r.libelle === libelle)?.code;
+}
+
+/** « Toute l’école », ou le cycle ou niveau visé (« niveau · cycle », tel que l'API le nomme). */
+export function libellePerimetre(
+  a: Pick<Affectation, "typePerimetre" | "perimetreLibelle">,
+): string {
   if (a.typePerimetre === "ECOLE") return "Toute l’école";
-  return a.perimetre ?? (a.typePerimetre === "CYCLE" ? "Un cycle" : "Un niveau");
+  return (
+    a.perimetreLibelle ?? (a.typePerimetre === "CYCLE" ? "Un cycle supprimé" : "Un niveau supprimé")
+  );
 }
 
 /** Période d'une affectation sur la fiche : « Depuis le 01/09/2025 » ou « Du … au … ». */
 export function libellePeriode(
-  a: Pick<Affectation, "debut" | "fin">,
+  a: Pick<Affectation, "dateDebut" | "dateFin">,
   fuseau = FUSEAU_PAR_DEFAUT,
 ): string {
-  const debut = formaterDate(a.debut, fuseau);
-  return a.fin ? `Du ${debut} au ${formaterDate(a.fin, fuseau)}` : `Depuis le ${debut}`;
+  const debut = formaterDate(a.dateDebut, fuseau);
+  return a.dateFin ? `Du ${debut} au ${formaterDate(a.dateFin, fuseau)}` : `Depuis le ${debut}`;
 }
 
 function jourDans(date: Date, fuseau: string): string {
@@ -81,7 +97,7 @@ function jourDans(date: Date, fuseau: string): string {
  * « 24/11/2026, 16:02 », ou « Jamais connecté ».
  */
 export function libelleDerniereConnexion(
-  iso: string | undefined,
+  iso: string | null | undefined,
   maintenant: Date,
   fuseau = FUSEAU_PAR_DEFAUT,
 ): string {
@@ -101,7 +117,10 @@ export function libelleDerniereConnexion(
 }
 
 /** « 10:47 » dans le fuseau de l'école (fin d'un verrouillage). */
-export function heureDans(iso: string | undefined, fuseau = FUSEAU_PAR_DEFAUT): string | undefined {
+export function heureDans(
+  iso: string | null | undefined,
+  fuseau = FUSEAU_PAR_DEFAUT,
+): string | undefined {
   if (!iso) return undefined;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return undefined;
@@ -124,16 +143,18 @@ export function compterParStatut(comptes: readonly CompteResume[]): Record<Statu
   return compte;
 }
 
+/**
+ * Filtres de la barre d'outils. Pas de filtre par périmètre : la liste de l'API ne donne que les
+ * libellés des rôles valables aujourd'hui (SPEC.md du module, besoins envers l'API).
+ */
 export type FiltresComptes = {
-  /** Identifiant du rôle, ou "" pour tous. */
+  /** Libellé du rôle, ou "" pour tous. */
   role: string;
   statut: StatutCompte | "";
-  /** "" pour toute l'école, sinon `CYCLE:3` ou `NIVEAU:7`. */
-  perimetre: string;
   recherche: string;
 };
 
-export const FILTRES_VIDES: FiltresComptes = { role: "", statut: "", perimetre: "", recherche: "" };
+export const FILTRES_VIDES: FiltresComptes = { role: "", statut: "", recherche: "" };
 
 const sansAccents = (s: string) =>
   s
@@ -141,7 +162,7 @@ const sansAccents = (s: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 
-/** Filtres de la barre d'outils (rôle, statut, périmètre, nom ou adresse). */
+/** Filtres de la barre d'outils (rôle valable aujourd'hui, statut, nom ou adresse). */
 export function filtrerComptes(
   comptes: readonly CompteResume[],
   filtres: FiltresComptes,
@@ -149,13 +170,7 @@ export function filtrerComptes(
   const recherche = sansAccents(filtres.recherche.trim());
   return comptes.filter((c) => {
     if (filtres.statut && c.statut !== filtres.statut) return false;
-    if (filtres.role && !c.affectations.some((a) => String(a.roleId) === filtres.role))
-      return false;
-    if (filtres.perimetre) {
-      const [type, id] = filtres.perimetre.split(":");
-      if (!c.affectations.some((a) => a.typePerimetre === type && String(a.perimetreId) === id))
-        return false;
-    }
+    if (filtres.role && !c.roles.includes(filtres.role)) return false;
     if (recherche) {
       const texte = sansAccents(`${c.prenom} ${c.nom} ${c.nom} ${c.prenom} ${c.email}`);
       if (!texte.includes(recherche)) return false;

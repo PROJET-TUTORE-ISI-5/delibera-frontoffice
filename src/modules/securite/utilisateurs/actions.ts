@@ -9,6 +9,12 @@ import { config } from "@/lib/config";
 import { ROUTES } from "@/lib/routes";
 
 import {
+  champRefuse,
+  planifierAffectations,
+  versDonneesAffectation,
+  type AffectationDemandee,
+} from "./affectations";
+import {
   changerStatutFictif,
   compteFictif,
   creerCompteFictif,
@@ -16,12 +22,12 @@ import {
   reinitialiserDoubleAuthentificationFictive,
 } from "./fictif";
 import { schemaCompte, type ValeursCompte } from "./schemas";
-import type { DonneesCompte, ResultatAction } from "./types";
+import type { CompteDetail, DonneesCompte, DonneesIdentite, ResultatAction } from "./types";
 
 /**
  * Server Functions de l'écran « Utilisateurs » (CU12). Chacune revalide les données, puis l'API
- * décide : permission UTILISATEUR_GERER, école du jeton, journal d'audit. Routes [Proposition] :
- * SPEC.md du module, section 4.
+ * décide : permission UTILISATEUR_GERER, école du jeton, journal d'audit. Routes de l'API :
+ * SPEC.md du module, section 4 (UtilisateurController).
  */
 
 /** Code de l'API quand l'adresse e-mail appartient déjà à un compte. */
@@ -40,25 +46,28 @@ function echec(erreur: unknown): ResultatAction {
   return { ok: false, message: "Une erreur inattendue est survenue. Réessayez." };
 }
 
-const INTROUVABLE: ResultatAction = { ok: false, message: "Ce compte est introuvable." };
-
-function versDonnees(valeurs: z.output<typeof schemaCompte>): DonneesCompte {
+/** Refus d'une affectation : le message de l'API, affiché aussi sous le champ de la ligne. */
+function echecAffectation(erreur: unknown, index: number): ResultatAction {
+  const resultat = echec(erreur);
+  if (resultat.ok || !estErreurApi(erreur)) return resultat;
+  const champ = champRefuse(erreur.code);
+  if (!champ) return resultat;
   return {
-    prenom: valeurs.prenom,
-    nom: valeurs.nom,
-    email: valeurs.email,
-    affectations: valeurs.affectations.map((a) => ({
-      roleId: Number(a.roleId),
-      typePerimetre: a.typePerimetre,
-      perimetreId: a.typePerimetre === "ECOLE" ? undefined : Number(a.perimetreId),
-      debut: a.debut,
-      fin: a.fin || undefined,
-    })),
-    envoyerLien: valeurs.envoyerLien,
+    ...resultat,
+    erreurs: { ...resultat.erreurs, [`affectations.${index}.${champ}`]: resultat.message },
   };
 }
 
-/** Création (id null) ou modification d'un compte et de ses rôles. */
+const INTROUVABLE: ResultatAction = { ok: false, message: "Ce compte est introuvable." };
+
+/**
+ * Création (id null) ou modification d'un compte et de ses rôles.
+ *
+ * Création : POST /utilisateurs, avec les affectations ; l'API envoie le lien d'activation.
+ * Modification : PATCH /utilisateurs/{id} (prénom, nom), puis un POST par rôle ajouté et un
+ * DELETE par rôle retiré, calculés à partir de la fiche relue juste avant. L'API ne regroupe pas
+ * ces appels : en cas de refus, ce qui précède reste enregistré, et l'écran est rechargé.
+ */
 export async function enregistrerCompte(
   id: number | null,
   valeurs: ValeursCompte,
@@ -72,30 +81,65 @@ export async function enregistrerCompte(
     };
   }
   if (id !== null && !identifiant.safeParse(id).success) return INTROUVABLE;
-  const donnees = versDonnees(lecture.data);
+  const { prenom, nom, email, affectations } = lecture.data;
+
+  if (id === null) {
+    const donnees: DonneesCompte = {
+      email,
+      prenom,
+      nom,
+      affectations: affectations.map(versDonneesAffectation),
+    };
+    try {
+      if (config.sessionFictive) {
+        if (!creerCompteFictif(donnees)) {
+          return { ok: false, message: MESSAGE_EMAIL_PRIS, erreurs: { email: MESSAGE_EMAIL_PRIS } };
+        }
+      } else {
+        await appelerApi("/utilisateurs", { methode: "POST", corps: donnees });
+      }
+    } catch (erreur) {
+      return echec(erreur);
+    }
+    revalidatePath(ROUTES.utilisateurs);
+    return { ok: true };
+  }
+
+  // L'adresse sert d'identifiant de connexion : elle ne change pas ici.
+  const identite: DonneesIdentite = { prenom, nom };
+  const demandees: AffectationDemandee[] = affectations.map((a) => ({
+    id: a.affectationId === "" ? null : Number(a.affectationId),
+    donnees: versDonneesAffectation(a),
+  }));
+
+  if (config.sessionFictive) {
+    if (!modifierCompteFictif(id, identite, demandees)) return INTROUVABLE;
+    revalidatePath(ROUTES.utilisateurs);
+    return { ok: true };
+  }
 
   try {
-    if (config.sessionFictive) {
-      const resultat = id === null ? creerCompteFictif(donnees) : modifierCompteFictif(id, donnees);
-      if (!resultat) {
-        return id === null
-          ? { ok: false, message: MESSAGE_EMAIL_PRIS, erreurs: { email: MESSAGE_EMAIL_PRIS } }
-          : INTROUVABLE;
+    const actuel = await appelerApi<CompteDetail>(`/utilisateurs/${id}`);
+    await appelerApi(`/utilisateurs/${id}`, { methode: "PATCH", corps: identite });
+    const plan = planifierAffectations(actuel.affectations, demandees);
+    // Les ajouts d'abord : un rôle refusé n'a pas fait perdre ceux que la ligne remplaçait.
+    for (const { index, donnees } of plan.aAjouter) {
+      try {
+        await appelerApi(`/utilisateurs/${id}/affectations`, { methode: "POST", corps: donnees });
+      } catch (erreur) {
+        return echecAffectation(erreur, index);
       }
-    } else if (id === null) {
-      await appelerApi("/utilisateurs", { methode: "POST", corps: donnees });
-    } else {
-      // L'adresse sert d'identifiant de connexion : elle ne change pas ici.
-      const { prenom, nom, affectations } = donnees;
-      await appelerApi(`/utilisateurs/${id}`, {
-        methode: "PUT",
-        corps: { prenom, nom, affectations },
+    }
+    for (const affectationId of plan.aRetirer) {
+      await appelerApi(`/utilisateurs/${id}/affectations/${affectationId}`, {
+        methode: "DELETE",
       });
     }
   } catch (erreur) {
     return echec(erreur);
+  } finally {
+    revalidatePath(ROUTES.utilisateurs);
   }
-  revalidatePath(ROUTES.utilisateurs);
   return { ok: true };
 }
 
@@ -104,7 +148,7 @@ type Operation =
   | "reactivation"
   | "deverrouillage"
   | "lien-activation"
-  | "double-authentification/reinitialisation";
+  | "reinitialisation-double-authentification";
 
 async function operer(id: number, operation: Operation): Promise<ResultatAction> {
   if (!identifiant.safeParse(id).success) return INTROUVABLE;
@@ -150,5 +194,5 @@ export async function renvoyerLienActivation(id: number): Promise<ResultatAction
 
 /** L'application d'authentification actuelle n'est plus acceptée ; nouveau QR code à la connexion. */
 export async function reinitialiserDoubleAuthentification(id: number): Promise<ResultatAction> {
-  return operer(id, "double-authentification/reinitialisation");
+  return operer(id, "reinitialisation-double-authentification");
 }

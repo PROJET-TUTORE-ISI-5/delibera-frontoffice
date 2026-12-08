@@ -9,6 +9,11 @@ const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export const schemaAffectation = z
   .object({
+    /**
+     * Affectation déjà enregistrée ("" pour une nouvelle) : sert à savoir quoi retirer ou ajouter.
+     * Pas `id` : useFieldArray réserve ce nom à la clé de chaque ligne.
+     */
+    affectationId: z.string(),
     roleId: z.string().min(1, { error: "Choisissez un rôle." }),
     typePerimetre: z.enum(["ECOLE", "CYCLE", "NIVEAU"]),
     perimetreId: z.string(),
@@ -37,12 +42,18 @@ export const schemaCompte = z.object({
     .toLowerCase()
     .pipe(z.email({ error: "Saisissez une adresse e-mail valide." })),
   affectations: z.array(schemaAffectation),
-  envoyerLien: z.boolean(),
 });
 
 export type ValeursCompte = z.input<typeof schemaCompte>;
 export type ValeursAffectation = z.input<typeof schemaAffectation>;
 
 export function affectationVide(aujourdhui: string): ValeursAffectation {
-  return { roleId: "", typePerimetre: "ECOLE", perimetreId: "", debut: aujourdhui, fin: "" };
+  return {
+    affectationId: "",
+    roleId: "",
+    typePerimetre: "ECOLE",
+    perimetreId: "",
+    debut: aujourdhui,
+    fin: "",
+  };
 }

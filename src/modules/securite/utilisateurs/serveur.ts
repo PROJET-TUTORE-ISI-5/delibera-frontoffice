@@ -3,20 +3,28 @@ import "server-only";
 import { lireApi } from "@/lib/api/serveur";
 import { config } from "@/lib/config";
 import { lireCycles, lireNiveaux } from "@/modules/referentiel/serveur";
+import type { PageApi } from "@/modules/referentiel/types";
 
-import { compteFictif, comptesFictifs, OPTIONS_FICTIVES } from "./fictif";
+import { compteFictif, OPTIONS_FICTIVES, resumesFictifs } from "./fictif";
 import { versPerimetres } from "./libelles";
 import type { CompteDetail, CompteResume, OptionsAffectation, RoleAttribuable } from "./types";
 
 /**
  * Lectures de l'écran « Utilisateurs » (CU12), côté serveur. À appeler sous <Suspense>.
- * Routes [Proposition] : SPEC.md du module, section 4.
+ * Routes de l'API : SPEC.md du module, section 4 (UtilisateurController, RoleController).
  */
 
-/** Tous les comptes de l'école du jeton (quelques centaines au plus : tri et filtres côté écran). */
+/**
+ * Tous les comptes de l'école du jeton, en une page : quelques centaines au plus, que l'écran
+ * compte par statut, trie et filtre. Seul `content` est lu (voir referentiel/types.ts, PageApi).
+ */
 export async function lireComptes(): Promise<CompteResume[]> {
-  if (config.sessionFictive) return structuredClone(comptesFictifs());
-  return lireApi<CompteResume[]>("/utilisateurs");
+  if (config.sessionFictive) return structuredClone(resumesFictifs());
+  const page = await lireApi<PageApi<CompteResume>>("/utilisateurs", {
+    // Tri par défaut de l'API : nom, puis prénom.
+    parametres: { size: 1000 },
+  });
+  return page.content;
 }
 
 /** Fiche d'un compte ; `undefined` si l'identifiant n'est pas valide. */
@@ -36,7 +44,7 @@ export async function lireCompte(id: number): Promise<CompteDetail | undefined> 
 export async function lireOptionsAffectation(nomEcole: string): Promise<OptionsAffectation> {
   if (config.sessionFictive) return OPTIONS_FICTIVES;
   const [roles, cycles, niveaux] = await Promise.all([
-    lireApi<RoleAttribuable[]>("/roles", { parametres: { attribuables: true } }),
+    lireApi<RoleAttribuable[]>("/roles"),
     lireCycles(),
     lireNiveaux(),
   ]);

@@ -9,6 +9,7 @@ const valide = {
   email: " A.Fictive@Exemple.test ",
   affectations: [
     {
+      affectationId: "",
       roleId: "2",
       typePerimetre: "NIVEAU" as const,
       perimetreId: "13",
@@ -16,7 +17,6 @@ const valide = {
       fin: "2027-08-31",
     },
   ],
-  envoyerLien: true,
 };
 
 function erreurs(valeurs: unknown): Record<string, string> {

@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ROUTES } from "@/lib/routes";
 
-import { heureDans, peutDesactiver } from "../libelles";
+import { peutDesactiver } from "../libelles";
 import type { CompteResume } from "../types";
 
 export type ActionCompte =
@@ -40,16 +40,13 @@ export type ActionCompte =
 export function MenuCompte({
   compte,
   moiId,
-  fuseau,
   onAction,
 }: {
   compte: CompteResume;
   moiId: number;
-  fuseau: string;
   onAction: (action: ActionCompte) => void;
 }) {
   const nom = `${compte.prenom} ${compte.nom}`;
-  const finVerrou = heureDans(compte.verrouilleJusqua, fuseau);
   const desactive = compte.statut === "DESACTIVE";
 
   return (
@@ -62,7 +59,8 @@ export function MenuCompte({
       <DropdownMenuContent align="end" className="min-w-64">
         <DropdownMenuLabel>
           {nom}
-          {compte.statut === "VERROUILLE" && finVerrou ? ` · verrouillé jusqu’à ${finVerrou}` : ""}
+          {/* La fin du verrouillage est sur la fiche : la liste de l'API ne la donne pas. */}
+          {compte.statut === "VERROUILLE" ? " · verrouillé" : ""}
         </DropdownMenuLabel>
         <DropdownMenuItem onSelect={() => onAction("fiche")}>
           <Eye />
