@@ -6,7 +6,7 @@ Spécifications : [SPEC.md](SPEC.md) (contrat de l'API au § 4, implémenté par
 
 | Écran | Adresse | Accès | Contenu |
 | --- | --- | --- | --- |
-| Journal d'audit | `/audit` | `AUDIT_CONSULTER` | rappel « lecture seule », filtres, vue Tableau ou Chronologie (50 entrées par page), détail dans un panneau latéral, export XLSX |
+| Journal d'audit | `/audit` | `AUDIT_CONSULTER` (école ; plateforme : entrées sans école) | rappel « lecture seule », filtres, vue Tableau ou Chronologie (50 entrées par page), détail dans un panneau latéral, export XLSX |
 
 L'état de l'écran vit dans l'adresse : `?du=AAAA-MM-JJ&au=…&utilisateurId=&action=&entite=&entiteId=&deliberationId=&texte=&vue=chronologie&page=2&entree=88001` (`filtres.ts`). Chaque changement remplace l'adresse ; la page serveur relit le journal, le catalogue des actions et, si une entrée est ouverte, son détail. Une valeur invalide de l'adresse est ignorée.
 

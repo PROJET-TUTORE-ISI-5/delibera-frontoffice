@@ -202,6 +202,23 @@ describe("EcranJournal", () => {
     expect(replace).toHaveBeenCalledWith("/audit?deliberationId=3401", { scroll: false });
   });
 
+  it("parle du journal de la plateforme à son administrateur", () => {
+    // Étant donné un compte sans école et un journal vide
+    render(
+      <EcranJournal
+        etat={ETAT_INITIAL}
+        resultat={{ ok: true, page: fabriquerPage([]) }}
+        actions={ACTIONS_FICTIVES}
+        fuseau={DOUALA}
+        plateforme
+      />,
+    );
+
+    // Alors les textes parlent de la plateforme, pas d'une école
+    expect(screen.getByText(/refus d’accès de la plateforme/)).toBeInTheDocument();
+    expect(screen.getByText("Le journal de la plateforme est encore vide.")).toBeInTheDocument();
+  });
+
   it("signale une entrée introuvable", () => {
     afficher({ etat: { ...ETAT_INITIAL, entree: 1 } });
     expect(within(screen.getByRole("dialog")).getByText("Entrée introuvable")).toBeInTheDocument();
