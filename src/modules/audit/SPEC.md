@@ -12,7 +12,7 @@ Consulter, **en lecture seule**, le journal non effaçable de l'école : modific
 
 | Écran | Route du client | Cas | Accès | Composants du design system |
 | --- | --- | --- | --- | --- |
-| Journal d'audit | `/audit` | CU11 | `AUDIT_CONSULTER` (administrateur d'école, auditeur) | `ToggleGroup` (Tableau, Chronologie), `DataGrid`, `Timeline`, `DatePicker`, `Combobox`, `Select`, `FilterSearch`, `SearchHighlight`, `Badge`, `Sheet`, `List`, `Alert`, `EmptyState`, `Pagination` |
+| Journal d'audit | `/audit` | CU11 | `AUDIT_CONSULTER` (administrateur d'école, auditeur ; administrateur de la plateforme pour le journal de la plateforme) | `ToggleGroup` (Tableau, Chronologie), `DataGrid`, `Timeline`, `DatePicker`, `Combobox`, `Select`, `FilterSearch`, `SearchHighlight`, `Badge`, `Sheet`, `List`, `Alert`, `EmptyState`, `Pagination` |
 
 Maquettes : Figma, section « Écrans – Journal d'audit (CU11) » (tableau, recherche et détail, chronologie, aucun résultat).
 
@@ -58,3 +58,4 @@ Filtre « Utilisateur » : l'auditeur n'a pas accès à `GET /utilisateurs` (`UT
 
 1. Déroulé de CU11 à valider (le cahier d'analyse ne le détaille pas).
 2. ~~Libellés des actions : fournis par l'API ou tenus dans le client ?~~ Réglé : fournis par l'API (`libelleAction`, `categorieAction`, `/journal-audit/actions`).
+3. ~~L'administrateur de la plateforme consulte-t-il le journal ?~~ Tranchée le 09/12/2026 : oui, celui de la plateforme seulement (entrées sans école : écoles créées, modifiées, suspendues, connexions à la console). L'API lui donne `AUDIT_CONSULTER` (V11) et ne lui renvoie jamais une entrée d'école (BNF13) ; l'écran adapte ses textes.
