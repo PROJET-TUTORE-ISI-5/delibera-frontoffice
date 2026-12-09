@@ -27,7 +27,7 @@
   --fg-quaternary: #a1a1a9;
   --fg-inverse: #ffffff;
   --fg-on-marketing: #ffffff;
-  --fg-on-marketing-muted: #ffffffb0;
+  --fg-on-marketing-muted: #ffffffcc;
   --primary: #171717;
   --primary-foreground: #fafafa;
   --secondary: #f5f5f5;
@@ -55,9 +55,10 @@
   --status-danger-soft: #fee2e2;
   --status-info: #0082fb;
   --status-info-soft: #e5f4ff;
+  --state-highlight: #fde68a;
   --badge-neutral: #4e4e55;
   --badge-blue: #2147dd;
-  --badge-green: #33803f;
+  --badge-green: #2d7a3a;
   --badge-red: #b11e1b;
   --badge-orange: #a73b0c;
   --badge-violet: #6717de;
@@ -77,11 +78,14 @@
   --shadow-pop: 0 12px 24px -8px #0000002e, 0 2px 6px #0000000f;
   --shadow-row: 0 4px 4px 0 #0000000a;
   --shadow-button: 0px 1px 2px 0px #0000000d, inset 0 -1px 0 0 #00000014;
-  --shadow-focus: 0px 1px 2px 0px #0000000d, 0px 0px 0px 1px #ffffff, 0px 0px 0px 3px #65a0fd66;
+  --shadow-focus: 0px 1px 2px 0px #0000000d, 0px 0px 0px 1px #ffffff, 0px 0px 0px 3px #2b5df3;
+  --space-0-5: 2px;
   --space-1: 4px;
+  --space-1-5: 6px;
   --space-2: 8px;
   --space-3: 10px;
   --space-4: 12px;
+  --space-4-5: 14px;
   --space-5: 16px;
   --space-6: 20px;
   --space-7: 24px;
@@ -138,6 +142,7 @@
   --status-warning-soft: #de8f5729;
   --status-danger-soft: #cd605a2e;
   --status-info-soft: #558ac02e;
+  --state-highlight: #facc154d;
   --badge-neutral: #fafafa;
   --badge-blue: #9db4ff;
   --badge-green: #7ddea0;
@@ -208,6 +213,7 @@
   --color-status-danger-soft: var(--status-danger-soft);
   --color-status-info: var(--status-info);
   --color-status-info-soft: var(--status-info-soft);
+  --color-state-highlight: var(--state-highlight);
   --color-badge-neutral: var(--badge-neutral);
   --color-badge-blue: var(--badge-blue);
   --color-badge-green: var(--badge-green);
