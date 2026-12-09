@@ -31,7 +31,8 @@ import { TableauJournal } from "./tableau-journal";
 /**
  * CU11 – écran « Journal d'audit » (SPEC.md § 3), en lecture seule : aucun bouton ne modifie ni ne
  * supprime une entrée. Filtres, page, vue et entrée ouverte vivent dans l'adresse : le serveur
- * relit le journal à chaque changement.
+ * relit le journal à chaque changement. Pour l'administrateur de la plateforme, l'API ne renvoie que
+ * le journal de la plateforme (entrées sans école) : seuls les textes changent.
  */
 export function EcranJournal({
   etat,
@@ -39,12 +40,15 @@ export function EcranJournal({
   actions,
   detail,
   fuseau,
+  plateforme = false,
 }: {
   etat: EtatJournal;
   resultat: { ok: true; page: PageEntrees } | { ok: false; message: string };
   actions: ActionVue[];
   detail?: DetailEntreeAudit;
   fuseau: string;
+  /** Compte sans école : administrateur de la plateforme. */
+  plateforme?: boolean;
 }) {
   const router = useRouter();
   const chemin = usePathname();
@@ -81,7 +85,11 @@ export function EcranJournal({
     <div className="flex flex-col gap-5" aria-busy={navigation || undefined}>
       <PageHeader
         title="Journal d’audit"
-        description="Modifications, connexions et refus d’accès de l’école."
+        description={
+          plateforme
+            ? "Écoles créées, modifiées ou suspendues, connexions et refus d’accès de la plateforme."
+            : "Modifications, connexions et refus d’accès de l’école."
+        }
         actions={
           total > 0 ? (
             <a href={lien} download className={buttonVariants({ variant: "secondary" })}>
@@ -133,7 +141,9 @@ export function EcranJournal({
           description={
             aDesFiltres(etat.filtres)
               ? "Aucune entrée ne correspond à ces filtres."
-              : "Le journal de l’école est encore vide."
+              : plateforme
+                ? "Le journal de la plateforme est encore vide."
+                : "Le journal de l’école est encore vide."
           }
           action={
             aDesFiltres(etat.filtres) ? (

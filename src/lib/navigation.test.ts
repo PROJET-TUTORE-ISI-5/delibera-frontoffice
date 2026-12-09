@@ -68,6 +68,16 @@ describe("hrefsVisibles", () => {
     expect(hrefs).toEqual([ROUTES.plateforme, ROUTES.ecoles]);
   });
 
+  it("ajoute le journal d'audit de la plateforme quand l'API accorde AUDIT_CONSULTER", () => {
+    // Étant donné l'administrateur de la plateforme avec AUDIT_CONSULTER (V11 de l'API)
+    const plateforme: UtilisateurNavigation = {
+      permissions: ["ECOLE_GERER", "AUDIT_CONSULTER"],
+      jurys: [],
+    };
+    // Alors le journal s'ajoute à la console, sans aucun espace académique
+    expect(hrefsVisibles(plateforme)).toEqual([ROUTES.audit, ROUTES.plateforme, ROUTES.ecoles]);
+  });
+
   it("garde l'accueil de l'école à un compte d'école, même avec la console (session fictive)", () => {
     const fictif: UtilisateurNavigation = { ecole: ECOLE, permissions: ["ECOLE_GERER"], jurys: [] };
     expect(hrefsVisibles(fictif)).toEqual([ROUTES.accueil, ROUTES.plateforme, ROUTES.ecoles]);
