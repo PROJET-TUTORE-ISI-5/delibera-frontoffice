@@ -1,20 +1,56 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { EspaceAVenir } from "@/components/espace/espace-a-venir";
+import { ExigerPermission } from "@/components/espace/acces";
+import { PageContainer } from "@/components/ui/app-shell";
+import { Skeleton } from "@/components/ui/skeleton";
+import { FUSEAU_PAR_DEFAUT } from "@/lib/format";
+import { EcranJournal } from "@/modules/audit/composants/ecran-journal";
+import { lireEtat } from "@/modules/audit/filtres";
+import { lireActions, lireEntree, lireJournal } from "@/modules/audit/serveur";
+import { lireMoi } from "@/modules/securite/serveur";
 
 export const metadata: Metadata = { title: "Journal d'audit" };
 
-/** M9 – Audit : voir le SPEC.md du module dans src/modules/. */
-export default function PageAudit() {
+/** M9 – CU11 : journal d'audit de l'école, en lecture seule (SPEC.md du module audit). */
+export default function PageAudit({ searchParams }: PageProps<"/audit">) {
   return (
-    <EspaceAVenir
-      titre="Journal d'audit"
-      description="Modifications, connexions et refus d'accès de l'école, en lecture seule."
-      module="M9 – Audit"
-      iteration={4}
-      cas={[{ code: "CU11", libelle: "Consulter le journal d'audit" }]}
-      permissions={["AUDIT_CONSULTER"]}
-      composants={["Timeline", "DataGrid", "DatePicker", "SearchHighlight"]}
+    <PageContainer>
+      <Suspense fallback={<Squelette />}>
+        <ExigerPermission permissions={["AUDIT_CONSULTER"]}>
+          <Journal searchParams={searchParams} />
+        </ExigerPermission>
+      </Suspense>
+    </PageContainer>
+  );
+}
+
+async function Journal({ searchParams }: Pick<PageProps<"/audit">, "searchParams">) {
+  const etat = lireEtat(await searchParams);
+  const [moi, resultat, actions, detail] = await Promise.all([
+    lireMoi(),
+    lireJournal(etat.filtres, etat.page),
+    lireActions(),
+    etat.entree !== undefined ? lireEntree(etat.entree) : Promise.resolve(undefined),
+  ]);
+  return (
+    <EcranJournal
+      etat={etat}
+      resultat={resultat}
+      actions={actions}
+      detail={detail}
+      fuseau={moi.ecole?.fuseauHoraire ?? FUSEAU_PAR_DEFAUT}
     />
+  );
+}
+
+function Squelette() {
+  return (
+    <div className="flex flex-col gap-5">
+      <Skeleton className="h-14 w-1/2" />
+      <Skeleton className="h-12 w-full" />
+      <Skeleton className="h-10 w-2/3" />
+      <Skeleton className="h-96 w-full" />
+    </div>
   );
 }
