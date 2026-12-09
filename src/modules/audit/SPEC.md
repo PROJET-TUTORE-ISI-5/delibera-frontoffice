@@ -19,12 +19,12 @@ Maquettes : Figma, section « Écrans – Journal d'audit (CU11) » (tableau, re
 ## 3. Comportement attendu
 
 - Rappel permanent (`Alert`) : journal en lecture seule, aucune entrée ne peut être modifiée ni supprimée.
-- Filtres : période (du, au), utilisateur, action, entité, délibération ; recherche libre (matricule, objet, motif) avec mise en évidence (`SearchHighlight`). Les filtres sont gardés dans l'URL **[Proposition]**.
+- Filtres : période (du, au), utilisateur, action, entité, délibération ; recherche libre (matricule, objet, motif) avec mise en évidence (`SearchHighlight`). Les filtres, la page, la vue et l'entrée ouverte sont gardés dans l'URL (validé le 09/12/2026).
 - Vue Tableau, paginée par 50, du plus récent au plus ancien : date et heure dans le fuseau de l'école (`formaterDateHeure`), auteur, action (`Badge` coloré selon `categorieAction`), objet, adresse IP, lien « Détail ».
 - Vue Chronologie : mêmes entrées et mêmes filtres, groupées par jour, avec le nombre d'entrées du jour.
 - Détail d'une entrée (`Sheet`, lecture seule) : auteur, adresse IP, action, objet, ancienne et nouvelle valeur champ par champ, motif, historique de l'objet (`Timeline`) ; bouton vers le dossier concerné.
 - Aucun résultat : `EmptyState` « Aucune entrée pour ces filtres » avec « Effacer les filtres » ; export désactivé.
-- Export du résultat filtré au format XLSX (seul format) **[Proposition]**.
+- Export du résultat filtré au format XLSX (seul format), validé le 09/12/2026.
 - Libellés et couleurs des actions : fournis par l'API (`libelleAction`, `categorieAction`), jamais tenus dans le client. Catégories : `SECURITE` rouge, `NOTE` orange, `DELIBERATION` bleu, `AUTRE` gris.
 
 ## 4. Contrat de l'API
@@ -34,9 +34,16 @@ Maquettes : Figma, section « Écrans – Journal d'audit (CU11) » (tableau, re
 | GET | `/journal-audit?du=&au=&utilisateurId=&action=&entite=&entiteId=&deliberationId=&texte=` | Journal paginé (50) |
 | GET | `/journal-audit/{id}` | Détail d'une entrée |
 | GET | `/journal-audit/actions` | Catalogue des actions (code, libellé, catégorie) pour le filtre « Action » |
-| GET | `/journal-audit/export?` (mêmes filtres) | Classeur XLSX **[Proposition]** |
+| GET | `/journal-audit/export?` (mêmes filtres) | Classeur XLSX `journal-audit-<SIGLE>-<du>_<au>.xlsx` |
 
-Listes des filtres « Utilisateur » et « Délibération » : routes des modules `securite` et `deliberation`.
+Formes des réponses (records `VuesAudit` de l'API) :
+
+- `EntreeAudit` : `id`, `dateAction` (instant UTC), `utilisateurId`, `auteur`, `adresseIp`, `action`, `libelleAction`, `categorieAction` (`SECURITE`, `NOTE`, `DELIBERATION`, `AUTRE`), `entite`, `entiteId`, `deliberationId`, `resume`, `motif`.
+- Liste : `Page<EntreeAudit>` de Spring (`content`, `totalElements`, `totalPages`, `number` à partir de 0, `size` = 50). `du` et `au` sont des jours du fuseau de l'école, bornes incluses ; `du` après `au` : 422 `PERIODE_INVALIDE`.
+- Détail : `{ entree, ancienneValeur, nouvelleValeur, historique }` (JSON libres ; historique de l'objet, 50 au plus) ; 404 `RESSOURCE_INTROUVABLE` pour une entrée inconnue ou d'une autre école.
+- Toutes les routes exigent `AUDIT_CONSULTER` ; l'export ajoute une entrée `JOURNAL_EXPORTE`.
+
+Filtre « Utilisateur » : l'auditeur n'a pas accès à `GET /utilisateurs` (`UTILISATEUR_GERER`) ; le filtre se pose en cliquant un auteur (README, « Écarts »). Filtre « Délibération » : posé depuis le détail d'une entrée en attendant M7.
 
 ## 5. Tests d'acceptation (interface)
 
