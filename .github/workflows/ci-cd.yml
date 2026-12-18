@@ -1,12 +1,12 @@
 # CI/CD du client web Delibera, déployé en conteneur (infrastructure Terraform : dépôt PROJET-TUTORE-ISI-5/infra)
 #
-#  - demande de fusion vers main ou develop : vérifications (ESLint, types, Vitest, Prettier,
-#      construction Next.js) ; pas d'image Docker
-#  - push sur main ou develop :
+#  - demande de fusion vers main ou develop, push sur develop : vérifications (ESLint, types,
+#      Vitest, Prettier, construction Next.js) ; pas d'image Docker
+#  - push sur main :
 #      1. vérifications : ESLint, types TypeScript, tests Vitest (couverture), Prettier, construction Next.js
 #      2. image Docker, puis test de fumée : l'image démarre avec deploy/compose.prod.yaml,
 #         /app/sante répond UP, /app renvoie vers la page d'accueil publique, le relais répond 401 sans session
-#  - push sur main : publication de l'image sur ghcr.io (étiquette = commit), puis déploiement sur l'EC2
+#      3. publication de l'image sur ghcr.io (étiquette = commit), puis déploiement sur l'EC2
 #      nouvelle version, contrôle de santé, retour arrière automatique, puis vérification depuis Internet
 #  - lancement manuel (Actions > CI/CD > Run workflow) sur main :
 #      « deployer » reconstruit et redéploie main ; « revenir » réactive la version précédente
@@ -91,8 +91,9 @@ jobs:
   image:
     name: Image Docker
     needs: verifications
-    # Pas d'image sur une demande de fusion : elle est construite et testée après la fusion (push)
-    if: github.event_name != 'pull_request'
+    # Image construite et testée seulement pour main (push ou lancement manuel), avant le
+    # déploiement : ni sur une demande de fusion, ni sur develop
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
