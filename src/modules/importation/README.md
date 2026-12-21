@@ -25,6 +25,8 @@ Messages : `erreurs.ts`. Le client ne contrôle aucune ligne : `selection.ts` ne
 
 `fictif.ts` joue l'API (aperçu sans lire le fichier, deux anomalies, validation, historique), en mémoire. Il n'est pas `server-only` : en session fictive, le relais n'atteint pas l'API, et l'assistant l'appelle directement depuis le navigateur (`fictif` passé par la page). Matricules et noms inventés.
 
+Limite : l'assistant garde ses imports fictifs dans la mémoire du navigateur, l'historique et le panneau « Derniers imports » lisent celle du serveur. Un import fait en session fictive n'apparaît donc pas dans l'historique ; avec l'API, il y apparaît.
+
 ## Tests
 
 | Fichier | Vérifie |

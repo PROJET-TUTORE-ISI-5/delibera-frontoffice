@@ -2,7 +2,7 @@
 
 import { Download, FileUp, Upload } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -73,6 +73,16 @@ export function AssistantImport({
   fuseau?: string;
 }) {
   const [etape, setEtape] = useState(0);
+  const section = useRef<HTMLElement>(null);
+  const premierRendu = useRef(true);
+  // À chaque étape, ramener le haut de l'assistant (titre de l'étape) à l'écran.
+  useEffect(() => {
+    if (premierRendu.current) {
+      premierRendu.current = false;
+      return;
+    }
+    section.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [etape]);
   const [type, setType] = useState<TypeDonnees | undefined>(
     typeInitial && typesPermis.includes(typeInitial) ? typeInitial : typesPermis[0],
   );
@@ -163,6 +173,7 @@ export function AssistantImport({
 
   return (
     <section
+      ref={section}
       aria-label="Assistant d’import"
       className="flex flex-col gap-6 rounded-(--radius-card) bg-bg-surface p-6 shadow-(--shadow-card)"
     >
