@@ -90,6 +90,10 @@ async function Contenu({ params }: Pick<PageProps<"/deliberations/[id]">, "param
         peutValider={peutSurDeliberation(moi, "DELIB_VALIDER", id)}
         peutPublier={peutSurDeliberation(moi, "PV_GENERER", id)}
         peutComposerJury={aUneDesPermissions(moi, ["JURY_CONSTITUER"])}
+        peutReclamations={
+          aUneDesPermissions(moi, ["RECLAMATION_TRAITER"]) ||
+          peutSurDeliberation(moi, "REOUVERTURE_AUTORISER", id)
+        }
         fictif={config.sessionFictive}
         fuseau={moi.ecole?.fuseauHoraire ?? FUSEAU_PAR_DEFAUT}
       />
