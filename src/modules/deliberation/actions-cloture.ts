@@ -1,0 +1,121 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+
+import { appelerApi } from "@/lib/api/serveur";
+import { estErreurApi } from "@/lib/api/probleme";
+import { config } from "@/lib/config";
+import { ROUTES } from "@/lib/routes";
+
+import {
+  constituerJuryFictif,
+  publierFictif,
+  syntheseFictive,
+  validerFictif,
+} from "./fictif-cloture";
+import type {
+  DeliberationVue,
+  RapportCloture,
+  ResultatAction,
+  SyntheseDeliberation,
+} from "./types";
+
+/**
+ * Server Functions du lot 3 : jury (CU17), synthèse, validation et publication (CU08). L'API
+ * décide (A8) : président pour valider, PV_GENERER pour publier, JURY_CONSTITUER pour le jury.
+ */
+
+const MESSAGES: Readonly<Partial<Record<string, string>>> = {
+  DELIBERATION_NON_MODIFIABLE: "La délibération est clôturée : le jury est figé.",
+  DOSSIERS_EN_ATTENTE: "Des dossiers attendent encore une décision du jury.",
+  RESSOURCE_INTROUVABLE: "Cette délibération n’existe plus.",
+};
+/** Codes dont le détail de l'API est le meilleur message. */
+const DETAIL = new Set(["JURY_INVALIDE", "TRANSITION_INTERDITE"]);
+
+function echec(erreur: unknown): { ok: false; message: string; code?: string } {
+  if (!estErreurApi(erreur)) {
+    return { ok: false, message: "Une erreur inattendue est survenue. Réessayez." };
+  }
+  const code = erreur.code;
+  const message =
+    (code && DETAIL.has(code) ? erreur.probleme.detail : code ? MESSAGES[code] : undefined) ??
+    erreur.messageUtilisateur;
+  return { ok: false, message, code };
+}
+
+const id = z.number().int().nonnegative();
+
+export async function constituerJury(
+  deliberationId: number,
+  presidentId: number | undefined,
+  membreIds: number[],
+): Promise<ResultatAction<DeliberationVue>> {
+  if (presidentId === undefined) return { ok: false, message: "Choisissez le président du jury." };
+  if (membreIds.length === 0) return { ok: false, message: "Ajoutez au moins un membre." };
+  if (![deliberationId, presidentId, ...membreIds].every((x) => id.safeParse(x).success)) {
+    return { ok: false, message: "Composition invalide." };
+  }
+  try {
+    const valeur = config.sessionFictive
+      ? constituerJuryFictif(deliberationId, presidentId, membreIds)
+      : await appelerApi<DeliberationVue>(`/deliberations/${deliberationId}/jury`, {
+          methode: "PUT",
+          corps: { presidentId, membreIds },
+        });
+    revalidatePath(ROUTES.deliberations, "layout");
+    return { ok: true, valeur };
+  } catch (erreur) {
+    return echec(erreur);
+  }
+}
+
+/** Synthèse lue juste avant la validation (le dialogue s'ouvre avec des chiffres à jour). */
+export async function chargerSynthese(
+  deliberationId: number,
+): Promise<ResultatAction<SyntheseDeliberation>> {
+  try {
+    const valeur = config.sessionFictive
+      ? syntheseFictive(deliberationId)
+      : await appelerApi<SyntheseDeliberation>(`/deliberations/${deliberationId}/synthese`, {
+          methode: "GET",
+        });
+    return { ok: true, valeur };
+  } catch (erreur) {
+    return echec(erreur);
+  }
+}
+
+export async function validerDeliberation(
+  deliberationId: number,
+): Promise<ResultatAction<RapportCloture>> {
+  try {
+    const valeur = config.sessionFictive
+      ? validerFictif(deliberationId)
+      : await appelerApi<RapportCloture>(`/deliberations/${deliberationId}/validation`, {
+          methode: "POST",
+        });
+    revalidatePath(ROUTES.deliberations, "layout");
+    return { ok: true, valeur };
+  } catch (erreur) {
+    return echec(erreur);
+  }
+}
+
+export async function publierResultats(
+  deliberationId: number,
+): Promise<ResultatAction<{ datePublication: string | null }>> {
+  try {
+    const valeur = config.sessionFictive
+      ? publierFictif(deliberationId)
+      : await appelerApi<{ datePublication: string | null }>(
+          `/deliberations/${deliberationId}/publication`,
+          { methode: "POST" },
+        );
+    revalidatePath(ROUTES.deliberations, "layout");
+    return { ok: true, valeur: { datePublication: valeur.datePublication } };
+  } catch (erreur) {
+    return echec(erreur);
+  }
+}

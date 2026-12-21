@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Calculator, Gavel } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
@@ -19,7 +20,8 @@ import { formaterDateHeure } from "@/lib/format";
 
 import { lancerPreDeliberation, ouvrirSeance } from "../actions";
 import { cleSituations, useSituations } from "../hooks/use-situations";
-import { cheminDossier, estOuverteAuJury, libelleEtat } from "../libelles";
+import { cheminDeliberation, cheminDossier, estOuverteAuJury, libelleEtat } from "../libelles";
+import { ActionsCloture, BandeauCloture } from "./cloture-deliberation";
 import { ConfirmationLot } from "./confirmation-lot";
 import {
   ETATS_DECISION,
@@ -57,6 +59,9 @@ export function TableauDeBord({
   peutLancer,
   peutOuvrirSeance,
   peutStatuer = false,
+  peutValider = false,
+  peutPublier = false,
+  peutComposerJury = false,
   fictif,
   fuseau,
 }: {
@@ -66,6 +71,12 @@ export function TableauDeBord({
   peutOuvrirSeance: boolean;
   /** Membre du jury de cette délibération : décision en lot. */
   peutStatuer?: boolean;
+  /** Président du jury (DELIB_VALIDER) : valider et clôturer. */
+  peutValider?: boolean;
+  /** PV_GENERER : publier les résultats. */
+  peutPublier?: boolean;
+  /** JURY_CONSTITUER : composer le jury. */
+  peutComposerJury?: boolean;
   fictif: boolean;
   fuseau: string;
 }) {
@@ -167,6 +178,7 @@ export function TableauDeBord({
           <AlertDescription>{erreur}</AlertDescription>
         </Alert>
       ) : null}
+      <BandeauCloture deliberation={d} fuseau={fuseau} />
       {rapport ? <RapportLancement rapport={rapport} /> : null}
       {lancement ? (
         <Alert variant="info">
@@ -177,7 +189,7 @@ export function TableauDeBord({
         </Alert>
       ) : null}
 
-      <Reperes deliberation={d} />
+      <Reperes deliberation={d} peutComposerJury={peutComposerJury} />
 
       {situations.length === 0 ? (
         <EmptyState
@@ -190,7 +202,7 @@ export function TableauDeBord({
           }
           action={
             peutLancer && relancable ? (
-              <Button onClick={lancer} loading={lancement}>
+              <Button variant="primary" onClick={lancer} loading={lancement}>
                 <Calculator />
                 Lancer la pré-délibération
               </Button>
@@ -319,6 +331,16 @@ export function TableauDeBord({
               Ouvrir la séance
             </ConfirmButton>
           ) : null}
+          <ActionsCloture
+            deliberation={d}
+            peutValider={peutValider}
+            peutPublier={peutPublier}
+            onTermine={rafraichir}
+            onVoirEnAttente={() => {
+              setCarte("a-deliberer");
+              setEtat(TOUS);
+            }}
+          />
         </div>
       </div>
     </div>
@@ -380,7 +402,13 @@ const COLONNES: DataGridColumn<SituationVue>[] = [
 ];
 
 /** Repères figés : paramètres, règles et jury (la maquette affiche ici les seuils). */
-function Reperes({ deliberation: d }: { deliberation: DeliberationVue }) {
+function Reperes({
+  deliberation: d,
+  peutComposerJury,
+}: {
+  deliberation: DeliberationVue;
+  peutComposerJury: boolean;
+}) {
   const president = d.jury.find((m) => m.qualite === "PRESIDENT");
   const membres = d.jury.filter((m) => m.qualite === "MEMBRE");
   return (
@@ -407,6 +435,14 @@ function Reperes({ deliberation: d }: { deliberation: DeliberationVue }) {
           {president
             ? `${president.nomComplet ?? "Président"} (président)${membres.length > 0 ? ` + ${membres.length} membre(s)` : ""}`
             : "Non constitué"}
+          {peutComposerJury ? (
+            <Link
+              href={`${cheminDeliberation(d.id)}/jury`}
+              className="ml-2 text-sm font-normal text-brand-blue hover:underline"
+            >
+              {d.statut === "CLOTUREE" ? "Voir" : president ? "Modifier" : "Constituer"}
+            </Link>
+          ) : null}
         </dd>
       </div>
     </dl>

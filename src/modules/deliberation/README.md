@@ -10,7 +10,8 @@ Spécifications : [SPEC.md](SPEC.md). Choix et écarts avec Figma : [fiche 0011]
 | Nouvelle délibération | `/deliberations/nouvelle` | `PREDELIB_LANCER` | lot 1, fait |
 | Tableau de bord | `/deliberations/[id]` | idem liste ; lancer : `PREDELIB_LANCER` ; ouvrir la séance : `PREDELIB_LANCER` ou président (`DELIB_VALIDER`) | lot 1, fait |
 | Dossier de l'étudiant | `/deliberations/[id]/dossiers/[situationId]` | `DOSSIER_CONSULTER` ; statuer, relever, décider en lot : membre du jury de cette délibération, séance ouverte ou rouverte ; recalculer : jury ou `PREDELIB_LANCER`, réouverture | lot 2, fait |
-| Jury, synthèse, validation, publication | `/deliberations/[id]/…` | `JURY_CONSTITUER`, `DELIB_VALIDER`, `PV_GENERER` | lot 3 |
+| Composition du jury | `/deliberations/[id]/jury` | `JURY_CONSTITUER` (et `UTILISATEUR_GERER` pour lire les comptes) | lot 3, fait |
+| Validation, clôture, publication | dialogues du tableau de bord | valider : président (`DELIB_VALIDER`) ; publier : `PV_GENERER` | lot 3, fait |
 | Réclamations | `/deliberations/[id]/reclamations` | `RECLAMATION_TRAITER`, `REOUVERTURE_AUTORISER` | lot 4 |
 
 ## Appels (lot 1)
@@ -34,9 +35,19 @@ Spécifications : [SPEC.md](SPEC.md). Choix et écarts avec Figma : [fiche 0011]
 | POST | `/resultats-ec/{id}/relevement` | `actions-dossier.ts` | 422 `RELEVEMENT_INVALIDE`, `MOTIF_OBLIGATOIRE` ; 409 ; succès : ouverture de la nouvelle version |
 | POST | `/situations/{id}/recalcul` | `actions-dossier.ts` | 422 `TRANSITION_INTERDITE` ; 409 ; succès : ouverture de la nouvelle version |
 
+## Appels (lot 3)
+
+| Verbe | Route de l'API | Où | Erreurs traitées |
+| --- | --- | --- | --- |
+| GET | `/utilisateurs?size=1000` | `serveur.ts` (comptes désignables) | 403 : message, pas de formulaire |
+| PUT | `/deliberations/{id}/jury` | `actions-cloture.ts` | 422 `JURY_INVALIDE` (détail de l'API), `DELIBERATION_NON_MODIFIABLE` |
+| GET | `/deliberations/{id}/synthese` | `actions-cloture.ts` (à l'ouverture du dialogue) | — |
+| POST | `/deliberations/{id}/validation` | `actions-cloture.ts` | 422 `DOSSIERS_EN_ATTENTE` (synthèse relue), `TRANSITION_INTERDITE` |
+| POST | `/deliberations/{id}/publication` | `actions-cloture.ts` | 422 `TRANSITION_INTERDITE` |
+
 ## Session fictive
 
-`fictif.ts` (serveur) joue l'API en mémoire : Ing 1 2026-2027 pré-délibérée (48 dossiers inventés, jury dont l'utilisateur fictif est président), Ing 2 en préparation, Ing 1 2025-2026 clôturée. `fictif-dossier.ts` y ajoute les dossiers : six UE de 10 crédits (EC de 4, 3 et 3), options de relèvement et UE prioritaires, décisions, décision en lot, relèvement et recalcul en nouvelle version. Ouvrir la séance d'Ing 1 avant de statuer. Le hook de situations n'interroge pas le relais en session fictive : la lecture du serveur, renouvelée par `router.refresh()`, fait foi.
+`fictif.ts` (serveur) joue l'API en mémoire : Ing 1 2026-2027 pré-délibérée (48 dossiers inventés, jury dont l'utilisateur fictif est président), Ing 2 en préparation, Ing 1 2025-2026 clôturée. `fictif-dossier.ts` y ajoute les dossiers : six UE de 10 crédits (EC de 4, 3 et 3), options de relèvement et UE prioritaires, décisions, décision en lot, relèvement et recalcul en nouvelle version. Ouvrir la séance d'Ing 1 avant de statuer. `fictif-cloture.ts` joue le jury (comptes de `securite/utilisateurs/fictif.ts`), la synthèse, la validation et la publication. Le hook de situations n'interroge pas le relais en session fictive : la lecture du serveur, renouvelée par `router.refresh()`, fait foi.
 
 ## Tests
 
@@ -48,3 +59,7 @@ Spécifications : [SPEC.md](SPEC.md). Choix et écarts avec Figma : [fiche 0011]
 | `actions-dossier.test.ts` | routes et corps ; motif et UE exigés avant l'appel ; conflit 409 ; note au-delà de 20 refusée |
 | `fictif-dossier.test.ts` | T03 (options), T07 (dette, aucune option), T04 (relèvement → nouvelle version ADMIS, l'ancienne consultable), séance fermée, verrou périmé, décision en lot |
 | `composants/dossier-etudiant.test.tsx` | options affichées ; rien à modifier hors jury ou après clôture ; UE et motif exigés ; envoi avec le verrou ; conflit : rechargement, motif conservé |
+| `actions-cloture.test.ts` | jury (corps, président et membre exigés, détail de `JURY_INVALIDE`) ; synthèse, validation, publication ; dossiers en attente |
+| `fictif-cloture.test.ts` | jury : dates de désignation gardées, compte inactif, doublon ; validation refusée avec dossiers en attente ou hors séance ; clôture puis publication unique ; jury figé |
+| `composants/composition-jury.test.tsx` | contrôles ; compte inactif non choisissable ; ajout et enregistrement ; lecture seule après clôture |
+| `composants/cloture-deliberation.test.tsx` | dossiers en attente listés avec lien ; synthèse puis validation ; rien sans être président ; publication et bandeau |
