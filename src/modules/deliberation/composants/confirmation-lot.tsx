@@ -93,7 +93,7 @@ export function ConfirmationLot({
             <Button variant="secondary" onClick={() => setOuvert(false)}>
               Annuler
             </Button>
-            <Button onClick={envoyer} loading={enCours}>
+            <Button variant="primary" onClick={envoyer} loading={enCours}>
               Confirmer
             </Button>
           </DialogFooter>

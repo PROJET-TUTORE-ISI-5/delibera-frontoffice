@@ -508,7 +508,7 @@ function FormulaireDecision({ dossier }: { dossier: DossierVue }) {
           <AlertDescription>{erreur.message}</AlertDescription>
         </Alert>
       ) : null}
-      <Button onClick={envoyer} disabled={!etat} loading={enCours}>
+      <Button variant="primary" onClick={envoyer} disabled={!etat} loading={enCours}>
         Enregistrer la décision
       </Button>
     </section>
@@ -612,7 +612,7 @@ function DialogueReleve({
           <Button variant="secondary" onClick={onFermer}>
             Annuler
           </Button>
-          <Button onClick={envoyer} loading={enCours}>
+          <Button variant="primary" onClick={envoyer} loading={enCours}>
             Relever
           </Button>
         </DialogFooter>
@@ -676,7 +676,7 @@ function DialogueRecalcul({ dossier, onFermer }: { dossier: DossierVue; onFermer
           <Button variant="secondary" onClick={onFermer}>
             Annuler
           </Button>
-          <Button onClick={envoyer} loading={enCours}>
+          <Button variant="primary" onClick={envoyer} loading={enCours}>
             Recalculer
           </Button>
         </DialogFooter>

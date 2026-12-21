@@ -6,10 +6,18 @@ import { connection } from "next/server";
 import { lireApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
+import type { PageApi } from "@/modules/referentiel/types";
 
 import { deliberationFictive, deliberationsFictives, situationsFictives } from "./fictif";
+import { comptesDesignablesFictifs } from "./fictif-cloture";
 import { dossierFictif } from "./fictif-dossier";
-import type { DeliberationVue, DossierVue, SituationVue, StatutDeliberation } from "./types";
+import type {
+  CompteDesignable,
+  DeliberationVue,
+  DossierVue,
+  SituationVue,
+  StatutDeliberation,
+} from "./types";
 
 /**
  * Lectures de M7 pour les Server Components. L'API filtre déjà : un membre de jury ne reçoit que
@@ -66,6 +74,32 @@ export async function lireDossier(situationId: number): Promise<DossierVue> {
     return await lireApi<DossierVue>(`/situations/${situationId}`);
   } catch (erreur) {
     if (estErreurApi(erreur) && (erreur.status === 404 || erreur.status === 403)) notFound();
+    throw erreur;
+  }
+}
+
+/**
+ * Comptes de l'école pour composer un jury : GET /utilisateurs, faute de route dédiée dans l'API
+ * (fiche 0011). `null` si la personne n'a pas UTILISATEUR_GERER (403).
+ */
+export async function lireComptesDesignables(): Promise<CompteDesignable[] | null> {
+  if (config.sessionFictive) {
+    await connection();
+    return comptesDesignablesFictifs();
+  }
+  try {
+    const page = await lireApi<
+      PageApi<{ id: number; nom: string; prenom: string; email: string; statut: string }>
+    >("/utilisateurs", { parametres: { size: 1000 } });
+    return page.content.map((c) => ({
+      id: c.id,
+      nom: c.nom,
+      prenom: c.prenom,
+      email: c.email,
+      actif: c.statut === "ACTIF",
+    }));
+  } catch (erreur) {
+    if (estErreurApi(erreur) && erreur.status === 403) return null;
     throw erreur;
   }
 }
