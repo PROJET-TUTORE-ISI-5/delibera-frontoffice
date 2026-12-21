@@ -116,3 +116,110 @@ export type RapportPreDeliberation = {
 /** Résultat d'une Server Function de M7. */
 export type ResultatAction<T = undefined> =
   { ok: true; valeur: T } | { ok: false; message: string; code?: string };
+
+export type ECVue = {
+  resultatEcId: number;
+  code: string;
+  libelle: string;
+  credits: number;
+  noteEC: number | null;
+  noteRelevee: number | null;
+  noteRetenue: number | null;
+  valide: boolean;
+  eliminatoire: boolean;
+  incomplet: boolean;
+  creditsAcquis: number;
+};
+
+export type UEVue = {
+  maquetteUeId: number;
+  code: string;
+  libelle: string;
+  credits: number;
+  moyenne: number | null;
+  complete: boolean;
+  valide: boolean;
+  creditsAcquis: number;
+  ecs: ECVue[];
+};
+
+export type DetteVue = { ec: string; credits: number; niveauOrigine: string; anneeOrigine: string };
+
+/** Option de relèvement (A6), classée. */
+export type OptionVue = {
+  resultatEcId: number;
+  ec: string;
+  noteActuelle: number;
+  noteCible: number;
+  pointsAjoutes: number;
+  creditsObtenus: number;
+  rang: number;
+};
+
+/** UE prioritaire pour le rattrapage (A7), classée. */
+export type UEPrioritaireVue = {
+  maquetteUeId: number;
+  ue: string;
+  creditsApportes: number;
+  ecart: number;
+  rang: number;
+};
+
+export type DecisionVue = {
+  id: number;
+  etat: EtatDecision;
+  motif: string;
+  auteurId: number;
+  auteur: string | null;
+  dateDecision: string;
+  uesExigees: string[];
+  /** La décision change la proposition. */
+  change: boolean;
+};
+
+export type RelevementVue = {
+  ec: string;
+  ancienneValeur: number;
+  nouvelleValeur: number;
+  motif: string;
+  auteur: string | null;
+  dateRelevement: string;
+};
+
+export type VersionVue = {
+  situationId: number;
+  numero: number;
+  enVigueur: boolean;
+  dateCalcul: string;
+  etatPropose: EtatDecision;
+  creditsAnnuels: number;
+};
+
+/** Dossier d'un étudiant : une version de sa situation (`GET /situations/{id}`). */
+export type DossierVue = {
+  deliberationId: number;
+  situation: SituationVue;
+  enVigueur: boolean;
+  dateCalcul: string;
+  ues: UEVue[];
+  dettes: DetteVue[];
+  options: OptionVue[];
+  uesPrioritaires: UEPrioritaireVue[];
+  decision: DecisionVue | null;
+  /** Du plus ancien au plus récent. */
+  relevements: RelevementVue[];
+  versions: VersionVue[];
+};
+
+export type DonneesDecision = {
+  etat: EtatDecision;
+  motif: string;
+  /** UE exigées (maquettes), pour SOUS_CONDITION seulement. */
+  maquetteUeIds: number[];
+  verrou: number;
+};
+
+/** Erreur d'action avec, le cas échéant, le champ concerné. */
+export type ResultatDossier<T> =
+  | { ok: true; valeur: T }
+  | { ok: false; message: string; code?: string; champ?: "motif" | "ues" | "note" };

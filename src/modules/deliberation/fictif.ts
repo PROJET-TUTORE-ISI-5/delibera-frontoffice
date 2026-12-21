@@ -4,7 +4,9 @@ import { ErreurApi } from "@/lib/api/probleme";
 import { anneesFictives, niveauxFictifs } from "@/modules/referentiel/fictif";
 
 import type {
+  DecisionVue,
   DeliberationVue,
+  RelevementVue,
   EtatDecision,
   RapportPreDeliberation,
   SituationVue,
@@ -17,27 +19,37 @@ import type {
  * mêmes erreurs que l'API pour les cas que l'interface doit traiter.
  */
 
-type Stockage = {
+export type Stockage = {
   deliberations: DeliberationVue[];
+  /** Situations en vigueur, par délibération. */
   situations: Map<number, SituationVue[]>;
+  /** Versions remplacées, par identifiant de situation. */
+  anciennes: Map<number, SituationVue>;
+  /** Décisions du jury, par proposition. */
+  decisions: Map<number, DecisionVue>;
+  /** Notes relevées, par résultat d'EC, à partir d'une version de la situation. */
+  notesRelevees: Map<number, { note: number; version: number }>;
+  relevements: Map<number, RelevementVue[]>;
+  /** Date de calcul, par situation. */
+  datesCalcul: Map<number, string>;
 };
 
 const NOMS = ["ADA", "BEKO", "DIMA", "ELONG", "FOMEN", "GANA", "HEKO", "IBOLO", "JEMBA", "KONO"];
 const PRENOMS = ["Alice", "Bruno", "Carine", "David", "Estelle", "Franck", "Grâce", "Hervé"];
 /** Crédits annuels des 48 étudiants fictifs : admis, à délibérer (42 à 44), ajournés. */
-const CREDITS = [
+export const CREDITS = [
   60, 58, 42, 52, 44, 60, 36, 55, 43, 60, 48, 30, 57, 60, 45, 42, 39, 60, 54, 46, 60, 43, 33, 59,
   60, 50, 44, 47, 60, 41, 56, 60, 45, 38, 60, 53, 42, 60, 49, 27, 60, 51, 60, 44, 58, 35, 60, 46,
 ];
 
-function etatPour(credits: number, i: number): EtatDecision {
+export function etatPour(credits: number, i: number): EtatDecision {
   if (i === 11 || i === 39) return "BLOQUE_POUR_DETTE";
   if (credits >= 45) return i % 9 === 4 ? "ADMIS_APRES_RATTRAPAGE" : "ADMIS";
   if (credits >= 42) return "A_DELIBERER";
   return "AJOURNE";
 }
 
-const EXPLICATIONS: Record<EtatDecision, string> = {
+export const EXPLICATIONS: Record<EtatDecision, string> = {
   ADMIS: "45 crédits ou plus : condition de la règle satisfaite.",
   ADMIS_APRES_RATTRAPAGE: "Condition satisfaite après la session de rattrapage.",
   A_DELIBERER: "Entre le seuil limite (42) et le seuil (45) : le jury statue.",
@@ -50,8 +62,9 @@ function situationsInitiales(deliberationId: number, version = 1): SituationVue[
   return CREDITS.map((credits, i) => {
     const etat = etatPour(credits, i);
     return {
-      id: deliberationId * 1000 + i + 1,
-      propositionId: deliberationId * 10_000 + i + 1,
+      // Une relance crée de nouvelles situations : identifiants propres à chaque version.
+      id: deliberationId * 100_000 + version * 1000 + i + 1,
+      propositionId: deliberationId * 100_000 + version * 1000 + i + 1,
       inscriptionAnnuelleId: deliberationId * 100 + i + 1,
       matricule: `ETU-${String(i + 1).padStart(4, "0")}`,
       nom: NOMS[i % NOMS.length],
@@ -137,12 +150,17 @@ function initial(): Stockage {
       [1, situationsInitiales(1)],
       [3, situationsInitiales(3)],
     ]),
+    anciennes: new Map(),
+    decisions: new Map(),
+    notesRelevees: new Map(),
+    relevements: new Map(),
+    datesCalcul: new Map(),
   };
 }
 
 const memoire = globalThis as typeof globalThis & { __delibera_deliberation_fictive?: Stockage };
 
-function stock(): Stockage {
+export function stock(): Stockage {
   memoire.__delibera_deliberation_fictive ??= initial();
   return memoire.__delibera_deliberation_fictive;
 }
@@ -152,7 +170,7 @@ export function reinitialiserDeliberationsFictives(): void {
   memoire.__delibera_deliberation_fictive = initial();
 }
 
-function introuvable(): never {
+export function introuvable(): never {
   throw new ErreurApi({
     status: 404,
     code: "RESSOURCE_INTROUVABLE",
@@ -160,15 +178,15 @@ function introuvable(): never {
   });
 }
 
-function trouver(id: number): DeliberationVue {
+export function trouver(id: number): DeliberationVue {
   return stock().deliberations.find((d) => d.id === id) ?? introuvable();
 }
 
-function nonModifiable(detail: string): never {
+export function nonModifiable(detail: string): never {
   throw new ErreurApi({ status: 422, code: "DELIBERATION_NON_MODIFIABLE", detail });
 }
 
-const maintenant = () => new Date().toISOString().slice(0, 19);
+export const maintenant = () => new Date().toISOString().slice(0, 19);
 
 export function deliberationsFictives(filtres: {
   anneeId?: number;
@@ -226,7 +244,9 @@ export function lancerPreDeliberationFictive(id: number): RapportPreDeliberation
     });
   }
   const figee = d.parametres === null;
-  const version = (stock().situations.get(id)?.[0]?.version ?? 0) + 1;
+  const precedentes = stock().situations.get(id) ?? [];
+  const version = (precedentes[0]?.version ?? 0) + 1;
+  for (const s of precedentes) stock().anciennes.set(s.id, s);
   const situations = situationsInitiales(id, version);
   stock().situations.set(id, situations);
   const modele = deliberation(id, d.anneeId, d.niveauId, "PRE_DELIBEREE", {});
