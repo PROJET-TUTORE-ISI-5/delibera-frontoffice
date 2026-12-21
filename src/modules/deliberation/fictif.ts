@@ -1,0 +1,281 @@
+import "server-only";
+
+import { ErreurApi } from "@/lib/api/probleme";
+import { anneesFictives, niveauxFictifs } from "@/modules/referentiel/fictif";
+
+import type {
+  DeliberationVue,
+  EtatDecision,
+  RapportPreDeliberation,
+  SituationVue,
+  StatutDeliberation,
+} from "./types";
+
+/**
+ * API de M7 simulée pour DELIBERA_SESSION_FICTIVE (développement seulement), en mémoire du
+ * serveur. Noms et matricules inventés (loi n° 2024/017 : aucune donnée réelle). Elle lève les
+ * mêmes erreurs que l'API pour les cas que l'interface doit traiter.
+ */
+
+type Stockage = {
+  deliberations: DeliberationVue[];
+  situations: Map<number, SituationVue[]>;
+};
+
+const NOMS = ["ADA", "BEKO", "DIMA", "ELONG", "FOMEN", "GANA", "HEKO", "IBOLO", "JEMBA", "KONO"];
+const PRENOMS = ["Alice", "Bruno", "Carine", "David", "Estelle", "Franck", "Grâce", "Hervé"];
+/** Crédits annuels des 48 étudiants fictifs : admis, à délibérer (42 à 44), ajournés. */
+const CREDITS = [
+  60, 58, 42, 52, 44, 60, 36, 55, 43, 60, 48, 30, 57, 60, 45, 42, 39, 60, 54, 46, 60, 43, 33, 59,
+  60, 50, 44, 47, 60, 41, 56, 60, 45, 38, 60, 53, 42, 60, 49, 27, 60, 51, 60, 44, 58, 35, 60, 46,
+];
+
+function etatPour(credits: number, i: number): EtatDecision {
+  if (i === 11 || i === 39) return "BLOQUE_POUR_DETTE";
+  if (credits >= 45) return i % 9 === 4 ? "ADMIS_APRES_RATTRAPAGE" : "ADMIS";
+  if (credits >= 42) return "A_DELIBERER";
+  return "AJOURNE";
+}
+
+const EXPLICATIONS: Record<EtatDecision, string> = {
+  ADMIS: "45 crédits ou plus : condition de la règle satisfaite.",
+  ADMIS_APRES_RATTRAPAGE: "Condition satisfaite après la session de rattrapage.",
+  A_DELIBERER: "Entre le seuil limite (42) et le seuil (45) : le jury statue.",
+  SOUS_CONDITION: "Admis sous condition par le jury.",
+  AJOURNE: "Moins de 42 crédits : en dessous du seuil limite.",
+  BLOQUE_POUR_DETTE: "Dette non soldée : condition non dérogeable.",
+};
+
+function situationsInitiales(deliberationId: number, version = 1): SituationVue[] {
+  return CREDITS.map((credits, i) => {
+    const etat = etatPour(credits, i);
+    return {
+      id: deliberationId * 1000 + i + 1,
+      propositionId: deliberationId * 10_000 + i + 1,
+      inscriptionAnnuelleId: deliberationId * 100 + i + 1,
+      matricule: `ETU-${String(i + 1).padStart(4, "0")}`,
+      nom: NOMS[i % NOMS.length],
+      prenom: PRENOMS[(i * 3) % PRENOMS.length],
+      filiere: "TC",
+      version,
+      creditsAnnuels: credits,
+      creditsCumules: credits,
+      detteTotale: etat === "BLOQUE_POUR_DETTE" ? 6 : 0,
+      moyenne: Math.round((8 + credits / 7.5) * 100) / 100,
+      incomplete: i === 29,
+      etatPropose: etat,
+      explication: EXPLICATIONS[etat],
+      regle: "ING-N1-N2",
+      regleVersion: 1,
+      etatDecide: null,
+      etatRetenu: etat,
+      verrou: 0,
+    };
+  });
+}
+
+function deliberation(
+  id: number,
+  anneeId: number,
+  niveauId: number,
+  statut: StatutDeliberation,
+  dates: Partial<Pick<DeliberationVue, "datePreDeliberation" | "dateSeance" | "dateCloture">>,
+): DeliberationVue {
+  const annee = anneesFictives().find((a) => a.id === anneeId)!;
+  const niveau = niveauxFictifs().find((n) => n.id === niveauId)!;
+  const lancee = statut !== "EN_PREPARATION";
+  return {
+    id,
+    anneeId,
+    anneeCode: annee.code,
+    anneeStatut: annee.statut,
+    niveauId,
+    niveauCode: niveau.code,
+    cycleId: niveau.cycleId,
+    cycleLibelle: "Cycle Ingénieur",
+    statut,
+    parametres: lancee ? { id: 5, version: 2 } : null,
+    regles: lancee
+      ? [{ id: 21, code: "ING-N1-N2", version: 1, filiere: null, specialite: null }]
+      : [],
+    jury: lancee
+      ? [
+          {
+            utilisateurId: 0,
+            nomComplet: "Session Exemple",
+            qualite: "PRESIDENT",
+            dateDesignation: "2026-11-20",
+          },
+          {
+            utilisateurId: 7,
+            nomComplet: "Membre Fictif",
+            qualite: "MEMBRE",
+            dateDesignation: "2026-11-20",
+          },
+        ]
+      : [],
+    datePreDeliberation: dates.datePreDeliberation ?? null,
+    dateSeance: dates.dateSeance ?? null,
+    dateCloture: dates.dateCloture ?? null,
+    datePublication: null,
+    verrou: 0,
+  };
+}
+
+function initial(): Stockage {
+  return {
+    deliberations: [
+      deliberation(1, 2, 11, "PRE_DELIBEREE", { datePreDeliberation: "2026-12-18T17:05:00" }),
+      deliberation(2, 2, 12, "EN_PREPARATION", {}),
+      deliberation(3, 1, 11, "CLOTUREE", {
+        datePreDeliberation: "2026-07-02T09:00:00",
+        dateSeance: "2026-07-03T08:00:00",
+        dateCloture: "2026-07-03T12:30:00",
+      }),
+    ],
+    situations: new Map([
+      [1, situationsInitiales(1)],
+      [3, situationsInitiales(3)],
+    ]),
+  };
+}
+
+const memoire = globalThis as typeof globalThis & { __delibera_deliberation_fictive?: Stockage };
+
+function stock(): Stockage {
+  memoire.__delibera_deliberation_fictive ??= initial();
+  return memoire.__delibera_deliberation_fictive;
+}
+
+/** Pour les tests. */
+export function reinitialiserDeliberationsFictives(): void {
+  memoire.__delibera_deliberation_fictive = initial();
+}
+
+function introuvable(): never {
+  throw new ErreurApi({
+    status: 404,
+    code: "RESSOURCE_INTROUVABLE",
+    title: "Délibération introuvable",
+  });
+}
+
+function trouver(id: number): DeliberationVue {
+  return stock().deliberations.find((d) => d.id === id) ?? introuvable();
+}
+
+function nonModifiable(detail: string): never {
+  throw new ErreurApi({ status: 422, code: "DELIBERATION_NON_MODIFIABLE", detail });
+}
+
+const maintenant = () => new Date().toISOString().slice(0, 19);
+
+export function deliberationsFictives(filtres: {
+  anneeId?: number;
+  niveauId?: number;
+  statut?: StatutDeliberation;
+}): DeliberationVue[] {
+  return structuredClone(
+    stock()
+      .deliberations.filter(
+        (d) =>
+          (!filtres.anneeId || d.anneeId === filtres.anneeId) &&
+          (!filtres.niveauId || d.niveauId === filtres.niveauId) &&
+          (!filtres.statut || d.statut === filtres.statut),
+      )
+      .map((d) => ({ ...d, regles: [] }))
+      .sort((a, b) => b.anneeCode.localeCompare(a.anneeCode) || a.niveauId - b.niveauId),
+  );
+}
+
+export function deliberationFictive(id: number): DeliberationVue {
+  return structuredClone(trouver(id));
+}
+
+export function creerDeliberationFictive(anneeId: number, niveauId: number): DeliberationVue {
+  const annee = anneesFictives().find((a) => a.id === anneeId);
+  if (!annee || !niveauxFictifs().some((n) => n.id === niveauId)) introuvable();
+  if (annee.statut !== "OUVERTE") {
+    throw new ErreurApi({
+      status: 422,
+      code: "ANNEE_NON_OUVERTE",
+      detail: `L'année ${annee.code} n'est pas ouverte.`,
+    });
+  }
+  if (stock().deliberations.some((d) => d.anneeId === anneeId && d.niveauId === niveauId)) {
+    throw new ErreurApi({
+      status: 409,
+      code: "DELIBERATION_EXISTANTE",
+      detail: "Une délibération existe déjà pour cette année et ce niveau.",
+    });
+  }
+  const id = Math.max(0, ...stock().deliberations.map((d) => d.id)) + 1;
+  const cree = deliberation(id, anneeId, niveauId, "EN_PREPARATION", {});
+  stock().deliberations.push(cree);
+  return structuredClone(cree);
+}
+
+export function lancerPreDeliberationFictive(id: number): RapportPreDeliberation {
+  const d = trouver(id);
+  if (d.statut === "CLOTUREE") nonModifiable("La délibération est clôturée.");
+  if (d.statut === "EN_SEANCE" || d.statut === "ROUVERTE") {
+    throw new ErreurApi({
+      status: 422,
+      code: "TRANSITION_INTERDITE",
+      detail: "La séance est ouverte : la pré-délibération ne se relance plus.",
+    });
+  }
+  const figee = d.parametres === null;
+  const version = (stock().situations.get(id)?.[0]?.version ?? 0) + 1;
+  const situations = situationsInitiales(id, version);
+  stock().situations.set(id, situations);
+  const modele = deliberation(id, d.anneeId, d.niveauId, "PRE_DELIBEREE", {});
+  Object.assign(d, {
+    statut: "PRE_DELIBEREE",
+    parametres: modele.parametres,
+    regles: modele.regles,
+    jury: d.jury.length > 0 ? d.jury : modele.jury,
+    datePreDeliberation: maintenant(),
+    verrou: d.verrou + 1,
+  });
+  const parEtat: Partial<Record<EtatDecision, number>> = {};
+  for (const s of situations) parEtat[s.etatPropose] = (parEtat[s.etatPropose] ?? 0) + 1;
+  return {
+    situations: situations.length,
+    parEtat,
+    incompletes: situations.filter((s) => s.incomplete).length,
+    sansRegle: [
+      { inscriptionAnnuelleId: id * 100 + 99, matricule: "ETU-0099", nom: "LOBE", prenom: "Ines" },
+    ],
+    figee,
+    reprisesRattachees: 2,
+    reprisesSansDette: [],
+  };
+}
+
+export function ouvrirSeanceFictive(id: number): DeliberationVue {
+  const d = trouver(id);
+  if (d.statut === "CLOTUREE") nonModifiable("La délibération est clôturée.");
+  if (d.statut !== "PRE_DELIBEREE") {
+    throw new ErreurApi({
+      status: 422,
+      code: "TRANSITION_INTERDITE",
+      detail: "Seule une délibération pré-délibérée ouvre sa séance.",
+    });
+  }
+  if (!d.jury.some((m) => m.qualite === "PRESIDENT")) {
+    throw new ErreurApi({
+      status: 422,
+      code: "JURY_INVALIDE",
+      detail: "Le jury n'est pas constitué.",
+    });
+  }
+  Object.assign(d, { statut: "EN_SEANCE", dateSeance: maintenant(), verrou: d.verrou + 1 });
+  return structuredClone(d);
+}
+
+export function situationsFictives(id: number, etat?: EtatDecision): SituationVue[] {
+  trouver(id);
+  const toutes = stock().situations.get(id) ?? [];
+  return structuredClone(etat ? toutes.filter((s) => s.etatPropose === etat) : toutes);
+}

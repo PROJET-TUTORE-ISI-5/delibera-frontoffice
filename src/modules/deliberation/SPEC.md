@@ -11,13 +11,13 @@ C'est l'espace central de la plateforme : créer une délibération et lancer la
 
 ## 2. Écrans
 
-| Écran | Route du client [Proposition] | Cas | Accès | Composants du design system |
+| Écran | Route du client | Cas | Accès | Composants du design system |
 | --- | --- | --- | --- | --- |
 | Liste des délibérations | `/deliberations` | CU04 | `DOSSIER_CONSULTER`, `PREDELIB_LANCER`, `JURY_CONSTITUER` ou membre d'un jury | `PageHeader`, `DataGrid`, `Badge` (statut), `Button` |
 | Sélecteur de délibération [Proposition] | barre latérale de l'espace (`AppShell`), groupe « Délibération » | CU04 (consultation) | même accès que la liste | `Combobox` (recherche, groupes par année), `Badge` (statut), `EmptyState`, `Skeleton` |
 | Nouvelle délibération | `/deliberations/nouvelle` | CU04 | `PREDELIB_LANCER` | `Combobox` (année, niveau), `Card` (paramètres et règles actifs) |
 | Tableau de bord (maquette 1) | `/deliberations/[id]` | CU04, CU05, CU08 | `DOSSIER_CONSULTER` ou jury de cette délibération | `AppShell`, `PageHeader` + `Breadcrumb`, `Filter`, `SelectMenu`, `StatCard` par état, `DataGrid` + `DecisionBadge`, `PageActions`, `ConfirmButton` |
-| Dossier étudiant et décision (maquette 2) | `/deliberations/[id]/dossiers/[situationId]` (ou `Sheet` ouvert depuis le tableau de bord) | CU05, CU06 | consulter : `DOSSIER_CONSULTER` ; statuer : `DOSSIER_STATUER` sur cette délibération | `Sheet`, `CreditGauge`, `Collapsible`, `Alert` (options de relèvement), `DecisionRadioGroup`, `MultiSelect`, `Field` + `Textarea` (motif) |
+| Dossier étudiant et décision (maquette 2) | `/deliberations/[id]/dossiers/[situationId]` (page dédiée, décidé le 21/12/2026) | CU05, CU06 | consulter : `DOSSIER_CONSULTER` ; statuer : `DOSSIER_STATUER` sur cette délibération | `Sheet`, `CreditGauge`, `Collapsible`, `Alert` (options de relèvement), `DecisionRadioGroup`, `MultiSelect`, `Field` + `Textarea` (motif) |
 | Composition du jury | `/deliberations/[id]/jury` | CU17 | `JURY_CONSTITUER` | `DataGrid`, `Combobox`, `Dialog` |
 | Saisie des rattrapages et réclamations | `/deliberations/[id]/reclamations` | CU14 | `RECLAMATION_TRAITER` ; réouverture : président | `DataGrid`, `Sheet`, `Textarea`, `Timeline` |
 | Délibérations précédentes | `/deliberations-precedentes` | Consultation | `DOSSIER_CONSULTER` (droits de jury seuls : ses délibérations) | `Select`, `Combobox`, `FilterSearch`, `Alert`, `DataGrid` groupé par année, `Badge` |
@@ -83,7 +83,7 @@ Maquettes : Figma, sections « Écrans – Délibérations précédentes » et �
 
 ## 4. Contrat de l'API
 
-Routes du `SPEC.md` de l'API (section 10), **[Proposition]** tant qu'elles ne sont pas dans le Swagger :
+Routes codées dans l'API (`DeliberationController`, `DossierController`, `ClotureController`, `ReclamationController`). La liste des situations n'est ni paginée ni filtrée par filière : filtres et pagination se font à l'écran. Le tableau ci-dessous date d'avant l'API ; le README du module tient la liste des routes effectivement appelées.
 
 | Verbe | Route | Usage |
 | --- | --- | --- |
@@ -138,8 +138,9 @@ Données fictives tirées des scénarios du Project Scope :
 
 ## 7. Questions ouvertes
 
-1. Qui ouvre la séance (`PRE_DELIBEREE` → `EN_SEANCE`), avec quelle permission ? (question 1 de l'API)
-2. Qui publie les résultats ? (question 2 de l'API)
-3. Décision en lot : critères et route (question 3 de l'API).
-4. Plusieurs délibérations pour un même niveau et une même année (par filière) ? (question 5 de l'API) : impact sur la liste, le sélecteur et le fil d'Ariane.
-5. Dossier étudiant : page dédiée ou panneau latéral (`Sheet`) sur le tableau de bord ? La maquette 2 montre un panneau.
+1. ~~Qui ouvre la séance ?~~ Le président du jury (`DELIB_VALIDER`) ou le gestionnaire (`PREDELIB_LANCER`), décision 0019 de l'API.
+2. ~~Qui publie les résultats ?~~ `PV_GENERER`, décision 0019 de l'API.
+3. ~~Décision en lot~~ : `POST /deliberations/{id}/decisions`, propositions confirmées avec un motif commun, jamais `A_DELIBERER` (décision 0019 de l'API).
+4. ~~Plusieurs délibérations par niveau et par année ?~~ Une seule (décision 0019 de l'API).
+5. ~~Dossier étudiant : page ou panneau ?~~ Page dédiée (21/12/2026, fiche 0011).
+6. Sélecteur de délibération (§ 3.8) et délibérations précédentes (§ 3.7) : reportés après M8 (21/12/2026).
