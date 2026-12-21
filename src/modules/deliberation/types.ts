@@ -223,3 +223,54 @@ export type DonneesDecision = {
 export type ResultatDossier<T> =
   | { ok: true; valeur: T }
   | { ok: false; message: string; code?: string; champ?: "motif" | "ues" | "note" };
+
+/** Étudiant signalé par la synthèse (dossier en attente, inscrit sans situation). */
+export type EtudiantSignaleSynthese = {
+  inscriptionAnnuelleId: number;
+  situationId: number | null;
+  matricule: string;
+  nom: string;
+  prenom: string;
+};
+
+/** GET /deliberations/{id}/synthese (CU08). */
+export type SyntheseDeliberation = {
+  deliberationId: number;
+  statut: StatutDeliberation;
+  inscrits: number;
+  situations: number;
+  /** Effectif par résultat retenu (décision du jury, sinon proposition). */
+  parResultat: Partial<Record<EtatDecision, number>>;
+  decisionsJury: number;
+  relevements: number;
+  /** Dossiers à délibérer sans décision : bloquent la validation. */
+  enAttente: EtudiantSignaleSynthese[];
+  /** Inscrits sans situation : bloquent la validation. */
+  sansSituation: EtudiantSignaleSynthese[];
+  validable: boolean;
+};
+
+/** POST /deliberations/{id}/validation. */
+export type RapportCloture = {
+  deliberationId: number;
+  dateCloture: string;
+  synthese: SyntheseDeliberation;
+  acquisEnregistres: number;
+  acquisExistants: number;
+  acquisRetires: number;
+};
+
+/** POST /deliberations/{id}/publication : données du PV (seule la date de publication sert ici). */
+export type DonneesPublication = {
+  deliberationId: number;
+  datePublication: string | null;
+};
+
+/** Compte désignable dans un jury (lu dans GET /utilisateurs). */
+export type CompteDesignable = {
+  id: number;
+  nom: string;
+  prenom: string;
+  email: string;
+  actif: boolean;
+};

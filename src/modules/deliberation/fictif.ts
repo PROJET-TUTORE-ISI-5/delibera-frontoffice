@@ -121,7 +121,7 @@ function deliberation(
           },
           {
             utilisateurId: 7,
-            nomComplet: "Membre Fictif",
+            nomComplet: "Paul Mbida",
             qualite: "MEMBRE",
             dateDesignation: "2026-11-20",
           },
@@ -148,7 +148,15 @@ function initial(): Stockage {
     ],
     situations: new Map([
       [1, situationsInitiales(1)],
-      [3, situationsInitiales(3)],
+      // Clôturée : le jury a statué sur chaque dossier à délibérer (sinon pas de clôture).
+      [
+        3,
+        situationsInitiales(3).map((s) =>
+          s.etatPropose === "A_DELIBERER"
+            ? { ...s, etatDecide: "AJOURNE" as const, etatRetenu: "AJOURNE" as const }
+            : s,
+        ),
+      ],
     ]),
     anciennes: new Map(),
     decisions: new Map(),
