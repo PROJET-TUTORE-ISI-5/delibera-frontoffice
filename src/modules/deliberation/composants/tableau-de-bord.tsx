@@ -19,7 +19,8 @@ import { formaterDateHeure } from "@/lib/format";
 
 import { lancerPreDeliberation, ouvrirSeance } from "../actions";
 import { cleSituations, useSituations } from "../hooks/use-situations";
-import { libelleEtat } from "../libelles";
+import { cheminDossier, estOuverteAuJury, libelleEtat } from "../libelles";
+import { ConfirmationLot } from "./confirmation-lot";
 import {
   ETATS_DECISION,
   type DeliberationVue,
@@ -55,6 +56,7 @@ export function TableauDeBord({
   situations: initiales,
   peutLancer,
   peutOuvrirSeance,
+  peutStatuer = false,
   fictif,
   fuseau,
 }: {
@@ -62,6 +64,8 @@ export function TableauDeBord({
   situations: SituationVue[];
   peutLancer: boolean;
   peutOuvrirSeance: boolean;
+  /** Membre du jury de cette délibération : décision en lot. */
+  peutStatuer?: boolean;
   fictif: boolean;
   fuseau: string;
 }) {
@@ -74,6 +78,7 @@ export function TableauDeBord({
   const [filiere, setFiliere] = useState<string>(TOUS);
   const [recherche, setRecherche] = useState("");
   const [rapport, setRapport] = useState<RapportPreDeliberation>();
+  const [selection, setSelection] = useState<string[]>([]);
   const [erreur, setErreur] = useState<string>();
   const [lancement, demarrerLancement] = useTransition();
   const [seance, demarrerSeance] = useTransition();
@@ -112,6 +117,14 @@ export function TableauDeBord({
   const relancable = d.statut === "EN_PREPARATION" || d.statut === "PRE_DELIBEREE";
   const version = situations[0]?.version;
   const apresRattrapage = compte(["ADMIS_APRES_RATTRAPAGE"]);
+  const enLot = peutStatuer && estOuverteAuJury(d.statut);
+  /** Propositions confirmables en lot : ni à délibérer, ni déjà décidées. */
+  const confirmables = situations
+    .filter(
+      (s) => selection.includes(String(s.id)) && s.etatPropose !== "A_DELIBERER" && !s.etatDecide,
+    )
+    .map((s) => s.propositionId);
+  const ignorees = selection.length - confirmables.length;
 
   function rafraichir() {
     void client.invalidateQueries({ queryKey: cleSituations(d.id) });
@@ -232,10 +245,36 @@ export function TableauDeBord({
             ))}
           </div>
 
+          {enLot ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-(--radius-card) border border-border-subtle bg-bg-surface px-4 py-3 text-sm">
+              <span className="text-fg-secondary">
+                Décision en lot : cochez des propositions à confirmer telles quelles.
+                {ignorees > 0
+                  ? ` ${ignorees} dossier(s) coché(s) à délibérer ou déjà décidé(s) seront ignorés.`
+                  : ""}
+              </span>
+              <ConfirmationLot
+                deliberationId={d.id}
+                propositionIds={confirmables}
+                onTermine={(n) => {
+                  toast.success("Décisions enregistrées", {
+                    description: `${n} proposition(s) confirmée(s).`,
+                  });
+                  setSelection([]);
+                  rafraichir();
+                }}
+              />
+            </div>
+          ) : null}
+
           <DataGrid<SituationVue>
             data={visibles}
             columns={COLONNES}
             getRowId={(s) => String(s.id)}
+            onRowClick={(s) => router.push(cheminDossier(d.id, s.id))}
+            selectable={enLot}
+            selected={selection}
+            onSelectedChange={setSelection}
             pageSize={50}
             emptyTitle="Aucun dossier"
             emptyDescription="Aucun dossier ne correspond à ces filtres."

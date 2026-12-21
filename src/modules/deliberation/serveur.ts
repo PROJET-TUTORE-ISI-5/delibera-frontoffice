@@ -8,7 +8,8 @@ import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
 
 import { deliberationFictive, deliberationsFictives, situationsFictives } from "./fictif";
-import type { DeliberationVue, SituationVue, StatutDeliberation } from "./types";
+import { dossierFictif } from "./fictif-dossier";
+import type { DeliberationVue, DossierVue, SituationVue, StatutDeliberation } from "./types";
 
 /**
  * Lectures de M7 pour les Server Components. L'API filtre déjà : un membre de jury ne reçoit que
@@ -53,4 +54,18 @@ export async function lireSituations(id: number): Promise<SituationVue[]> {
     return situationsFictives(id);
   }
   return lireApi<SituationVue[]>(`/deliberations/${id}/situations`);
+}
+
+/** Dossier d'un étudiant (une version de sa situation), ou la page 404. */
+export async function lireDossier(situationId: number): Promise<DossierVue> {
+  try {
+    if (config.sessionFictive) {
+      await connection();
+      return dossierFictif(situationId);
+    }
+    return await lireApi<DossierVue>(`/situations/${situationId}`);
+  } catch (erreur) {
+    if (estErreurApi(erreur) && (erreur.status === 404 || erreur.status === 403)) notFound();
+    throw erreur;
+  }
 }

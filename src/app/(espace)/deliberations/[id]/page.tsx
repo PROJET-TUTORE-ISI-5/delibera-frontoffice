@@ -86,6 +86,7 @@ async function Contenu({ params }: Pick<PageProps<"/deliberations/[id]">, "param
         situations={situations}
         peutLancer={peutLancer}
         peutOuvrirSeance={peutLancer || peutSurDeliberation(moi, "DELIB_VALIDER", id)}
+        peutStatuer={moi.jurys.some((j) => j.deliberationId === id)}
         fictif={config.sessionFictive}
         fuseau={moi.ecole?.fuseauHoraire ?? FUSEAU_PAR_DEFAUT}
       />

@@ -37,3 +37,16 @@ export function estOuverteAuJury(statut: StatutDeliberation): boolean {
 export function cheminDeliberation(id: number): `/deliberations/${number}` {
   return `/deliberations/${id}`;
 }
+
+/** Dossier d'un étudiant : une version de sa situation. */
+export function cheminDossier(
+  deliberationId: number,
+  situationId: number,
+): `/deliberations/${number}/dossiers/${number}` {
+  return `/deliberations/${deliberationId}/dossiers/${situationId}`;
+}
+
+/** Note sur 20 à la française (« 8,50 »). */
+export function note(valeur: number | null | undefined): string {
+  return valeur === null || valeur === undefined ? "—" : valeur.toFixed(2).replace(".", ",");
+}

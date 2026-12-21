@@ -24,7 +24,11 @@ Les maquettes « Suivi de la délibération » et « Dossiers étudiants » ont 
 | Quatre indicateurs | Cinq : Admis (dont après rattrapage), À délibérer, Sous condition, Ajourné, Bloqué pour dette | `SOUS_CONDITION` est un résultat possible après décision du jury |
 | Pagination de l'API (« 1-50 sur 138 ») | Pagination à l'écran, par 50 | `GET /deliberations/{id}/situations` rend la liste entière |
 | « Générer le PV », « Valider et clôturer » | Lot 3 (et M8 pour le PV) | Hors du lot 1 |
-| Colonne « Action » (Statuer, Voir) | Lot 2 | Le dossier arrive au lot 2 |
+| Colonne « Action » (Statuer, Voir) | Clic sur la ligne : page du dossier | Page dédiée plutôt que panneau latéral (décision de l'équipe ci-dessus) |
+| Dossier en panneau latéral (`Sheet`) sur la liste | Page dédiée, colonne de décision collante à droite | Idem ; lien partageable et historique du navigateur |
+| Versions en `ToggleGroup` | Liste de liens vers chaque version, l'ancienne en lecture seule | Chaque version a son `situationId` (`GET /situations/{id}`) ; un relèvement ou un recalcul ouvre la nouvelle version |
+| UE exigées en `MultiSelect` | Cases à cocher, UE prioritaires (A7) d'abord | Six UE au plus par niveau : toutes visibles d'un coup |
+| — | Décision en lot : cases du tableau de bord et motif commun, seulement pour le jury en séance | `POST /deliberations/{id}/decisions` (décision 0019 de l'API) ; jamais un dossier à délibérer ou déjà décidé |
 
 ## Conséquences
 
