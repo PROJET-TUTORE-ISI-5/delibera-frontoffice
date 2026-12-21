@@ -19,7 +19,7 @@ import { toast } from "@/components/ui/toast";
 import { formaterDate, formaterDateHeure } from "@/lib/format";
 
 import { chargerSynthese, publierResultats, validerDeliberation } from "../actions-cloture";
-import { cheminDossier, estOuverteAuJury, libelleEtat } from "../libelles";
+import { cheminDossier, cheminReclamations, estOuverteAuJury, libelleEtat } from "../libelles";
 import { ETATS_DECISION, type DeliberationVue, type SyntheseDeliberation } from "../types";
 
 /**
@@ -32,10 +32,33 @@ import { ETATS_DECISION, type DeliberationVue, type SyntheseDeliberation } from 
 export function BandeauCloture({
   deliberation: d,
   fuseau,
+  lienReclamations = false,
 }: {
   deliberation: DeliberationVue;
   fuseau: string;
+  /** Accès aux réclamations (gestionnaire ou président) : lien vers leur écran. */
+  lienReclamations?: boolean;
 }) {
+  const lien = lienReclamations ? (
+    <>
+      {" "}
+      <Link href={cheminReclamations(d.id)} className="font-medium underline">
+        Voir les réclamations
+      </Link>
+    </>
+  ) : null;
+  if (d.statut === "ROUVERTE") {
+    return (
+      <Alert variant="warning">
+        <AlertTitle>Délibération rouverte sur réclamation</AlertTitle>
+        <AlertDescription>
+          Le jury corrige les dossiers concernés (décision, relèvement ou recalcul), puis le
+          président valide et clôture de nouveau ; les résultats seront à publier à nouveau.
+          {lien}
+        </AlertDescription>
+      </Alert>
+    );
+  }
   if (d.statut !== "CLOTUREE") return null;
   if (d.datePublication) {
     return (
@@ -44,6 +67,7 @@ export function BandeauCloture({
         <AlertDescription>
           Le délai de réclamation est ouvert. Toute correction passe par une réclamation et une
           réouverture autorisée par le président.
+          {lien}
         </AlertDescription>
       </Alert>
     );

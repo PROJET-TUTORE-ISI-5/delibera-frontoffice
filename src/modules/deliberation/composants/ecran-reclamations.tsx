@@ -1,0 +1,726 @@
+"use client";
+
+import { Plus } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, useTransition } from "react";
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
+import { type DataGridColumn, DataGrid } from "@/components/ui/data-grid";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { FilterSearch } from "@/components/ui/filter";
+import { Input } from "@/components/ui/input";
+import {
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { StatCard } from "@/components/ui/stat-card";
+import { Textarea } from "@/components/ui/textarea";
+import { Timeline, TimelineItem } from "@/components/ui/timeline";
+import { toast } from "@/components/ui/toast";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { formaterDate, formaterDateHeure } from "@/lib/format";
+
+import {
+  autoriserReouverture,
+  chargerEcsContestables,
+  cloturerReclamation,
+  demanderReouverture,
+  enregistrerReclamation,
+} from "../actions-reclamations";
+import { cheminDeliberation, cheminDossier } from "../libelles";
+import type {
+  DeliberationVue,
+  ECContestable,
+  ReclamationVue,
+  SituationVue,
+  StatutReclamation,
+} from "../types";
+
+/**
+ * Réclamations d'une délibération (CU14, maquettes « Réclamations – liste », « Réouverture ») :
+ * le gestionnaire enregistre, demande la réouverture puis clôt ; le président autorise la
+ * réouverture. L'API vérifie le délai et les droits ; l'écran n'offre que les actions permises.
+ */
+
+const STATUTS: Record<StatutReclamation, { libelle: string; variant: BadgeProps["variant"] }> = {
+  RECUE: { libelle: "Reçue", variant: "neutral" },
+  EN_INSTRUCTION: { libelle: "En instruction", variant: "blue" },
+  ACCEPTEE: { libelle: "Acceptée", variant: "success-soft" },
+  REJETEE: { libelle: "Rejetée", variant: "danger-soft" },
+  HORS_DELAI: { libelle: "Hors délai", variant: "warning-soft" },
+};
+const CLOSES: StatutReclamation[] = ["ACCEPTEE", "REJETEE", "HORS_DELAI"];
+const estClose = (r: ReclamationVue) => CLOSES.includes(r.statut);
+
+type Vue = "toutes" | "a-instruire" | "closes";
+
+export function EcranReclamations({
+  deliberation: d,
+  reclamations,
+  situations,
+  peutTraiter,
+  peutAutoriser,
+  fuseau,
+}: {
+  deliberation: DeliberationVue;
+  reclamations: ReclamationVue[];
+  situations: SituationVue[];
+  /** RECLAMATION_TRAITER : enregistrer, demander la réouverture, clore. */
+  peutTraiter: boolean;
+  /** Président du jury (REOUVERTURE_AUTORISER) : autoriser la réouverture. */
+  peutAutoriser: boolean;
+  fuseau: string;
+}) {
+  const [vue, setVue] = useState<Vue>("toutes");
+  const [recherche, setRecherche] = useState("");
+  const [ouverte, setOuverte] = useState<number>();
+  const [nouvelle, setNouvelle] = useState(false);
+
+  const visibles = useMemo(() => {
+    const texte = recherche.trim().toLowerCase();
+    return reclamations.filter(
+      (r) =>
+        (vue === "toutes" || (vue === "closes") === estClose(r)) &&
+        (!texte ||
+          r.numero.toLowerCase().includes(texte) ||
+          r.matricule.toLowerCase().includes(texte) ||
+          `${r.nom} ${r.prenom}`.toLowerCase().includes(texte)),
+    );
+  }, [reclamations, vue, recherche]);
+  const compte = (statuts: StatutReclamation[]) =>
+    reclamations.filter((r) => statuts.includes(r.statut)).length;
+  const aInstruire = reclamations.filter((r) => !estClose(r)).length;
+  const demandeEnAttente = reclamations.find(
+    (r) => r.statut === "EN_INSTRUCTION" && !r.dateReouverture,
+  );
+  const selection = reclamations.find((r) => r.id === ouverte);
+
+  const colonnes: DataGridColumn<ReclamationVue>[] = [
+    { id: "numero", header: "Numéro", accessor: (r) => r.numero, sortable: true },
+    {
+      id: "etudiant",
+      header: "Étudiant",
+      accessor: (r) => `${r.nom} ${r.prenom}`,
+      cell: (r) => (
+        <span>
+          <span className="font-medium">
+            {r.nom} {r.prenom}
+          </span>{" "}
+          <span className="text-fg-tertiary">· {r.matricule}</span>
+        </span>
+      ),
+    },
+    {
+      id: "objet",
+      header: "Objet",
+      accessor: (r) => r.objet,
+      cell: (r) => (
+        <span className="line-clamp-1">
+          {r.objet}
+          {r.ec ? <span className="text-fg-tertiary"> · {r.ec}</span> : null}
+        </span>
+      ),
+    },
+    {
+      id: "depot",
+      header: "Déposée le",
+      accessor: (r) => r.dateDepot,
+      cell: (r) => formaterDate(r.dateDepot, fuseau),
+      sortable: true,
+    },
+    {
+      id: "statut",
+      header: "Statut",
+      accessor: (r) => r.statut,
+      cell: (r) => (
+        <Badge variant={STATUTS[r.statut].variant} size="sm">
+          {STATUTS[r.statut].libelle}
+        </Badge>
+      ),
+    },
+    {
+      id: "issue",
+      header: "Issue",
+      accessor: (r) => r.issue ?? "",
+      cell: (r) => <span className="line-clamp-1 text-fg-secondary">{r.issue ?? "—"}</span>,
+    },
+    {
+      id: "action",
+      header: "",
+      accessor: (r) => r.id,
+      cell: (r) => (
+        <span className="font-medium text-brand-blue">{estClose(r) ? "Voir" : "Instruire"}</span>
+      ),
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <BandeauDelai deliberation={d} fuseau={fuseau} />
+      {demandeEnAttente && peutAutoriser && d.statut === "CLOTUREE" ? (
+        <Alert variant="warning">
+          <AlertTitle>Réouverture demandée</AlertTitle>
+          <AlertDescription>
+            {demandeEnAttente.demandeePar ?? "Le gestionnaire"} demande la réouverture sur la
+            réclamation {demandeEnAttente.numero}.{" "}
+            <button
+              type="button"
+              className="font-medium underline"
+              onClick={() => setOuverte(demandeEnAttente.id)}
+            >
+              Instruire la demande
+            </button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard value={compte(["RECUE"])} label="Reçues" tone="neutral" />
+        <StatCard value={compte(["EN_INSTRUCTION"])} label="En instruction" tone="brand" />
+        <StatCard value={compte(["ACCEPTEE"])} label="Acceptées" tone="success" />
+        <StatCard
+          value={compte(["REJETEE", "HORS_DELAI"])}
+          label="Rejetées"
+          tone="danger"
+          hint={
+            compte(["HORS_DELAI"]) > 0 ? `dont ${compte(["HORS_DELAI"])} hors délai` : undefined
+          }
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          aria-label="Réclamations affichées"
+          value={vue}
+          onValueChange={(v) => v && setVue(v as Vue)}
+        >
+          <ToggleGroupItem value="toutes">Toutes ({reclamations.length})</ToggleGroupItem>
+          <ToggleGroupItem value="a-instruire">À instruire ({aInstruire})</ToggleGroupItem>
+          <ToggleGroupItem value="closes">
+            Closes ({reclamations.length - aInstruire})
+          </ToggleGroupItem>
+        </ToggleGroup>
+        <div className="flex flex-wrap gap-2">
+          <FilterSearch
+            value={recherche}
+            onValueChange={setRecherche}
+            placeholder="Numéro, matricule ou nom"
+          />
+          {peutTraiter && d.datePublication ? (
+            <Button variant="primary" onClick={() => setNouvelle(true)}>
+              <Plus />
+              Enregistrer une réclamation
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      <DataGrid<ReclamationVue>
+        data={visibles}
+        columns={colonnes}
+        getRowId={(r) => String(r.id)}
+        onRowClick={(r) => setOuverte(r.id)}
+        pageSize={50}
+        emptyTitle="Aucune réclamation"
+        emptyDescription={
+          d.datePublication
+            ? "Aucune réclamation ne correspond à ces filtres."
+            : "Les réclamations se déposent après la publication des résultats."
+        }
+      />
+
+      {selection ? (
+        <FicheReclamation
+          key={`${selection.id}-${selection.verrou}`}
+          reclamation={selection}
+          deliberation={d}
+          situationId={
+            situations.find((s) => s.inscriptionAnnuelleId === selection.inscriptionAnnuelleId)?.id
+          }
+          peutTraiter={peutTraiter}
+          peutAutoriser={peutAutoriser}
+          fuseau={fuseau}
+          onFermer={() => setOuverte(undefined)}
+        />
+      ) : null}
+      {nouvelle ? (
+        <DialogueNouvelleReclamation
+          deliberation={d}
+          situations={situations}
+          onFermer={() => setNouvelle(false)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function BandeauDelai({
+  deliberation: d,
+  fuseau,
+}: {
+  deliberation: DeliberationVue;
+  fuseau: string;
+}) {
+  if (d.statut === "ROUVERTE") {
+    return (
+      <Alert variant="warning">
+        <AlertTitle>Délibération rouverte</AlertTitle>
+        <AlertDescription>
+          Le jury corrige les dossiers concernés, puis le président valide et clôture de nouveau. La
+          réclamation pourra alors être acceptée, et les résultats publiés à nouveau.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  if (!d.datePublication) {
+    return (
+      <Alert variant="neutral">
+        <AlertDescription>
+          Résultats non publiés : les réclamations se déposent après la publication.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  return (
+    <Alert variant="info">
+      <AlertTitle>Résultats publiés le {formaterDate(d.datePublication, fuseau)}</AlertTitle>
+      <AlertDescription>
+        Le délai de réclamation part de cette date ; sa durée est un paramètre de délibération. Une
+        réclamation déposée après est enregistrée puis close hors délai.
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+type Action = "demande" | "autorisation" | "cloture";
+
+function FicheReclamation({
+  reclamation: r,
+  deliberation: d,
+  situationId,
+  peutTraiter,
+  peutAutoriser,
+  fuseau,
+  onFermer,
+}: {
+  reclamation: ReclamationVue;
+  deliberation: DeliberationVue;
+  situationId: number | undefined;
+  peutTraiter: boolean;
+  peutAutoriser: boolean;
+  fuseau: string;
+  onFermer: () => void;
+}) {
+  const router = useRouter();
+  const [action, setAction] = useState<Action>();
+  const [texte, setTexte] = useState("");
+  const [issue, setIssue] = useState<"ACCEPTEE" | "REJETEE">("REJETEE");
+  const [erreur, setErreur] = useState<string>();
+  const [enCours, demarrer] = useTransition();
+
+  const close = estClose(r);
+  // Acceptée seulement après une réouverture postérieure au dépôt, suivie d'une nouvelle
+  // clôture (décision 0023 de l'API) ; l'API le vérifie aussi.
+  const corrigee =
+    !!r.dateReouverture &&
+    d.statut === "CLOTUREE" &&
+    !!d.dateCloture &&
+    d.dateCloture > r.dateReouverture;
+  const actions: { id: Action; libelle: string }[] = [
+    ...(peutTraiter && r.statut === "RECUE" && d.statut === "CLOTUREE"
+      ? [{ id: "demande" as const, libelle: "Demander la réouverture" }]
+      : []),
+    ...(peutAutoriser &&
+    r.statut === "EN_INSTRUCTION" &&
+    !r.dateReouverture &&
+    d.statut === "CLOTUREE"
+      ? [{ id: "autorisation" as const, libelle: "Autoriser la réouverture" }]
+      : []),
+    ...(peutTraiter && !close ? [{ id: "cloture" as const, libelle: "Clore la réclamation" }] : []),
+  ];
+
+  function choisir(a: Action) {
+    setAction(a);
+    setTexte("");
+    setErreur(undefined);
+    setIssue(a === "cloture" && corrigee ? "ACCEPTEE" : "REJETEE");
+  }
+
+  function envoyer() {
+    if (!action) return;
+    if (!texte.trim()) {
+      setErreur(action === "cloture" ? "L’issue est obligatoire." : "Le motif est obligatoire.");
+      return;
+    }
+    demarrer(async () => {
+      const resultat =
+        action === "demande"
+          ? await demanderReouverture(r.id, texte)
+          : action === "autorisation"
+            ? await autoriserReouverture(d.id, r.id, texte)
+            : await cloturerReclamation(r.id, issue, texte);
+      if (!resultat.ok) {
+        setErreur(resultat.message);
+        return;
+      }
+      toast.success(
+        action === "demande"
+          ? "Réouverture demandée"
+          : action === "autorisation"
+            ? "Délibération rouverte"
+            : "Réclamation close",
+        {
+          description:
+            action === "demande"
+              ? "Le président du jury doit l’autoriser."
+              : action === "autorisation"
+                ? "Le jury peut corriger les dossiers, puis valider de nouveau."
+                : `${r.numero} : ${STATUTS[issue].libelle.toLowerCase()}.`,
+        },
+      );
+      setAction(undefined);
+      router.refresh();
+    });
+  }
+
+  return (
+    <Sheet open onOpenChange={(o) => !o && onFermer()}>
+      <SheetContent className="sm:max-w-lg">
+        <SheetHeader>
+          <SheetTitle className="flex items-center gap-2">
+            {r.numero}
+            <Badge variant={STATUTS[r.statut].variant} size="sm">
+              {STATUTS[r.statut].libelle}
+            </Badge>
+          </SheetTitle>
+          <SheetDescription>
+            {r.nom} {r.prenom} · {r.matricule}
+          </SheetDescription>
+        </SheetHeader>
+        <SheetBody className="flex flex-col gap-5">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            <dt className="text-fg-tertiary">Contestation</dt>
+            <dd>{r.ec ? `EC ${r.ec}` : "Décision du jury"}</dd>
+            <dt className="text-fg-tertiary">Objet</dt>
+            <dd>{r.objet}</dd>
+            <dt className="text-fg-tertiary">Motif</dt>
+            <dd className="whitespace-pre-line">{r.motif}</dd>
+            {r.issue ? (
+              <>
+                <dt className="text-fg-tertiary">Issue</dt>
+                <dd>{r.issue}</dd>
+              </>
+            ) : null}
+          </dl>
+          {situationId ? (
+            <Link
+              href={cheminDossier(d.id, situationId)}
+              className="text-sm font-medium text-brand-blue hover:underline"
+            >
+              Ouvrir le dossier de l’étudiant
+            </Link>
+          ) : null}
+          <Timeline>
+            <TimelineItem
+              tone="neutral"
+              title="Réclamation enregistrée"
+              time={formaterDate(r.dateDepot, fuseau)}
+            >
+              {r.enregistreePar ? (
+                <p className="text-xs text-fg-tertiary">par {r.enregistreePar}</p>
+              ) : null}
+            </TimelineItem>
+            {r.dateDemande ? (
+              <TimelineItem
+                tone="brand"
+                title="Réouverture demandée"
+                time={formaterDateHeure(`${r.dateDemande}Z`, fuseau)}
+              >
+                <p className="text-xs text-fg-tertiary">
+                  {r.motifDemande}
+                  {r.demandeePar ? ` · ${r.demandeePar}` : ""}
+                </p>
+              </TimelineItem>
+            ) : null}
+            {r.dateReouverture ? (
+              <TimelineItem
+                tone="warning"
+                title="Réouverture autorisée"
+                time={formaterDateHeure(`${r.dateReouverture}Z`, fuseau)}
+              >
+                <p className="text-xs text-fg-tertiary">
+                  {r.motifReouverture}
+                  {r.autoriseePar ? ` · ${r.autoriseePar}` : ""}
+                </p>
+              </TimelineItem>
+            ) : null}
+            {r.dateCloture ? (
+              <TimelineItem
+                tone={r.statut === "ACCEPTEE" ? "success" : "danger"}
+                title={`Close : ${STATUTS[r.statut].libelle.toLowerCase()}`}
+                time={formaterDateHeure(`${r.dateCloture}Z`, fuseau)}
+              />
+            ) : null}
+          </Timeline>
+
+          {r.dateReouverture && !close && d.statut === "ROUVERTE" ? (
+            <Alert variant="warning">
+              <AlertDescription>
+                Délibération rouverte : corrigez le dossier, puis le président valide et clôture de
+                nouveau.{" "}
+                <Link href={cheminDeliberation(d.id)} className="font-medium underline">
+                  Tableau de bord
+                </Link>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          {action ? (
+            <section className="flex flex-col gap-3 rounded-md border border-border-subtle p-4">
+              <h3 className="text-sm font-semibold">
+                {actions.find((a) => a.id === action)?.libelle}
+              </h3>
+              {action === "autorisation" ? (
+                <Alert variant="warning">
+                  <AlertDescription>
+                    La délibération passera au statut « rouverte » : le jury pourra de nouveau
+                    statuer, relever et recalculer. Votre autorisation est journalisée.
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+              {action === "cloture" ? (
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  aria-label="Issue de la réclamation"
+                  value={issue}
+                  onValueChange={(v) => v && setIssue(v as "ACCEPTEE" | "REJETEE")}
+                >
+                  <ToggleGroupItem value="ACCEPTEE" disabled={!corrigee}>
+                    Acceptée
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="REJETEE">Rejetée</ToggleGroupItem>
+                </ToggleGroup>
+              ) : null}
+              {action === "cloture" && !corrigee ? (
+                <p className="text-xs text-fg-tertiary">
+                  Acceptée seulement après une réouverture suivie d’une nouvelle clôture.
+                </p>
+              ) : null}
+              <Field invalid={!!erreur}>
+                <FieldLabel htmlFor="texte-action" required>
+                  {action === "cloture" ? "Issue" : "Motif"}
+                </FieldLabel>
+                <Textarea
+                  id="texte-action"
+                  value={texte}
+                  onChange={(e) => setTexte(e.target.value)}
+                  rows={3}
+                />
+                {erreur ? <FieldError>{erreur}</FieldError> : null}
+              </Field>
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" onClick={() => setAction(undefined)}>
+                  Annuler
+                </Button>
+                <Button
+                  variant={action === "autorisation" ? "destructive" : "primary"}
+                  onClick={envoyer}
+                  loading={enCours}
+                >
+                  {action === "demande"
+                    ? "Envoyer la demande"
+                    : action === "autorisation"
+                      ? "Autoriser la réouverture"
+                      : "Clore"}
+                </Button>
+              </div>
+            </section>
+          ) : null}
+        </SheetBody>
+        {!action && actions.length > 0 ? (
+          <SheetFooter className="flex flex-wrap justify-end gap-2">
+            {actions.map((a, i) => (
+              <Button
+                key={a.id}
+                variant={i === 0 ? "primary" : "secondary"}
+                onClick={() => choisir(a.id)}
+              >
+                {a.libelle}
+              </Button>
+            ))}
+          </SheetFooter>
+        ) : null}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+const DECISION = "DECISION";
+
+function DialogueNouvelleReclamation({
+  deliberation: d,
+  situations,
+  onFermer,
+}: {
+  deliberation: DeliberationVue;
+  situations: SituationVue[];
+  onFermer: () => void;
+}) {
+  const router = useRouter();
+  const [situationId, setSituationId] = useState<string>();
+  const [ecs, setEcs] = useState<ECContestable[]>([]);
+  const [contestation, setContestation] = useState<string>(DECISION);
+  const [objet, setObjet] = useState("");
+  const [motif, setMotif] = useState("");
+  const [erreur, setErreur] = useState<string>();
+  const [chargement, demarrerChargement] = useTransition();
+  const [enCours, demarrer] = useTransition();
+  const situation = situations.find((s) => String(s.id) === situationId);
+
+  function choisirEtudiant(v: string) {
+    setSituationId(v || undefined);
+    setContestation(DECISION);
+    setEcs([]);
+    if (!v) return;
+    demarrerChargement(async () => {
+      const resultat = await chargerEcsContestables(Number(v));
+      if (resultat.ok) setEcs(resultat.valeur);
+    });
+  }
+
+  function envoyer() {
+    if (!situation) {
+      setErreur("Choisissez l’étudiant.");
+      return;
+    }
+    if (!objet.trim() || !motif.trim()) {
+      setErreur("L’objet et le motif sont obligatoires.");
+      return;
+    }
+    demarrer(async () => {
+      const resultat = await enregistrerReclamation(d.id, {
+        inscriptionAnnuelleId: situation.inscriptionAnnuelleId,
+        resultatEcId: contestation === DECISION ? undefined : Number(contestation),
+        objet,
+        motif,
+      });
+      if (!resultat.ok) {
+        setErreur(resultat.message);
+        return;
+      }
+      if (resultat.valeur.statut === "HORS_DELAI") {
+        toast.warning("Réclamation hors délai", {
+          description: `${resultat.valeur.numero} est enregistrée puis close : déposée après le délai.`,
+        });
+      } else {
+        toast.success("Réclamation enregistrée", { description: resultat.valeur.numero });
+      }
+      onFermer();
+      router.refresh();
+    });
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onFermer()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Enregistrer une réclamation</DialogTitle>
+          <DialogDescription>
+            Sur une note d’EC ou sur la décision. Après le délai, la réclamation est enregistrée
+            puis close hors délai.
+          </DialogDescription>
+        </DialogHeader>
+        <Field>
+          <FieldLabel htmlFor="etudiant" required>
+            Étudiant
+          </FieldLabel>
+          <Combobox
+            id="etudiant"
+            options={situations.map((s) => ({
+              value: String(s.id),
+              label: `${s.nom} ${s.prenom} · ${s.matricule}`,
+            }))}
+            value={situationId}
+            onValueChange={choisirEtudiant}
+            placeholder="Nom ou matricule"
+            searchPlaceholder="Nom ou matricule"
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="contestation" required>
+            Contestation
+          </FieldLabel>
+          <Combobox
+            id="contestation"
+            options={[
+              { value: DECISION, label: "Décision du jury" },
+              ...ecs.map((e) => ({
+                value: String(e.resultatEcId),
+                label: `${e.code} · ${e.libelle}`,
+              })),
+            ]}
+            value={contestation}
+            onValueChange={(v) => setContestation(v || DECISION)}
+            disabled={!situation || chargement}
+          />
+          <FieldDescription>Les EC de la situation en vigueur de l’étudiant.</FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="objet" required>
+            Objet
+          </FieldLabel>
+          <Input
+            id="objet"
+            value={objet}
+            onChange={(e) => setObjet(e.target.value)}
+            placeholder="Ex. note d’examen mal reportée"
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="motif-reclamation" required>
+            Motif
+          </FieldLabel>
+          <Textarea
+            id="motif-reclamation"
+            value={motif}
+            onChange={(e) => setMotif(e.target.value)}
+            rows={3}
+          />
+        </Field>
+        {erreur ? (
+          <Alert variant="danger">
+            <AlertDescription>{erreur}</AlertDescription>
+          </Alert>
+        ) : null}
+        <DialogFooter>
+          <Button variant="secondary" onClick={onFermer}>
+            Annuler
+          </Button>
+          <Button variant="primary" onClick={envoyer} loading={enCours}>
+            Enregistrer
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

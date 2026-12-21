@@ -11,10 +11,12 @@ import type { PageApi } from "@/modules/referentiel/types";
 import { deliberationFictive, deliberationsFictives, situationsFictives } from "./fictif";
 import { comptesDesignablesFictifs } from "./fictif-cloture";
 import { dossierFictif } from "./fictif-dossier";
+import { reclamationsFictives } from "./fictif-reclamations";
 import type {
   CompteDesignable,
   DeliberationVue,
   DossierVue,
+  ReclamationVue,
   SituationVue,
   StatutDeliberation,
 } from "./types";
@@ -98,6 +100,23 @@ export async function lireComptesDesignables(): Promise<CompteDesignable[] | nul
       email: c.email,
       actif: c.statut === "ACTIF",
     }));
+  } catch (erreur) {
+    if (estErreurApi(erreur) && erreur.status === 403) return null;
+    throw erreur;
+  }
+}
+
+/**
+ * Réclamations d'une délibération, les plus récentes d'abord. `null` sans RECLAMATION_TRAITER
+ * ni REOUVERTURE_AUTORISER (403) : le tableau de bord les ignore alors.
+ */
+export async function lireReclamations(deliberationId: number): Promise<ReclamationVue[] | null> {
+  try {
+    if (config.sessionFictive) {
+      await connection();
+      return reclamationsFictives(deliberationId);
+    }
+    return await lireApi<ReclamationVue[]>(`/deliberations/${deliberationId}/reclamations`);
   } catch (erreur) {
     if (estErreurApi(erreur) && erreur.status === 403) return null;
     throw erreur;

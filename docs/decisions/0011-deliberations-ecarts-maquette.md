@@ -18,6 +18,10 @@ Les maquettes « Suivi de la délibération » et « Dossiers étudiants » ont 
   - composition du jury sur une **page par délibération** `/deliberations/[id]/jury` ; la liste « Composition des jurys » de la maquette viendra avec le sélecteur de délibération, après M8 ;
   - publication : date de publication seule, sans la fin du délai de réclamation (le délai est dans le jeu de paramètres figé, que `GET /deliberations/{id}` ne renvoie pas) ;
   - boutons « Générer le PV » et « Télécharger le PV » : masqués jusqu'au front M8.
+- Lot 4 (décidé le 22/12/2026, sans question ouverte : routes et règles de la décision 0023 de l'API) :
+  - un seul écran `/deliberations/[id]/reclamations` : liste, fiche de la réclamation en panneau latéral (`Sheet`), où se font la demande de réouverture, son autorisation et la clôture ;
+  - l'étudiant se choisit parmi les situations de la délibération, l'EC contesté parmi ceux de sa situation en vigueur (ou « Décision du jury ») ;
+  - « Acceptée » n'est proposée qu'après une réouverture suivie d'une nouvelle clôture, comme l'exige l'API.
 - Données de la séance : rechargées au retour sur l'onglet et après chaque action, sans rafraîchissement périodique ; les conflits passent par le verrou (409 `MODIFICATION_CONCURRENTE`).
 
 ## Écarts avec la maquette du tableau de bord
@@ -44,9 +48,22 @@ Les maquettes « Suivi de la délibération » et « Dossiers étudiants » ont 
 | « Séance prévue le … » | Statut et dates connues (pré-délibération, séance ouverte) | L'API n'a pas de date de séance prévue |
 | Clôture : « PV généré (version 1) » | « Propositions sans décision : elles valent décision » | Le PV relève de M8 ; la règle vient de la décision 0019 de l'API |
 | Publication : « Fin du délai de réclamation : 20/07 (7 jours) », « PV signé le … » | Phrase sur le délai fixé par les paramètres | Délai et signature du PV absents de `GET /deliberations/{id}` |
-| Clôturée : « Demander une réouverture » | Lot 4 | Réclamations et réouverture |
+| Clôturée : « Demander une réouverture » | Dans la fiche de la réclamation, lien « Voir les réclamations » dans le bandeau | Toute réouverture part d'une réclamation reçue (décision 0023 de l'API) |
+
+## Écarts avec les maquettes des réclamations et de la réouverture
+
+| Maquette | Client | Raison |
+| --- | --- | --- |
+| « Délai ouvert jusqu'au 20/07 à 23:59 · 3 jours restants » | Date de publication et phrase sur le délai | `delaiReclamationJours` n'est pas dans `GET /deliberations/{id}` ; l'API classe elle-même une réclamation hors délai |
+| Quatre indicateurs | Les mêmes ; « Rejetées » compte aussi les hors délai (signalés en sous-titre) | `HORS_DELAI` est un cinquième statut |
+| Demande de réouverture : « Dossiers concernés » (plusieurs) | La réclamation seule, qui porte un étudiant | `POST /reclamations/{id}/demande-reouverture` ne prend qu'un motif |
+| Dialogues de demande et d'autorisation sur le tableau de bord | Formulaires dans la fiche de la réclamation ; bandeau « Réouverture demandée » pour le président sur l'écran des réclamations | Le président voit la demande à côté de la réclamation |
+| « Refuser la demande » (président) | Absent | L'API n'a pas de refus ; le gestionnaire clôt la réclamation rejetée |
+| Délibération rouverte : « seul le dossier SJI24-0157 peut être modifié » | Bandeau général « rouverte sur réclamation » | `DeliberationVue` ne porte ni la réclamation ni les dossiers concernés |
+| « PV version 2 », « Télécharger le PV » | Masqués | Front M8 |
 
 ## Conséquences
 
+- Si l'API expose le délai de réclamation figé (et la réclamation qui a rouvert la délibération), le bandeau de la maquette (« jusqu'au …, N jours restants ») pourra être repris.
 - Si l'API expose plus tard les seuils figés, le bandeau de la maquette pourra être repris.
 - Une route de l'API « comptes désignables » (permission `JURY_CONSTITUER`) lèverait l'exigence de `UTILISATEUR_GERER` pour composer un jury.

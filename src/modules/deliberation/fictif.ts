@@ -6,6 +6,7 @@ import { anneesFictives, niveauxFictifs } from "@/modules/referentiel/fictif";
 import type {
   DecisionVue,
   DeliberationVue,
+  ReclamationVue,
   RelevementVue,
   EtatDecision,
   RapportPreDeliberation,
@@ -32,6 +33,10 @@ export type Stockage = {
   relevements: Map<number, RelevementVue[]>;
   /** Date de calcul, par situation. */
   datesCalcul: Map<number, string>;
+  /** Réclamations, les plus récentes d'abord (lot 4). */
+  reclamations: ReclamationVue[];
+  /** Dernière réouverture, par délibération (absente de DeliberationVue). */
+  datesReouverture: Map<number, string>;
 };
 
 const NOMS = ["ADA", "BEKO", "DIMA", "ELONG", "FOMEN", "GANA", "HEKO", "IBOLO", "JEMBA", "KONO"];
@@ -92,7 +97,9 @@ function deliberation(
   anneeId: number,
   niveauId: number,
   statut: StatutDeliberation,
-  dates: Partial<Pick<DeliberationVue, "datePreDeliberation" | "dateSeance" | "dateCloture">>,
+  dates: Partial<
+    Pick<DeliberationVue, "datePreDeliberation" | "dateSeance" | "dateCloture" | "datePublication">
+  >,
 ): DeliberationVue {
   const annee = anneesFictives().find((a) => a.id === anneeId)!;
   const niveau = niveauxFictifs().find((n) => n.id === niveauId)!;
@@ -130,9 +137,63 @@ function deliberation(
     datePreDeliberation: dates.datePreDeliberation ?? null,
     dateSeance: dates.dateSeance ?? null,
     dateCloture: dates.dateCloture ?? null,
-    datePublication: null,
+    datePublication: dates.datePublication ?? null,
     verrou: 0,
   };
+}
+
+/** Date et heure UTC d'il y a `jours` jours, au format de l'API (sans fuseau). */
+function ilYA(jours: number): string {
+  return new Date(Date.now() - jours * 86_400_000).toISOString().slice(0, 19);
+}
+
+/** Réclamations fictives d'Ing 1 2025-2026 (délibération 3) : une reçue, une rejetée. */
+function reclamationsInitiales(situations: SituationVue[]): ReclamationVue[] {
+  const etudiant = (s: SituationVue) => ({
+    inscriptionAnnuelleId: s.inscriptionAnnuelleId,
+    matricule: s.matricule,
+    nom: s.nom,
+    prenom: s.prenom,
+  });
+  const base = {
+    deliberationId: 3,
+    resultatEcId: null,
+    ec: null,
+    issue: null,
+    dateCloture: null,
+    enregistreePar: "Session Exemple",
+    motifDemande: null,
+    dateDemande: null,
+    demandeePar: null,
+    motifReouverture: null,
+    dateReouverture: null,
+    autoriseePar: null,
+    verrou: 0,
+  };
+  return [
+    {
+      ...base,
+      id: 2,
+      numero: "REC-2026-002",
+      ...etudiant(situations[15]!),
+      objet: "Contestation de la décision",
+      motif: "Exemple fictif : l'étudiant conteste l'ajournement à 42 crédits.",
+      dateDepot: ilYA(1).slice(0, 10),
+      statut: "RECUE",
+    },
+    {
+      ...base,
+      id: 1,
+      numero: "REC-2026-001",
+      ...etudiant(situations[6]!),
+      objet: "Barème de l'examen",
+      motif: "Exemple fictif : barème jugé trop sévère.",
+      dateDepot: ilYA(2).slice(0, 10),
+      statut: "REJETEE",
+      issue: "Barème conforme au règlement.",
+      dateCloture: ilYA(1),
+    },
+  ];
 }
 
 function initial(): Stockage {
@@ -140,10 +201,12 @@ function initial(): Stockage {
     deliberations: [
       deliberation(1, 2, 11, "PRE_DELIBEREE", { datePreDeliberation: "2026-12-18T17:05:00" }),
       deliberation(2, 2, 12, "EN_PREPARATION", {}),
+      // Clôturée puis publiée il y a deux jours : le délai de réclamation (7 jours) court.
       deliberation(3, 1, 11, "CLOTUREE", {
-        datePreDeliberation: "2026-07-02T09:00:00",
-        dateSeance: "2026-07-03T08:00:00",
-        dateCloture: "2026-07-03T12:30:00",
+        datePreDeliberation: ilYA(5).slice(0, 10) + "T09:00:00",
+        dateSeance: ilYA(4).slice(0, 10) + "T08:00:00",
+        dateCloture: ilYA(3).slice(0, 10) + "T12:30:00",
+        datePublication: ilYA(2).slice(0, 10),
       }),
     ],
     situations: new Map([
@@ -163,6 +226,8 @@ function initial(): Stockage {
     notesRelevees: new Map(),
     relevements: new Map(),
     datesCalcul: new Map(),
+    reclamations: reclamationsInitiales(situationsInitiales(3)),
+    datesReouverture: new Map(),
   };
 }
 

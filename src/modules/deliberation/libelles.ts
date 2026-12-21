@@ -38,6 +38,11 @@ export function cheminDeliberation(id: number): `/deliberations/${number}` {
   return `/deliberations/${id}`;
 }
 
+/** Réclamations d'une délibération (CU14). */
+export function cheminReclamations(id: number): `/deliberations/${number}/reclamations` {
+  return `/deliberations/${id}/reclamations`;
+}
+
 /** Dossier d'un étudiant : une version de sa situation. */
 export function cheminDossier(
   deliberationId: number,

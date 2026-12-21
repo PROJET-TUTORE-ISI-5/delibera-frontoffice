@@ -62,6 +62,7 @@ export function TableauDeBord({
   peutValider = false,
   peutPublier = false,
   peutComposerJury = false,
+  peutReclamations = false,
   fictif,
   fuseau,
 }: {
@@ -77,6 +78,8 @@ export function TableauDeBord({
   peutPublier?: boolean;
   /** JURY_CONSTITUER : composer le jury. */
   peutComposerJury?: boolean;
+  /** RECLAMATION_TRAITER ou président du jury : lien vers les réclamations. */
+  peutReclamations?: boolean;
   fictif: boolean;
   fuseau: string;
 }) {
@@ -178,7 +181,7 @@ export function TableauDeBord({
           <AlertDescription>{erreur}</AlertDescription>
         </Alert>
       ) : null}
-      <BandeauCloture deliberation={d} fuseau={fuseau} />
+      <BandeauCloture deliberation={d} fuseau={fuseau} lienReclamations={peutReclamations} />
       {rapport ? <RapportLancement rapport={rapport} /> : null}
       {lancement ? (
         <Alert variant="info">

@@ -274,3 +274,44 @@ export type CompteDesignable = {
   email: string;
   actif: boolean;
 };
+
+export const STATUTS_RECLAMATION = [
+  "RECUE",
+  "EN_INSTRUCTION",
+  "ACCEPTEE",
+  "REJETEE",
+  "HORS_DELAI",
+] as const;
+export type StatutReclamation = (typeof STATUTS_RECLAMATION)[number];
+
+/** Réclamation (CU14), avec la demande de réouverture et son autorisation. */
+export type ReclamationVue = {
+  id: number;
+  numero: string;
+  deliberationId: number;
+  inscriptionAnnuelleId: number;
+  matricule: string;
+  nom: string;
+  prenom: string;
+  /** Résultat d'EC contesté ; nul si la réclamation porte sur la décision. */
+  resultatEcId: number | null;
+  ec: string | null;
+  objet: string;
+  motif: string;
+  /** Date sans heure. */
+  dateDepot: string;
+  statut: StatutReclamation;
+  issue: string | null;
+  dateCloture: string | null;
+  enregistreePar: string | null;
+  motifDemande: string | null;
+  dateDemande: string | null;
+  demandeePar: string | null;
+  motifReouverture: string | null;
+  dateReouverture: string | null;
+  autoriseePar: string | null;
+  verrou: number;
+};
+
+/** EC qu'une réclamation peut contester : ceux de la situation en vigueur. */
+export type ECContestable = { resultatEcId: number; code: string; libelle: string };
