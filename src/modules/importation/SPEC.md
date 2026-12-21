@@ -11,7 +11,7 @@ Seule porte d'entrée des données (BNF11) : le gestionnaire téléverse des fic
 
 ## 2. Écrans
 
-| Écran | Route du client [Proposition] | Cas | Accès | Composants du design system |
+| Écran | Route du client | Cas | Accès | Composants du design system |
 | --- | --- | --- | --- | --- |
 | Import en quatre étapes (maquette 3) | `/import` | CU03 | `DONNEES_IMPORTER` | `Stepper`, `FileField`, `DataGrid`, `Checkbox`, `Alert`, `Select` |
 | Notes de rattrapage | `/import?type=NOTES_RATTRAPAGE` | CU07 | `RATTRAPAGE_SAISIR` | Idem |
@@ -22,9 +22,9 @@ Seule porte d'entrée des données (BNF11) : le gestionnaire téléverse des fic
 
 Les quatre étapes (maquette 3) :
 
-1. **Type et année** : type de données (`ETUDIANTS_INSCRIPTIONS`, `MAQUETTE`, `INSCRIPTIONS_PEDAGOGIQUES`, `NOTES`, `NOTES_RATTRAPAGE`, `ACQUIS`), année académique **ouverte** (et niveau et session pour le rattrapage). Lien « Télécharger le modèle ». Les modèles sont **provisoires** (décision 0009) : la correspondance de l'étape 3 absorbe les écarts avec les exports des écoles.
+1. **Type et année** : type de données (`ETUDIANTS_INSCRIPTIONS`, `MAQUETTE`, `INSCRIPTIONS_PEDAGOGIQUES`, `NOTES`, `NOTES_RATTRAPAGE`, `ACQUIS`), année académique **ouverte**. L'API ne demande ni niveau ni session : le fichier les porte (fiche 0010). Lien « Télécharger le modèle ». Les modèles sont **provisoires** (décision 0009) : la correspondance de l'étape 3 absorbe les écarts avec les exports des écoles.
 2. **Fichier** : `FileField` (glisser-déposer), `.xlsx` ou `.csv`, 10 Mo au plus (contrôle local avant l'envoi). Envoi par `api.televerser("/imports", formulaire)` : l'API renvoie l'**aperçu**.
-3. **Correspondance et contrôle** : correspondance proposée entre les colonnes du fichier et le modèle (modifiable) ; `DataGrid` des lignes valides et des anomalies, avec le motif de chaque anomalie ; `Checkbox` pour exclure une ligne. Même fichier déjà importé (empreinte SHA-256) : `Alert` d'avertissement.
+3. **Correspondance et contrôle** : correspondance proposée entre les colonnes du fichier et le modèle (modifiable) ; `DataGrid` des anomalies, avec le motif de chaque anomalie, et des 20 premières lignes ; `Checkbox` pour exclure une ligne affichée, champ de numéros (« 45, 102-104 ») pour les autres (décidé le 21/12/2026). Une ligne en anomalie n'est jamais importée. Si la correspondance est modifiée, les anomalies affichées valent pour la correspondance proposée : l'API recontrôle chaque ligne à la validation et le rapport donne les anomalies finales (décidé le 21/12/2026). Même fichier déjà importé (empreinte SHA-256) : `Alert` d'avertissement.
 4. **Validation et rapport** : nombre de lignes importées, exclues et en anomalie ; lien vers l'historique.
 
 L'aperçu est conservé **24 heures** par l'API (décision 0009). Passé ce délai, la validation échoue (404) : le client propose de téléverser à nouveau le fichier, en gardant le type et l'année choisis.
@@ -37,7 +37,7 @@ L'aperçu est conservé **24 heures** par l'API (décision 0009). Passé ce dél
 
 Règles :
 - Rien n'est enregistré avant l'étape 4 : le texte de l'interface le dit.
-- Rattrapage (CU07) : une note RAT sur un EC déjà validé est **signalée** ; le gestionnaire la confirme ou l'exclut. Délibération en séance ou clôturée : import refusé (message de l'API).
+- Rattrapage (CU07) : une note RAT sur un EC déjà validé devait être **signalée** pour confirmation ; l'API ne le fait pas, le client non plus (reporté le 21/12/2026, question 5). Délibération en séance ou clôturée : import refusé (message de l'API).
 - Import de notes (CU03) : une ligne qui vise une délibération clôturée apparaît parmi les anomalies (`DELIBERATION_CLOTUREE`), avec le rappel de la réouverture (CU14) (décision 0009).
 - Données affichées dans les aperçus : fictives en démonstration ; jamais d'export de ces aperçus vers le navigateur (pas de stockage local).
 
@@ -52,7 +52,7 @@ Règles :
 | GET | `/etudiants`, `/etudiants/{id}`, `/inscriptions-annuelles?anneeId=&niveauId=` | Consultation (`DOSSIER_CONSULTER`) |
 | POST | `/notes` (inscription pédagogique, évaluation, valeur, statut) | Saisie ou correction d'une note (`NOTE_SAISIR`) (décision 0009) |
 
-Toutes **[Proposition]** tant qu'elles ne sont pas dans le Swagger. Le relais transmet le fichier en flux ; Nginx accepte 12 Mo.
+Routes codées dans l'API (Swagger, `ImportController`) ; `GET /imports/modeles/{type}` prend `format=XLSX|CSV`. Le relais transmet le fichier en flux ; Nginx accepte 12 Mo.
 
 ## 5. Erreurs à gérer
 
@@ -87,3 +87,4 @@ Tranchées le 18/12/2026 (décision 0009 de l'API) :
 Reste ouverte :
 
 4. Emplacement de l'écran de saisie manuelle : aucune maquette Figma hors rattrapage. Proposition : action « Corriger la note » dans le dossier de l'étudiant (M7). À valider avec le designer.
+5. Note RAT sur un EC déjà validé en session normale : la ligne devait être signalée pour confirmation (SPEC de l'API, CU07), mais l'API n'a ni code d'anomalie ni avertissement pour ce cas. Reporté le 21/12/2026 : à traiter dans un lot de l'API si l'équipe le confirme, puis dans le client.

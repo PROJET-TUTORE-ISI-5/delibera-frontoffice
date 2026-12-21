@@ -24,6 +24,8 @@ export const ROUTES = {
   monCompte: "/mon-compte",
   deliberations: "/deliberations",
   importation: "/import",
+  /** Historique des imports (M5, CU03). */
+  historiqueImports: "/import/historique",
   referentiel: "/referentiel",
   regles: "/regles",
   /** Éditeur d'une nouvelle règle de passage (M4, CU02). */
