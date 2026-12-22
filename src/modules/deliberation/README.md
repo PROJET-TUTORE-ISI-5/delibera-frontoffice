@@ -79,10 +79,12 @@ Spécifications : [SPEC.md](SPEC.md). Choix et écarts avec Figma : [fiche 0011]
 | --- | --- |
 | `actions.test.ts` | routes et corps envoyés ; messages (délibération existante, aucun paramètre actif, séance déjà ouverte, jury non constitué) |
 | `fictif.test.ts` | cycle création → pré-délibération → séance ; unicité ; année non ouverte ; relance en nouvelle version ; T03 (42 crédits à délibérer) |
-| `composants/tableau-de-bord.test.tsx` | filtre par indicateur ; ouverture de séance confirmée ; aucune action en séance ou sans permission ; invitation à lancer |
+| `dossiers.test.ts` | cas critique gardé après décision ; non statués ; alertes |
+| `hooks/use-envoi-repris.test.tsx` | délais 5-10-20-30 s ; renvoi de la même saisie après le compte à rebours ou au retour du réseau ; abandon ; réponse sans coupure transmise telle quelle |
+| `composants/tableau-de-bord.test.tsx` | filtre par indicateur ; onglets cas critiques et non statués, alertes ; ouverture de séance confirmée ; aucune action en séance ou sans permission ; invitation à lancer |
 | `actions-dossier.test.ts` | routes et corps ; motif et UE exigés avant l'appel ; conflit 409 ; note au-delà de 20 refusée |
 | `fictif-dossier.test.ts` | T03 (options), T07 (dette, aucune option), T04 (relèvement → nouvelle version ADMIS, l'ancienne consultable), séance fermée, verrou périmé, décision en lot |
-| `composants/dossier-etudiant.test.tsx` | options affichées ; rien à modifier hors jury ou après clôture ; UE et motif exigés ; envoi avec le verrou ; conflit : rechargement, motif conservé |
+| `composants/dossier-etudiant.test.tsx` | options affichées ; rien à modifier hors jury ou après clôture ; UE et motif exigés ; envoi avec le verrou ; conflit : rechargement, motif conservé ; coupure : saisie gardée et verrouillée, renvoi identique, conflit après coupure signalé |
 | `actions-cloture.test.ts` | jury (corps, président et membre exigés, détail de `JURY_INVALIDE`) ; synthèse, validation, publication ; dossiers en attente |
 | `fictif-cloture.test.ts` | jury : dates de désignation gardées, compte inactif, doublon ; validation refusée avec dossiers en attente ou hors séance ; clôture puis publication unique ; jury figé |
 | `composants/composition-jury.test.tsx` | contrôles ; membre ou président au compte inactif (`compteActif`) à remplacer ; ajout et enregistrement ; lecture seule après clôture |

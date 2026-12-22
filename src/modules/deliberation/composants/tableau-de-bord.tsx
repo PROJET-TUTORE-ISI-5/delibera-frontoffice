@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { DecisionBadge } from "@/components/ui/badge";
+import { Badge, DecisionBadge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { DataGrid, type DataGridColumn } from "@/components/ui/data-grid";
@@ -16,9 +16,11 @@ import { FilterBar, FilterSearch } from "@/components/ui/filter";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { StatCard } from "@/components/ui/stat-card";
 import { toast } from "@/components/ui/toast";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formaterDateHeure } from "@/lib/format";
 
 import { lancerPreDeliberation, ouvrirSeance } from "../actions";
+import { alertes, dansVue, estCasCritique, estNonStatue, type VueDossiers } from "../dossiers";
 import { cleSituations, useSituations } from "../hooks/use-situations";
 import { cheminDeliberation, cheminDossier, estOuverteAuJury, libelleEtat } from "../libelles";
 import { ActionsCloture, BandeauCloture } from "./cloture-deliberation";
@@ -89,6 +91,7 @@ export function TableauDeBord({
   const router = useRouter();
   const client = useQueryClient();
   const situations = useSituations(d.id, initiales, fictif);
+  const [vue, setVue] = useState<VueDossiers>("tous");
   const [etat, setEtat] = useState<string>(TOUS);
   /** Carte d'indicateur active ; exclusive avec le menu « État ». */
   const [carte, setCarte] = useState<string>();
@@ -109,6 +112,7 @@ export function TableauDeBord({
     const texte = recherche.trim().toLowerCase();
     return situations.filter(
       (s) =>
+        dansVue(s, vue) &&
         (indicateur
           ? indicateur.etats.includes(s.etatRetenu)
           : etat === TOUS || s.etatRetenu === etat) &&
@@ -117,7 +121,9 @@ export function TableauDeBord({
           s.matricule.toLowerCase().includes(texte) ||
           `${s.nom} ${s.prenom}`.toLowerCase().includes(texte)),
     );
-  }, [situations, etat, indicateur, filiere, recherche]);
+  }, [situations, vue, etat, indicateur, filiere, recherche]);
+  const critiques = situations.filter(estCasCritique).length;
+  const nonStatues = situations.filter(estNonStatue).length;
 
   function choisirEtat(valeur: string) {
     setEtat(valeur);
@@ -219,6 +225,17 @@ export function TableauDeBord({
         <>
           <FilterBar>
             <div className="flex flex-wrap gap-2">
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                aria-label="Dossiers affichés"
+                value={vue}
+                onValueChange={(v) => v && setVue(v as VueDossiers)}
+              >
+                <ToggleGroupItem value="tous">Tous ({situations.length})</ToggleGroupItem>
+                <ToggleGroupItem value="critiques">Cas critiques ({critiques})</ToggleGroupItem>
+                <ToggleGroupItem value="non-statues">Non statués ({nonStatues})</ToggleGroupItem>
+              </ToggleGroup>
               {filieres.length > 1 ? (
                 <SelectMenu
                   label="Filière"
@@ -262,6 +279,18 @@ export function TableauDeBord({
               />
             ))}
           </div>
+
+          {vue === "critiques" ? (
+            <Alert variant="info">
+              <AlertTitle>
+                {critiques} cas critique{critiques > 1 ? "s" : ""}
+              </AlertTitle>
+              <AlertDescription>
+                Dossiers entre le seuil limite et le seuil, proposés « À délibérer ». Ouvrez un
+                dossier pour voir les options de relèvement et les UE prioritaires.
+              </AlertDescription>
+            </Alert>
+          ) : null}
 
           {enLot ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-(--radius-card) border border-border-subtle bg-bg-surface px-4 py-3 text-sm">
@@ -373,9 +402,6 @@ const COLONNES: DataGridColumn<SituationVue>[] = [
         <span className="font-medium text-fg-primary">
           {s.nom} {s.prenom}
         </span>
-        {s.incomplete ? (
-          <span className="text-xs text-status-warning">Notes manquantes</span>
-        ) : null}
       </span>
     ),
     sortable: true,
@@ -411,8 +437,25 @@ const COLONNES: DataGridColumn<SituationVue>[] = [
       s.etatDecide ? (
         <DecisionBadge etat={s.etatDecide} />
       ) : (
-        <span className="text-fg-tertiary">—</span>
+        <span className="text-fg-tertiary">Non statué</span>
       ),
+  },
+  {
+    id: "alerte",
+    header: "Alerte",
+    accessor: (s) =>
+      alertes(s)
+        .map((a) => a.libelle)
+        .join(", "),
+    cell: (s) => (
+      <span className="flex flex-wrap gap-1">
+        {alertes(s).map((a) => (
+          <Badge key={a.libelle} variant={a.variant} layout="dot">
+            {a.libelle}
+          </Badge>
+        ))}
+      </span>
+    ),
   },
 ];
 
