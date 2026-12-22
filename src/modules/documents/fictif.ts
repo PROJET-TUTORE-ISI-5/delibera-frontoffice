@@ -7,7 +7,9 @@ import { deliberationFictive, situationsFictives } from "@/modules/deliberation/
 import { dossierFictif } from "@/modules/deliberation/fictif-dossier";
 import type { DeliberationVue, SituationVue } from "@/modules/deliberation/types";
 
+import { exportStatistiquesFictif } from "./fictif-statistiques";
 import { type LignePdf, pdfFictif, xlsxFictif } from "./formats-fictifs";
+import { lireFiltres } from "./statistiques";
 import { LISTES, type EtatListe, type ProcesVerbalVue } from "./types";
 
 /**
@@ -272,6 +274,10 @@ export function reponseFichierFictif(
     if (a === "deliberations" && b === "listes" && chemin.length === 4)
       return listes(n, parametres);
     if (a === "situations" && b === "releve" && chemin.length === 4) return releve(n);
+    if (a === "statistiques" && id === "export" && chemin.length === 3) {
+      const filtres = lireFiltres(Object.fromEntries(parametres));
+      return fichier("statistiques.xlsx", exportStatistiquesFictif(filtres), XLSX);
+    }
     return null;
   } catch (e) {
     if (e instanceof ErreurApi) {
