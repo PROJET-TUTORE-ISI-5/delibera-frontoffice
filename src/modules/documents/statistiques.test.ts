@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lireFiltres, parAnnee, parFiliere, taux, versRecherche } from "./statistiques";
+import { lireFiltres, lireVue, parAnnee, parFiliere, taux, versRecherche } from "./statistiques";
 import type { LigneStatistiques } from "./types";
 
 function ligne(partiel: Partial<LigneStatistiques>): LigneStatistiques {
@@ -62,5 +62,20 @@ describe("statistiques", () => {
       ["TC", ["ING1", "ING2"], 20, 85],
       [null, ["ING1"], 2, 50],
     ]);
+  });
+});
+
+describe("onglet dans l'URL", () => {
+  it("lit l'onglet, la vue d'ensemble par défaut", () => {
+    expect(lireVue({ vue: "jury" })).toBe("jury");
+    expect(lireVue({ vue: ["rattrapage"] })).toBe("rattrapage");
+    expect(lireVue({ vue: "autre" })).toBe("ensemble");
+    expect(lireVue({})).toBe("ensemble");
+  });
+
+  it("écrit l'onglet après les filtres, sauf la vue d'ensemble", () => {
+    expect(versRecherche({ anneeId: 2 }, "rattrapage")).toBe("?anneeId=2&vue=rattrapage");
+    expect(versRecherche({}, "jury")).toBe("?vue=jury");
+    expect(versRecherche({ anneeId: 2 }, "ensemble")).toBe("?anneeId=2");
   });
 });

@@ -22,10 +22,10 @@ vi.mock("../actions-cloture", () => ({
   constituerJury: (...a: unknown[]) => constituerJury(...a),
 }));
 
+/** Comptes actifs seulement, comme GET /deliberations/{id}/comptes-designables. */
 const COMPTES: CompteDesignable[] = [
-  { id: 1, prenom: "Marie", nom: "Koné", email: "m.kone@exemple.test", actif: true },
-  { id: 4, prenom: "Aline", nom: "Ewane", email: "a.ewane@exemple.test", actif: true },
-  { id: 5, prenom: "Hervé", nom: "Talla", email: "h.talla@exemple.test", actif: false },
+  { id: 4, nomComplet: "Aline Ewane", email: "a.ewane@exemple.test" },
+  { id: 1, nomComplet: "Marie Koné", email: "m.kone@exemple.test" },
 ];
 
 const D: DeliberationVue = {
@@ -46,6 +46,7 @@ const D: DeliberationVue = {
       nomComplet: "Marie Koné",
       qualite: "PRESIDENT",
       dateDesignation: "2026-11-20",
+      compteActif: true,
     },
   ],
   datePreDeliberation: null,
@@ -75,15 +76,53 @@ describe("composition du jury", () => {
     constituerJury.mockResolvedValue({ ok: true, valeur: D });
     render(<CompositionJury deliberation={D} comptes={COMPTES} fuseau="Africa/Douala" />);
     await user.click(screen.getByRole("combobox", { name: "" }));
-    expect(screen.getByRole("option", { name: /Hervé Talla/ })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
     await user.click(screen.getByRole("option", { name: /Aline Ewane/ }));
     await user.click(screen.getByRole("button", { name: "Ajouter" }));
     await user.click(screen.getByRole("button", { name: /Enregistrer et notifier/ }));
     expect(constituerJury).toHaveBeenCalledWith(2, 1, [4]);
     expect(push).toHaveBeenCalledWith("/deliberations/2");
+  });
+
+  it("signale un membre au compte inactif et demande de le remplacer", async () => {
+    const user = userEvent.setup();
+    const jury = [
+      ...D.jury,
+      {
+        utilisateurId: 5,
+        nomComplet: "Hervé Talla",
+        qualite: "MEMBRE" as const,
+        dateDesignation: "2026-11-20",
+        compteActif: false,
+      },
+    ];
+    render(
+      <CompositionJury deliberation={{ ...D, jury }} comptes={COMPTES} fuseau="Africa/Douala" />,
+    );
+    expect(screen.getByText(/compte inactif : à remplacer/)).toBeInTheDocument();
+    expect(screen.getByText("Inactif")).toBeInTheDocument();
+    expect(
+      screen.getByText("Tous les comptes désignés sont actifs").closest("li"),
+    ).toHaveTextContent("à corriger");
+    await user.click(screen.getByRole("button", { name: /Enregistrer et notifier/ }));
+    expect(constituerJury).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Retirer Hervé Talla" }));
+    expect(
+      screen.getByText("Tous les comptes désignés sont actifs").closest("li"),
+    ).toHaveTextContent("respecté");
+  });
+
+  it("demande un autre président si le sien est inactif", () => {
+    const jury = [{ ...D.jury[0]!, compteActif: false }];
+    render(
+      <CompositionJury
+        deliberation={{ ...D, jury }}
+        comptes={COMPTES.filter((c) => c.id !== 1)}
+        fuseau="Africa/Douala"
+      />,
+    );
+    expect(
+      screen.getByText(/Marie Koné est inactif : choisissez un autre président/),
+    ).toBeInTheDocument();
   });
 
   it("est en lecture seule une fois la délibération clôturée", () => {

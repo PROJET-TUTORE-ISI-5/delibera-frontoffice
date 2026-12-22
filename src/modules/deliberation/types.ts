@@ -34,6 +34,8 @@ export type MembreJuryVue = {
   nomComplet: string | null;
   qualite: QualiteJury;
   dateDesignation: string;
+  /** Faux si le compte a été désactivé depuis la désignation (décision 0030 de l'API). */
+  compteActif: boolean;
 };
 
 export type RegleFigee = {
@@ -266,13 +268,11 @@ export type DonneesPublication = {
   datePublication: string | null;
 };
 
-/** Compte désignable dans un jury (lu dans GET /utilisateurs). */
+/** GET /deliberations/{id}/comptes-designables : comptes actifs de l'école (décision 0030). */
 export type CompteDesignable = {
   id: number;
-  nom: string;
-  prenom: string;
+  nomComplet: string;
   email: string;
-  actif: boolean;
 };
 
 export const STATUTS_RECLAMATION = [

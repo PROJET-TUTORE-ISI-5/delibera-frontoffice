@@ -1,4 +1,5 @@
 import {
+  Archive,
   BarChart3,
   Building2,
   FileUp,
@@ -8,6 +9,7 @@ import {
   ListChecks,
   ScrollText,
   Settings2,
+  ShieldCheck,
   SlidersHorizontal,
   Users,
   type LucideIcon,
@@ -113,6 +115,14 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
         permissions: ["STATS_CONSULTER"],
       },
       {
+        libelle: "Délibérations précédentes",
+        href: ROUTES.deliberationsPrecedentes,
+        icone: Archive,
+        module: "M7",
+        permissions: ["DOSSIER_CONSULTER"],
+        jury: true,
+      },
+      {
         libelle: "Journal d'audit",
         href: ROUTES.audit,
         icone: ScrollText,
@@ -137,6 +147,13 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
         icone: KeyRound,
         module: "M1",
         permissions: ["ROLE_GERER"],
+      },
+      {
+        libelle: "Composition des jurys",
+        href: ROUTES.jurys,
+        icone: ShieldCheck,
+        module: "M7",
+        permissions: ["JURY_CONSTITUER"],
       },
     ],
   },

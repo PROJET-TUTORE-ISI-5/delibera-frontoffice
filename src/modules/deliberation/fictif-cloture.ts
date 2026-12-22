@@ -21,15 +21,12 @@ function erreur(status: number, code: string, detail: string): never {
   throw new ErreurApi({ status, code, detail });
 }
 
-/** Comme GET /utilisateurs, réduit à ce que la composition du jury lit. */
+/** Comme GET /deliberations/{id}/comptes-designables : comptes actifs, par nom puis prénom. */
 export function comptesDesignablesFictifs(): CompteDesignable[] {
-  return resumesFictifs().map((c) => ({
-    id: c.id,
-    nom: c.nom,
-    prenom: c.prenom,
-    email: c.email,
-    actif: c.statut === "ACTIF",
-  }));
+  return resumesFictifs()
+    .filter((c) => c.statut === "ACTIF")
+    .sort((a, b) => a.nom.localeCompare(b.nom) || a.prenom.localeCompare(b.prenom))
+    .map((c) => ({ id: c.id, nomComplet: `${c.prenom} ${c.nom}`, email: c.email }));
 }
 
 export function constituerJuryFictif(
@@ -49,7 +46,7 @@ export function constituerJuryFictif(
     erreur(422, "JURY_INVALIDE", "Une personne ne figure qu'une fois dans le jury.");
   }
   const comptes = comptesDesignablesFictifs();
-  if (!ids.every((id) => comptes.some((c) => c.id === id && c.actif))) {
+  if (!ids.every((id) => comptes.some((c) => c.id === id))) {
     erreur(422, "JURY_INVALIDE", "Seuls les comptes actifs de l'école peuvent siéger au jury.");
   }
   // Date sans heure (LocalDate dans l'API).
@@ -60,9 +57,10 @@ export function constituerJuryFictif(
     const c = comptes.find((x) => x.id === utilisateurId)!;
     return {
       utilisateurId,
-      nomComplet: `${c.prenom} ${c.nom}`,
+      nomComplet: c.nomComplet,
       qualite,
       dateDesignation: avant && avant.qualite === qualite ? avant.dateDesignation : date,
+      compteActif: true,
     };
   });
   d.verrou += 1;
