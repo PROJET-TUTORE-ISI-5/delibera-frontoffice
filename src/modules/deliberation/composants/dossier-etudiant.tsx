@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowUpRight, RefreshCw } from "lucide-react";
+import { ArrowUpRight, Download, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge, DecisionBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CreditGauge } from "@/components/ui/credit-gauge";
 import { DecisionRadioGroup } from "@/components/ui/decision-radio-group";
@@ -25,6 +25,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
 import { toast } from "@/components/ui/toast";
+import { api } from "@/lib/api/client";
 import { formaterDateHeure } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -102,6 +103,14 @@ export function DossierEtudiant({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={api.url(`/situations/${s.id}/releve`, { version: s.version })}
+                className={buttonVariants({ variant: "ghost", size: "sm" })}
+                download
+              >
+                <Download />
+                Relevé (PDF)
+              </a>
               <span className="text-xs text-fg-tertiary">Proposition</span>
               <DecisionBadge etat={s.etatPropose} />
             </div>

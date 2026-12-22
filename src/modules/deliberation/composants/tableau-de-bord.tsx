@@ -1,14 +1,14 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Calculator, Gavel } from "lucide-react";
+import { Calculator, FileText, Gavel } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { DecisionBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { DataGrid, type DataGridColumn } from "@/components/ui/data-grid";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -63,6 +63,7 @@ export function TableauDeBord({
   peutPublier = false,
   peutComposerJury = false,
   peutReclamations = false,
+  peutDocuments = false,
   fictif,
   fuseau,
 }: {
@@ -80,6 +81,8 @@ export function TableauDeBord({
   peutComposerJury?: boolean;
   /** RECLAMATION_TRAITER ou président du jury : lien vers les réclamations. */
   peutReclamations?: boolean;
+  /** PV_GENERER, DOSSIER_CONSULTER ou jury : lien vers les procès-verbaux. */
+  peutDocuments?: boolean;
   fictif: boolean;
   fuseau: string;
 }) {
@@ -307,6 +310,15 @@ export function TableauDeBord({
             : ""}
         </p>
         <div className="flex flex-wrap gap-2">
+          {peutDocuments && d.statut !== "EN_PREPARATION" ? (
+            <Link
+              href={`${cheminDeliberation(d.id)}/proces-verbaux`}
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              <FileText />
+              Procès-verbaux
+            </Link>
+          ) : null}
           {peutLancer && relancable && situations.length > 0 ? (
             <ConfirmButton
               variant="secondary"
