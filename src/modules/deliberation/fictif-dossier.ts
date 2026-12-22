@@ -80,7 +80,7 @@ function sousEnsemble(candidats: number[], somme: number): number[] | undefined 
 }
 
 /** Résultats d'EC de l'inscription : les premiers EC validés jusqu'aux crédits de la version. */
-function ues(s: SituationVue): UEVue[] {
+export function ues(s: SituationVue): UEVue[] {
   // Crédits de la première version : les relèvements s'y ajoutent.
   const base = CREDITS[(s.inscriptionAnnuelleId % 100) - 1] ?? s.creditsAnnuels;
   const validesAuDepart = validesInitiaux(base);
