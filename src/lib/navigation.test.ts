@@ -56,7 +56,11 @@ describe("hrefsVisibles", () => {
       permissions: [],
       jurys: [{ deliberationId: 4, qualite: "MEMBRE" }],
     };
-    expect(hrefsVisibles(membre)).toEqual([ROUTES.accueil, ROUTES.deliberations]);
+    expect(hrefsVisibles(membre)).toEqual([
+      ROUTES.accueil,
+      ROUTES.deliberations,
+      ROUTES.deliberationsPrecedentes,
+    ]);
   });
 
   it("ne montre que la console à l'administrateur de la plateforme (BNF13)", () => {

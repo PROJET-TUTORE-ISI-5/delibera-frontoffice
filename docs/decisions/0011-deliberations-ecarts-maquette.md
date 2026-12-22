@@ -12,7 +12,7 @@ Les maquettes « Suivi de la délibération » et « Dossiers étudiants » ont 
 
 - Quatre lots, une demande de fusion chacun : 1) liste, création, pré-délibération, tableau de bord, ouverture de la séance ; 2) dossier de l'étudiant, décision, décision en lot, relèvement, recalcul ; 3) jury, synthèse, validation, publication ; 4) réclamations et réouverture.
 - Dossier de l'étudiant : **page dédiée** `/deliberations/[id]/dossiers/[situationId]`, et non panneau latéral (question ouverte 5 du SPEC).
-- Sélecteur de délibération dans la barre latérale et écran « Délibérations précédentes » : **reportés** après M8.
+- Sélecteur de délibération dans la barre latérale et écran « Délibérations précédentes » : **reportés** après M8, puis faits (fiche 0013).
 - Lot 3 (décidé le 21/12/2026) :
   - comptes proposés pour le jury lus dans `GET /utilisateurs`, faute de route « comptes désignables » dans l'API ; cette lecture exige `UTILISATEUR_GERER` (le rôle « Administrateur d'école » a les deux permissions) ; sinon, un message l'explique ;
   - composition du jury sur une **page par délibération** `/deliberations/[id]/jury` ; la liste « Composition des jurys » de la maquette viendra avec le sélecteur de délibération, après M8 ;

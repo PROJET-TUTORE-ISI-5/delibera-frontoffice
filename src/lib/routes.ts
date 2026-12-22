@@ -25,6 +25,10 @@ export const ROUTES = {
   deliberations: "/deliberations",
   /** Création d'une délibération (M7, CU04). */
   nouvelleDeliberation: "/deliberations/nouvelle",
+  /** Délibérations clôturées, par année, en lecture seule. */
+  deliberationsPrecedentes: "/deliberations/precedentes",
+  /** Composition des jurys de toutes les délibérations (CU17). */
+  jurys: "/jurys",
   importation: "/import",
   /** Historique des imports (M5, CU03). */
   historiqueImports: "/import/historique",
