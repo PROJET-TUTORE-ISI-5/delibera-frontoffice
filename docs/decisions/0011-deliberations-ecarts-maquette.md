@@ -70,6 +70,19 @@ Les maquettes « Suivi de la délibération » et « Dossiers étudiants » ont 
 | Délibération rouverte : « seul le dossier SJI24-0157 peut être modifié » | Bandeau général « rouverte sur réclamation » | `DeliberationVue` ne porte ni la réclamation ni les dossiers concernés |
 | « PV version 2 », « Télécharger le PV » | Masqués | Front M8 |
 
+## Écarts avec les maquettes du rattrapage (lot B, 22/12/2026)
+
+Écran « Résultats de rattrapage », sur la décision 0032 de l'API (notes attendues déduites du calcul, notes signalées à confirmer ou exclure, saisie au tableau, gestionnaire qui saisit et jury qui lit).
+
+| Maquette | Client | Raison |
+| --- | --- | --- |
+| « liste des convoqués établie par l'école : 38 étudiants » | Nombre d'étudiants et de notes attendues, déduits du calcul | La liste des convoqués est hors plateforme (CU07) |
+| Statuts « Saisie », « À saisir », « Note hors 0 à 20 », « Absent », « EC déjà validé » | Les mêmes, plus « Confirmée » (note signalée gardée) et « Non enregistrée » (saisie en cours) | L'API garde la confirmation (décision 0032) ; la maquette n'a pas d'état pour une saisie en attente |
+| Onglet « Signalées » : Confirmer et Exclure sur chaque ligne | Les mêmes dans la colonne Statut ; une note confirmée garde « Exclure » | L'API permet d'exclure une note confirmée avant la séance |
+| « Relancer la pré-délibération » toujours affiché | Seulement avec `PREDELIB_LANCER`, des notes saisies après le calcul et aucune saisie en cours | La relance recalcule tout ; une saisie non enregistrée serait ignorée |
+| Lecture seule « en séance depuis… » | Idem ; après la clôture, « La séance de délibération a eu lieu » ; « Lecture seule » pour le jury avant la séance | Même refus de l'API (`RATTRAPAGE_CLOS`) |
+| Pré-délibération non lancée : absent de la maquette | Invitation à la lancer depuis le suivi | Les notes attendues se déduisent de la session normale |
+
 ## Conséquences
 
 - Si l'API expose le délai de réclamation figé (et la réclamation qui a rouvert la délibération), le bandeau de la maquette (« jusqu'au …, N jours restants ») pourra être repris.

@@ -7,6 +7,7 @@ import {
   Gavel,
   LayoutDashboard,
   MessageSquareWarning,
+  RefreshCw,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -43,6 +44,7 @@ import {
 
 const ICONES: Record<LienDeliberation["cle"], LucideIcon> = {
   suivi: LayoutDashboard,
+  rattrapage: RefreshCw,
   "proces-verbaux": FileText,
   reclamations: MessageSquareWarning,
   jury: Gavel,
