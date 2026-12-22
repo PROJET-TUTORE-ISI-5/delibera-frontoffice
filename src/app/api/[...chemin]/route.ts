@@ -43,6 +43,13 @@ async function relayer(request: NextRequest, { params }: Contexte): Promise<Resp
     return reponseProbleme({ status: 404, title: "Route inconnue" });
   }
 
+  // Session fictive (développement) : fichiers d'exemple de M8 (PV, listes, relevés), sans API.
+  if (config.sessionFictive && request.method === "GET") {
+    const { reponseFichierFictif } = await import("@/modules/documents/fictif");
+    const fictive = reponseFichierFictif(chemin, request.nextUrl.searchParams);
+    if (fictive) return fictive;
+  }
+
   if (!["GET", "HEAD"].includes(request.method) && !estMemeOrigine(request)) {
     return reponseProbleme({
       status: 403,

@@ -90,6 +90,10 @@ async function Contenu({ params }: Pick<PageProps<"/deliberations/[id]">, "param
         peutValider={peutSurDeliberation(moi, "DELIB_VALIDER", id)}
         peutPublier={peutSurDeliberation(moi, "PV_GENERER", id)}
         peutComposerJury={aUneDesPermissions(moi, ["JURY_CONSTITUER"])}
+        peutDocuments={
+          aUneDesPermissions(moi, ["PV_GENERER", "DOSSIER_CONSULTER"]) ||
+          moi.jurys.some((j) => j.deliberationId === id)
+        }
         peutReclamations={
           aUneDesPermissions(moi, ["RECLAMATION_TRAITER"]) ||
           peutSurDeliberation(moi, "REOUVERTURE_AUTORISER", id)
