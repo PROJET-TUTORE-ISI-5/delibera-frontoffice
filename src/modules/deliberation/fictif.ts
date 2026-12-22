@@ -283,7 +283,60 @@ export function deliberationsFictives(filtres: {
 }
 
 export function deliberationFictive(id: number): DeliberationVue {
-  return structuredClone(avecComptesActifs(trouver(id)));
+  return structuredClone(avecReperes(avecComptesActifs(trouver(id))));
+}
+
+/** Délai de réclamation du jeu de paramètres fictif. */
+export const DELAI_RECLAMATION_JOURS = 7;
+
+/**
+ * Comme l'API (décision 0033) : conditions des règles figées (seuil 45, seuil limite 42), délai de
+ * réclamation, fin du délai après la publication, dernière réclamation qui a rouvert.
+ */
+function avecReperes(d: DeliberationVue): DeliberationVue {
+  const reouverte = stock()
+    .reclamations.filter((r) => r.deliberationId === d.id && r.dateReouverture)
+    .sort((a, b) => b.dateReouverture!.localeCompare(a.dateReouverture!))[0];
+  return {
+    ...d,
+    regles: d.regles.map((r) => ({
+      ...r,
+      conditions: [
+        {
+          id: r.id * 10 + 1,
+          ordre: 1,
+          variable: "CREDITS_ANNUELS",
+          operateur: "SUP_EGAL",
+          valeur: 45,
+          derogeable: true,
+          seuilLimite: 42,
+          niveau: null,
+          ue: null,
+        },
+      ],
+    })),
+    delaiReclamationJours: d.parametres ? DELAI_RECLAMATION_JOURS : null,
+    finDelaiReclamation:
+      d.parametres && d.datePublication
+        ? new Date(
+            Date.parse(`${d.datePublication}T00:00:00Z`) + DELAI_RECLAMATION_JOURS * 86_400_000,
+          )
+            .toISOString()
+            .slice(0, 10)
+        : null,
+    reouverture: reouverte
+      ? {
+          reclamationId: reouverte.id,
+          numero: reouverte.numero,
+          inscriptionAnnuelleId: reouverte.inscriptionAnnuelleId,
+          matricule: reouverte.matricule,
+          nom: reouverte.nom,
+          prenom: reouverte.prenom,
+          dateReouverture: reouverte.dateReouverture!,
+          motif: reouverte.motifReouverture,
+        }
+      : null,
+  };
 }
 
 /** Comme l'API (décision 0030) : `compteActif` suit le statut actuel des comptes fictifs. */

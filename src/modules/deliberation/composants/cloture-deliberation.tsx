@@ -20,7 +20,15 @@ import { formaterDate, formaterDateHeure } from "@/lib/format";
 
 import { chargerSynthese, publierResultats, validerDeliberation } from "../actions-cloture";
 import { cheminDossier, cheminReclamations, estOuverteAuJury, libelleEtat } from "../libelles";
-import { ETATS_DECISION, type DeliberationVue, type SyntheseDeliberation } from "../types";
+import type { ProcesVerbalVue } from "@/modules/documents/types";
+
+import { aujourdhuiDans, dateCourte, etatDelai, texteDelai } from "../reperes";
+import {
+  ETATS_DECISION,
+  type DeliberationVue,
+  type ReouvertureVue,
+  type SyntheseDeliberation,
+} from "../types";
 
 /**
  * Validation, clôture et publication (CU08, maquettes « Clôture » et « Publication ») : le
@@ -33,11 +41,14 @@ export function BandeauCloture({
   deliberation: d,
   fuseau,
   lienReclamations = false,
+  pvSigne,
 }: {
   deliberation: DeliberationVue;
   fuseau: string;
   /** Accès aux réclamations (gestionnaire ou président) : lien vers leur écran. */
   lienReclamations?: boolean;
+  /** Dernière version signée du PV (route des PV, décision 0033 de l'API). */
+  pvSigne?: ProcesVerbalVue;
 }) {
   const lien = lienReclamations ? (
     <>
@@ -50,8 +61,13 @@ export function BandeauCloture({
   if (d.statut === "ROUVERTE") {
     return (
       <Alert variant="warning">
-        <AlertTitle>Délibération rouverte sur réclamation</AlertTitle>
+        <AlertTitle>
+          {d.reouverture
+            ? `Délibération rouverte sur la réclamation ${d.reouverture.numero}`
+            : "Délibération rouverte sur réclamation"}
+        </AlertTitle>
         <AlertDescription>
+          {d.reouverture ? <ReouvertureDetail reouverture={d.reouverture} fuseau={fuseau} /> : null}
           Le jury corrige les dossiers concernés (décision, relèvement ou recalcul), puis le
           président valide et clôture de nouveau ; les résultats seront à publier à nouveau.
           {lien}
@@ -61,13 +77,34 @@ export function BandeauCloture({
   }
   if (d.statut !== "CLOTUREE") return null;
   if (d.datePublication) {
+    const delai = etatDelai(d, aujourdhuiDans(fuseau));
     return (
       <Alert variant="success">
         <AlertTitle>Résultats publiés le {formaterDate(d.datePublication, fuseau)}</AlertTitle>
-        <AlertDescription>
-          Le délai de réclamation est ouvert. Toute correction passe par une réclamation et une
-          réouverture autorisée par le président.
-          {lien}
+        <AlertDescription className="flex flex-col gap-1">
+          {delai ? (
+            <span>
+              {delai.ouvert
+                ? `Fin du délai de réclamation : ${dateCourte(delai.fin)}${
+                    delai.jours !== null ? ` (${delai.jours} jours)` : ""
+                  }. Toute correction passe par une réclamation et une réouverture autorisée par le président.`
+                : `${texteDelai(delai)}.`}
+              {lien}
+            </span>
+          ) : (
+            <span>
+              Le délai de réclamation est ouvert. Toute correction passe par une réclamation et une
+              réouverture autorisée par le président.
+              {lien}
+            </span>
+          )}
+          {pvSigne?.dateSignature ? (
+            <span>
+              PV version {pvSigne.version} signé le{" "}
+              {formaterDateHeure(`${pvSigne.dateSignature}Z`, fuseau)}
+              {pvSigne.signePar ? ` par ${pvSigne.signePar}` : ""}.
+            </span>
+          ) : null}
         </AlertDescription>
       </Alert>
     );
@@ -80,8 +117,36 @@ export function BandeauCloture({
       </AlertTitle>
       <AlertDescription>
         Les décisions sont figées. Les résultats ne sont pas encore publiés.
+        {pvSigne?.dateSignature ? (
+          <>
+            {" "}
+            PV version {pvSigne.version} signé le{" "}
+            {formaterDateHeure(`${pvSigne.dateSignature}Z`, fuseau)}
+            {pvSigne.signePar ? ` par ${pvSigne.signePar}` : ""}.
+          </>
+        ) : null}
       </AlertDescription>
     </Alert>
+  );
+}
+
+/**
+ * Réclamation à l'origine d'une réouverture. L'API ne limite pas la réouverture à ce dossier :
+ * le texte ne le prétend pas (décision 0033).
+ */
+export function ReouvertureDetail({
+  reouverture: r,
+  fuseau,
+}: {
+  reouverture: ReouvertureVue;
+  fuseau: string;
+}) {
+  return (
+    <span className="block">
+      Rouverte le {formaterDateHeure(`${r.dateReouverture}Z`, fuseau)} pour {r.matricule} · {r.nom}{" "}
+      {r.prenom}
+      {r.motif ? ` : ${r.motif}` : ""}.
+    </span>
   );
 }
 

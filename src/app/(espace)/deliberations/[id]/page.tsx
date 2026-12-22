@@ -23,6 +23,8 @@ import { ROUTES } from "@/lib/routes";
 import { TableauDeBord } from "@/modules/deliberation/composants/tableau-de-bord";
 import { STATUTS } from "@/modules/deliberation/libelles";
 import { lireDeliberation, lireSituations } from "@/modules/deliberation/serveur";
+import { lireProcesVerbaux } from "@/modules/documents/serveur";
+import { dernierPvSigne, texteSeuils } from "@/modules/deliberation/reperes";
 import { lireMoi } from "@/modules/securite/serveur";
 
 export const metadata: Metadata = { title: "Suivi de la délibération" };
@@ -52,6 +54,12 @@ async function Contenu({ params }: Pick<PageProps<"/deliberations/[id]">, "param
     lireSituations(id),
   ]);
   const statut = STATUTS[deliberation.statut];
+  // PV signé : seulement après la clôture ; null sans droit de lecture des PV (403).
+  const pvs =
+    deliberation.statut === "CLOTUREE" || deliberation.statut === "ROUVERTE"
+      ? await lireProcesVerbaux(id)
+      : null;
+  const seuils = texteSeuils(deliberation.regles);
   const peutLancer = aUneDesPermissions(moi, ["PREDELIB_LANCER"]);
   return (
     <div className="flex flex-col gap-6">
@@ -79,7 +87,15 @@ async function Contenu({ params }: Pick<PageProps<"/deliberations/[id]">, "param
             <Badge variant={statut.variant}>{statut.libelle}</Badge>
           </span>
         }
-        description={`${deliberation.niveauCode} · ${deliberation.cycleLibelle} · ${deliberation.anneeCode} · ${situations.length} dossier(s)`}
+        description={[
+          deliberation.niveauCode,
+          deliberation.cycleLibelle,
+          deliberation.anneeCode,
+          `${situations.length} dossier(s)`,
+          seuils,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       />
       <TableauDeBord
         deliberation={deliberation}
@@ -98,6 +114,7 @@ async function Contenu({ params }: Pick<PageProps<"/deliberations/[id]">, "param
           aUneDesPermissions(moi, ["RECLAMATION_TRAITER"]) ||
           peutSurDeliberation(moi, "REOUVERTURE_AUTORISER", id)
         }
+        pvSigne={dernierPvSigne(pvs)}
         fictif={config.sessionFictive}
         fuseau={moi.ecole?.fuseauHoraire ?? FUSEAU_PAR_DEFAUT}
       />

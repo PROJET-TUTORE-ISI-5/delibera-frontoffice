@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DeliberationVue, SyntheseDeliberation } from "../types";
+import type { ProcesVerbalVue } from "@/modules/documents/types";
+
 import { ActionsCloture, BandeauCloture } from "./cloture-deliberation";
 
 vi.stubGlobal(
@@ -138,5 +140,73 @@ describe("validation et clôture", () => {
       />,
     );
     expect(screen.getByText(/Résultats publiés le/)).toBeInTheDocument();
+  });
+
+  it("annonce la fin du délai de réclamation et le PV signé (décision 0033)", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-23T09:00:00Z"));
+    try {
+      const publiee = {
+        ...D,
+        statut: "CLOTUREE" as const,
+        datePublication: "2026-12-21",
+        delaiReclamationJours: 7,
+        finDelaiReclamation: "2026-12-28",
+      };
+      const { rerender } = render(
+        <BandeauCloture
+          deliberation={publiee}
+          fuseau="Africa/Douala"
+          pvSigne={
+            {
+              version: 2,
+              dateSignature: "2026-12-20T15:00:00",
+              signePar: "Paule Exemple",
+            } as ProcesVerbalVue
+          }
+        />,
+      );
+      expect(
+        screen.getByText(/Fin du délai de réclamation : 28\/12\/2026 \(7 jours\)/),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/PV version 2 signé le 20\/12\/2026 16:00 par Paule Exemple/),
+      ).toBeInTheDocument();
+
+      vi.setSystemTime(new Date("2026-12-29T09:00:00Z"));
+      rerender(<BandeauCloture deliberation={{ ...publiee }} fuseau="Africa/Douala" />);
+      expect(
+        screen.getByText(/Délai de réclamation clos depuis le 28\/12\/2026/),
+      ).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("nomme la réclamation qui a rouvert, sans limiter la correction à son dossier", () => {
+    render(
+      <BandeauCloture
+        deliberation={{
+          ...D,
+          statut: "ROUVERTE",
+          reouverture: {
+            reclamationId: 4,
+            numero: "REC-2026-2027-0001",
+            inscriptionAnnuelleId: 102,
+            matricule: "ETU-0002",
+            nom: "EXEMPLE",
+            prenom: "Bruno",
+            dateReouverture: "2026-12-22T09:30:00",
+            motif: "Copie vérifiée",
+          },
+        }}
+        fuseau="Africa/Douala"
+      />,
+    );
+    expect(
+      screen.getByText("Délibération rouverte sur la réclamation REC-2026-2027-0001"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/ETU-0002 · EXEMPLE Bruno : Copie vérifiée/)).toBeInTheDocument();
+    expect(screen.queryByText(/seul le dossier/)).not.toBeInTheDocument();
   });
 });
