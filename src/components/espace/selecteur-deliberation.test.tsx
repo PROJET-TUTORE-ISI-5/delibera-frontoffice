@@ -42,7 +42,7 @@ const ENTREES: EntreeSelecteur[] = [
     president: true,
   },
 ];
-const DROITS = { documents: true, reclamations: false, jury: false };
+const DROITS = { documents: true, reclamations: false, jury: false, rattrapage: false };
 
 beforeEach(() => {
   push.mockClear();

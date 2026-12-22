@@ -43,6 +43,11 @@ export function cheminReclamations(id: number): `/deliberations/${number}/reclam
   return `/deliberations/${id}/reclamations`;
 }
 
+/** Résultats de rattrapage d'une délibération (CU07). */
+export function cheminRattrapage(id: number): `/deliberations/${number}/rattrapage` {
+  return `/deliberations/${id}/rattrapage`;
+}
+
 /** Dossier d'un étudiant : une version de sa situation. */
 export function cheminDossier(
   deliberationId: number,

@@ -114,6 +114,7 @@ async function Menu() {
             documents: aUneDesPermissions(moi, ["PV_GENERER", "DOSSIER_CONSULTER"]),
             reclamations: aUneDesPermissions(moi, ["RECLAMATION_TRAITER", "REOUVERTURE_AUTORISER"]),
             jury: aUneDesPermissions(moi, ["JURY_CONSTITUER"]),
+            rattrapage: aUneDesPermissions(moi, ["RATTRAPAGE_SAISIR", "DOSSIER_CONSULTER"]),
           }}
         />
       ) : null}

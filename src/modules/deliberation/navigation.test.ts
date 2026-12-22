@@ -21,7 +21,7 @@ const entree = (partiel: Partial<EntreeSelecteur>): EntreeSelecteur => ({
   ...partiel,
 });
 
-const AUCUN = { documents: false, reclamations: false, jury: false };
+const AUCUN = { documents: false, reclamations: false, jury: false, rattrapage: false };
 
 describe("sélecteur de délibération", () => {
   it("lit la délibération de la page ouverte", () => {
@@ -37,6 +37,9 @@ describe("sélecteur de délibération", () => {
       "/deliberations/1/proces-verbaux",
     );
     expect(cheminApresChangement("/deliberations/3/jury", 1)).toBe("/deliberations/1/jury");
+    expect(cheminApresChangement("/deliberations/3/rattrapage", 1)).toBe(
+      "/deliberations/1/rattrapage",
+    );
     expect(cheminApresChangement("/deliberations/3/dossiers/300", 1)).toBe("/deliberations/1");
     expect(cheminApresChangement("/statistiques", 1)).toBe("/deliberations/1");
   });
@@ -61,9 +64,14 @@ describe("sélecteur de délibération", () => {
     expect(cles(entree({ statut: "EN_PREPARATION" }), { ...AUCUN, documents: true })).toEqual([
       "suivi",
     ]);
-    expect(cles(entree({ membre: true }))).toEqual(["suivi", "proces-verbaux"]);
+    expect(cles(entree({ membre: true }))).toEqual(["suivi", "rattrapage", "proces-verbaux"]);
+    expect(cles(entree({ statut: "EN_PREPARATION" }), { ...AUCUN, rattrapage: true })).toEqual([
+      "suivi",
+      "rattrapage",
+    ]);
     expect(cles(entree({ statut: "CLOTUREE", membre: true, president: true }))).toEqual([
       "suivi",
+      "rattrapage",
       "proces-verbaux",
       "reclamations",
     ]);
