@@ -1,6 +1,6 @@
 import type { EtatDecision } from "@/modules/deliberation/types";
 
-import type { FiltresStatistiques, LigneStatistiques } from "./types";
+import type { FiltresStatistiques, LigneStatistiques, VueStatistiques } from "./types";
 
 /**
  * Outils purs de l'écran Statistiques (CU10). Les regroupements par année et par filière
@@ -22,13 +22,24 @@ export function lireFiltres(
   return filtres;
 }
 
-/** Chaîne de recherche (« ?anneeId=1 ») des filtres, vide sans filtre. */
-export function versRecherche(filtres: FiltresStatistiques): string {
+/** Onglet lu dans l'URL (`?vue=rattrapage`) ; la vue d'ensemble par défaut. */
+export function lireVue(recherche: Record<string, string | string[] | undefined>): VueStatistiques {
+  const brut = recherche.vue;
+  const v = Array.isArray(brut) ? brut[0] : brut;
+  return v === "rattrapage" || v === "jury" ? v : "ensemble";
+}
+
+/** Chaîne de recherche (« ?anneeId=1&vue=jury ») des filtres et de l'onglet, vide sans rien. */
+export function versRecherche(
+  filtres: FiltresStatistiques,
+  vue: VueStatistiques = "ensemble",
+): string {
   const p = new URLSearchParams();
   for (const cle of CLES_FILTRES) {
     const v = filtres[cle];
     if (v !== undefined) p.set(cle, String(v));
   }
+  if (vue !== "ensemble") p.set("vue", vue);
   const texte = p.toString();
   return texte ? `?${texte}` : "";
 }

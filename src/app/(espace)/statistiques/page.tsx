@@ -5,16 +5,27 @@ import { ExigerPermission } from "@/components/espace/acces";
 import { PageContainer } from "@/components/ui/app-shell";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EcranStatistiques } from "@/modules/documents/composants/ecran-statistiques";
-import { lireStatistiques } from "@/modules/documents/serveur";
-import { lireFiltres } from "@/modules/documents/statistiques";
+import { FUSEAU_PAR_DEFAUT } from "@/lib/format";
+import {
+  type DonneesStatistiques,
+  EcranStatistiques,
+} from "@/modules/documents/composants/ecran-statistiques";
+import {
+  lireStatistiques,
+  lireStatistiquesJury,
+  lireStatistiquesRattrapage,
+} from "@/modules/documents/serveur";
+import { lireFiltres, lireVue } from "@/modules/documents/statistiques";
+import type { FiltresStatistiques, VueStatistiques } from "@/modules/documents/types";
 import { lireAnnees, lireFilieres, lireNiveaux } from "@/modules/referentiel/serveur";
+import { lireMoi } from "@/modules/securite/serveur";
 
 export const metadata: Metadata = { title: "Statistiques" };
 
 /**
  * M8 – CU10 : statistiques des délibérations pré-délibérées accessibles avec STATS_CONSULTER
- * (rôle sur le niveau, ou présidence du jury), sans donnée nominative ; export XLSX.
+ * (rôle sur le niveau, ou présidence du jury), sans donnée nominative ; export XLSX. Trois
+ * onglets (`?vue=`) : vue d'ensemble, UE et rattrapage, décisions du jury (décision 0031 de l'API).
  */
 export default function PageStatistiques({ searchParams }: PageProps<"/statistiques">) {
   return (
@@ -35,22 +46,39 @@ export default function PageStatistiques({ searchParams }: PageProps<"/statistiq
 }
 
 async function Contenu({ searchParams }: Pick<PageProps<"/statistiques">, "searchParams">) {
-  const filtres = lireFiltres(await searchParams);
-  const [stats, annees, niveaux, filieres] = await Promise.all([
-    lireStatistiques(filtres),
+  const recherche = await searchParams;
+  const filtres = lireFiltres(recherche);
+  const [donnees, annees, niveaux, filieres, moi] = await Promise.all([
+    lireDonnees(lireVue(recherche), filtres),
     lireAnnees(),
     lireNiveaux(),
     lireFilieres(),
+    lireMoi(),
   ]);
   return (
     <EcranStatistiques
-      stats={stats}
+      donnees={donnees}
+      fuseau={moi.ecole?.fuseauHoraire ?? FUSEAU_PAR_DEFAUT}
       filtres={filtres}
       annees={annees.map((a) => ({ id: a.id, code: a.code }))}
       niveaux={niveaux.map((n) => ({ id: n.id, code: n.code, libelle: n.libelle }))}
       filieres={filieres.map((f) => ({ id: f.id, code: f.code, libelle: f.libelle }))}
     />
   );
+}
+
+async function lireDonnees(
+  vue: VueStatistiques,
+  filtres: FiltresStatistiques,
+): Promise<DonneesStatistiques> {
+  switch (vue) {
+    case "rattrapage":
+      return { vue, stats: await lireStatistiquesRattrapage(filtres) };
+    case "jury":
+      return { vue, stats: await lireStatistiquesJury(filtres) };
+    default:
+      return { vue: "ensemble", stats: await lireStatistiques(filtres) };
+  }
 }
 
 function Squelette() {

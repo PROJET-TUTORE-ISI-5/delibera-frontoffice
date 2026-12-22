@@ -6,7 +6,11 @@ import {
 } from "@/modules/deliberation/fictif";
 
 import { reponseFichierFictif } from "./fictif";
-import { statistiquesFictives } from "./fictif-statistiques";
+import {
+  statistiquesFictives,
+  statistiquesJuryFictives,
+  statistiquesRattrapageFictives,
+} from "./fictif-statistiques";
 
 beforeEach(() => reinitialiserDeliberationsFictives());
 
@@ -56,5 +60,34 @@ describe("statistiques fictives", () => {
     expect(reponse.headers.get("content-disposition")).toContain("statistiques.xlsx");
     const octets = new Uint8Array(await reponse.arrayBuffer());
     expect([octets[0], octets[1]]).toEqual([0x50, 0x4b]);
+  });
+});
+
+describe("onglets fictifs (décision 0031 de l'API)", () => {
+  it("calcule le rattrapage sur les mêmes délibérations que la vue d'ensemble", () => {
+    const vue = statistiquesFictives({});
+    const r = statistiquesRattrapageFictives({});
+    expect(r.parNiveau.map((n) => n.deliberationId)).toEqual([3, 1]);
+    expect(r.deliberes).toBe(vue.synthese.deliberes);
+    expect(r.admisGraceAuRattrapage).toBe(vue.synthese.repartition.ADMIS_APRES_RATTRAPAGE ?? 0);
+    expect(r.etudiantsAuRattrapage).toBeGreaterThan(0);
+    expect(Object.values(r.issue).reduce((t, n) => t + n, 0)).toBe(r.etudiantsAuRattrapage);
+    expect(r.uesValidees).toBeLessThanOrEqual(r.uesPresentees);
+    // Du plus faible taux de session normale au plus fort.
+    const taux = r.ues.map((u) => u.tauxSessionNormale ?? 101);
+    expect(taux).toEqual([...taux].sort((a, b) => a - b));
+    expect(r.situationsNonRenseignees).toBe(0);
+  });
+
+  it("compte les cas à délibérer et les propositions du jury", () => {
+    const j = statistiquesJuryFictives({});
+    expect(j.deliberations.map((d) => d.deliberationId)).toEqual([3, 1]);
+    expect(j.propositionsConfirmees + j.propositionsModifiees).toBe(j.propositionsDefinitives);
+    const a1 = situationsFictives(1).filter((s) => s.etatPropose === "A_DELIBERER").length;
+    const a3 = situationsFictives(3).filter((s) => s.etatPropose === "A_DELIBERER").length;
+    expect(j.casADeliberer).toBe(a1 + a3);
+    expect(j.deliberations[0]!.dateCloture).not.toBeNull();
+    expect(j.deliberations[1]!.dateCloture).toBeNull();
+    expect(j.deliberations[0]!.seuils).toEqual([{ seuil: 45, seuilLimite: 42 }]);
   });
 });

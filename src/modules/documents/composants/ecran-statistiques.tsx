@@ -1,6 +1,7 @@
 "use client";
 
 import { BarChart3, Download } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
@@ -22,6 +23,7 @@ import { FilterBar } from "@/components/ui/filter";
 import { Progress } from "@/components/ui/progress";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { StatCard } from "@/components/ui/stat-card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -34,16 +36,44 @@ import { api } from "@/lib/api/client";
 import type { EtatDecision } from "@/modules/deliberation/types";
 
 import { nombre, parAnnee, parFiliere, part, versRecherche } from "../statistiques";
-import type { FiltresStatistiques, LigneStatistiques, Statistiques } from "../types";
+import type {
+  FiltresStatistiques,
+  LigneStatistiques,
+  Statistiques,
+  StatistiquesJury,
+  StatistiquesRattrapage,
+  VueStatistiques,
+} from "../types";
+import { NOMBRE, pourcent } from "./format-statistiques";
+import { VueJury } from "./vue-jury";
+import { VueRattrapage } from "./vue-rattrapage";
 
 type Option = { id: number; code: string; libelle?: string };
 
-const NOMBRE = new Intl.NumberFormat("fr-FR");
-const POURCENT = new Intl.NumberFormat("fr-FR", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-const pourcent = (v: number | null) => (v === null ? "—" : `${POURCENT.format(v)} %`);
+/** Données de l'onglet ouvert ; `stats` est nul si rien n'est accessible (403). */
+export type DonneesStatistiques =
+  | { vue: "ensemble"; stats: Statistiques | null }
+  | { vue: "rattrapage"; stats: StatistiquesRattrapage | null }
+  | { vue: "jury"; stats: StatistiquesJury | null };
+
+const ONGLETS: { vue: VueStatistiques; libelle: string }[] = [
+  { vue: "ensemble", libelle: "Vue d’ensemble" },
+  { vue: "rattrapage", libelle: "UE et rattrapage" },
+  { vue: "jury", libelle: "Décisions du jury" },
+];
+
+/** Aucun résultat à montrer dans la sélection. */
+function estVide(donnees: DonneesStatistiques): boolean {
+  if (donnees.stats === null) return false;
+  switch (donnees.vue) {
+    case "ensemble":
+      return donnees.stats.synthese.effectif === 0;
+    case "rattrapage":
+      return donnees.stats.deliberes === 0 && donnees.stats.ues.length === 0;
+    case "jury":
+      return donnees.stats.deliberes === 0 && donnees.stats.casADeliberer === 0;
+  }
+}
 
 /** Séries du graphique par niveau : les admis après rattrapage comptent parmi les admis. */
 const SERIES = {
@@ -79,25 +109,32 @@ function valeursSeries(l: LigneStatistiques): Record<Serie, number> {
   };
 }
 
-/** M8 – CU10 : vue d'ensemble des statistiques, filtres dans l'URL, export XLSX. */
+/**
+ * M8 – CU10 : statistiques en trois onglets (vue d'ensemble, UE et rattrapage, décisions du
+ * jury), onglet et filtres dans l'URL, export XLSX.
+ */
 export function EcranStatistiques({
-  stats,
+  donnees,
   filtres,
   annees,
   niveaux,
   filieres,
+  fuseau,
 }: {
-  stats: Statistiques | null;
+  donnees: DonneesStatistiques;
   filtres: FiltresStatistiques;
   annees: Option[];
   niveaux: Option[];
   filieres: Option[];
+  fuseau: string;
 }) {
   const router = useRouter();
   const chemin = usePathname();
   const [enCours, naviguer] = useTransition();
   const filtrer = (suivant: FiltresStatistiques) =>
-    naviguer(() => router.replace(`${chemin}${versRecherche(suivant)}`, { scroll: false }));
+    naviguer(() =>
+      router.replace(`${chemin}${versRecherche(suivant, donnees.vue)}`, { scroll: false }),
+    );
   const choix = (cle: keyof FiltresStatistiques) => (v: string) =>
     filtrer({ ...filtres, [cle]: v ? Number(v) : undefined });
   const options = (liste: Option[]) =>
@@ -105,6 +142,17 @@ export function EcranStatistiques({
 
   return (
     <div className="flex flex-col gap-6" aria-busy={enCours}>
+      <Tabs value={donnees.vue}>
+        <TabsList variant="underline" aria-label="Vues des statistiques">
+          {ONGLETS.map((o) => (
+            <TabsTrigger key={o.vue} value={o.vue} asChild>
+              <Link href={`${chemin}${versRecherche(filtres, o.vue)}`} scroll={false}>
+                {o.libelle}
+              </Link>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <FilterBar>
           <SelectMenu
@@ -129,7 +177,7 @@ export function EcranStatistiques({
             options={options(filieres)}
           />
         </FilterBar>
-        {stats ? (
+        {donnees.stats ? (
           <a
             href={api.url("/statistiques/export", filtres)}
             download
@@ -140,21 +188,25 @@ export function EcranStatistiques({
           </a>
         ) : null}
       </div>
-      {stats === null ? (
+      {donnees.stats === null ? (
         <Alert variant="warning">
           <AlertDescription>
             Aucune délibération de cette sélection ne vous est ouverte en statistiques
             (STATS_CONSULTER sur le niveau, ou présidence du jury).
           </AlertDescription>
         </Alert>
-      ) : stats.synthese.effectif === 0 ? (
+      ) : estVide(donnees) ? (
         <EmptyState
           icon={<BarChart3 />}
           title="Aucun résultat dans cette sélection"
           description="Les statistiques portent sur les délibérations pré-délibérées. Changez de filtre ou lancez une pré-délibération."
         />
+      ) : donnees.vue === "ensemble" ? (
+        <VueEnsemble stats={donnees.stats} />
+      ) : donnees.vue === "rattrapage" ? (
+        <VueRattrapage stats={donnees.stats} />
       ) : (
-        <VueEnsemble stats={stats} />
+        <VueJury stats={donnees.stats} fuseau={fuseau} />
       )}
     </div>
   );

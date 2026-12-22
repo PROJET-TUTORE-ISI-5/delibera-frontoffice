@@ -76,11 +76,14 @@ const OPTIONS = {
   ],
   niveaux: [{ id: 11, code: "ING1", libelle: "Ingénieur 1" }],
   filieres: [{ id: 41, code: "TC", libelle: "Tronc commun" }],
+  fuseau: "Africa/Douala",
 };
 
 describe("EcranStatistiques", () => {
   it("affiche les indicateurs, la répartition et la synthèse par filière", () => {
-    render(<EcranStatistiques stats={STATS} filtres={{}} {...OPTIONS} />);
+    render(
+      <EcranStatistiques donnees={{ vue: "ensemble", stats: STATS }} filtres={{}} {...OPTIONS} />,
+    );
     // Indicateur et ligne de la filière.
     expect(screen.getAllByText("75,0 %")).toHaveLength(2);
     expect(screen.getByText("30 admis dont 3 après rattrapage")).toBeInTheDocument();
@@ -95,7 +98,13 @@ describe("EcranStatistiques", () => {
   });
 
   it("exporte avec les filtres et les change dans l'URL", async () => {
-    render(<EcranStatistiques stats={STATS} filtres={{ anneeId: 1 }} {...OPTIONS} />);
+    render(
+      <EcranStatistiques
+        donnees={{ vue: "ensemble", stats: STATS }}
+        filtres={{ anneeId: 1 }}
+        {...OPTIONS}
+      />,
+    );
     expect(screen.getByRole("link", { name: "Exporter (XLSX)" })).toHaveAttribute(
       "href",
       "/app/api/v1/statistiques/export?anneeId=1",
@@ -130,15 +139,46 @@ describe("EcranStatistiques", () => {
       parNiveau: [ING1, ING1_SUIVANTE],
       parFiliere: [],
     };
-    render(<EcranStatistiques stats={deux} filtres={{}} {...OPTIONS} />);
+    render(
+      <EcranStatistiques donnees={{ vue: "ensemble", stats: deux }} filtres={{}} {...OPTIONS} />,
+    );
     expect(screen.getByText(/Chiffres provisoires/)).toBeInTheDocument();
     expect(screen.getByText(/2 années · 2 à délibérer/)).toBeInTheDocument();
     const evolution = screen.getByRole("table", { name: "Taux d’admission par année" });
     expect(within(evolution).getByRole("row", { name: "2026-2027 50,0 %" })).toBeInTheDocument();
   });
 
+  it("garde les filtres d'un onglet à l'autre et dans l'onglet ouvert", async () => {
+    render(
+      <EcranStatistiques
+        donnees={{ vue: "jury", stats: null }}
+        filtres={{ anneeId: 1 }}
+        {...OPTIONS}
+      />,
+    );
+    expect(screen.getByRole("tab", { name: "UE et rattrapage" })).toHaveAttribute(
+      "href",
+      "/statistiques?anneeId=1&vue=rattrapage",
+    );
+    expect(screen.getByRole("tab", { name: "Vue d’ensemble" })).toHaveAttribute(
+      "href",
+      "/statistiques?anneeId=1",
+    );
+    expect(screen.getByRole("tab", { name: "Décisions du jury" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Filière/ }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: /TC/ }));
+    expect(replace).toHaveBeenCalledWith("/statistiques?anneeId=1&filiereId=41&vue=jury", {
+      scroll: false,
+    });
+  });
+
   it("explique un refus et une sélection vide", () => {
-    const { rerender } = render(<EcranStatistiques stats={null} filtres={{}} {...OPTIONS} />);
+    const { rerender } = render(
+      <EcranStatistiques donnees={{ vue: "ensemble", stats: null }} filtres={{}} {...OPTIONS} />,
+    );
     expect(screen.getByText(/ne vous est ouverte en statistiques/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Exporter (XLSX)" })).not.toBeInTheDocument();
     const vide: Statistiques = {
@@ -147,7 +187,13 @@ describe("EcranStatistiques", () => {
       parNiveau: [],
       parFiliere: [],
     };
-    rerender(<EcranStatistiques stats={vide} filtres={{ filiereId: 41 }} {...OPTIONS} />);
+    rerender(
+      <EcranStatistiques
+        donnees={{ vue: "ensemble", stats: vide }}
+        filtres={{ filiereId: 41 }}
+        {...OPTIONS}
+      />,
+    );
     expect(screen.getByText("Aucun résultat dans cette sélection")).toBeInTheDocument();
   });
 });
