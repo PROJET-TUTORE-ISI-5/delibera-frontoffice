@@ -2,6 +2,7 @@ import "server-only";
 
 import { ErreurApi } from "@/lib/api/probleme";
 import { anneesFictives, niveauxFictifs } from "@/modules/referentiel/fictif";
+import { resumesFictifs } from "@/modules/securite/utilisateurs/fictif";
 
 import type {
   DecisionVue,
@@ -125,12 +126,14 @@ function deliberation(
             nomComplet: "Session Exemple",
             qualite: "PRESIDENT",
             dateDesignation: "2026-11-20",
+            compteActif: true,
           },
           {
             utilisateurId: 7,
             nomComplet: "Paul Mbida",
             qualite: "MEMBRE",
             dateDesignation: "2026-11-20",
+            compteActif: true,
           },
         ]
       : [],
@@ -274,13 +277,23 @@ export function deliberationsFictives(filtres: {
           (!filtres.niveauId || d.niveauId === filtres.niveauId) &&
           (!filtres.statut || d.statut === filtres.statut),
       )
-      .map((d) => ({ ...d, regles: [] }))
+      .map((d) => avecComptesActifs({ ...d, regles: [] }))
       .sort((a, b) => b.anneeCode.localeCompare(a.anneeCode) || a.niveauId - b.niveauId),
   );
 }
 
 export function deliberationFictive(id: number): DeliberationVue {
-  return structuredClone(trouver(id));
+  return structuredClone(avecComptesActifs(trouver(id)));
+}
+
+/** Comme l'API (décision 0030) : `compteActif` suit le statut actuel des comptes fictifs. */
+function avecComptesActifs(d: DeliberationVue): DeliberationVue {
+  const actifs = new Set(
+    resumesFictifs()
+      .filter((c) => c.statut === "ACTIF")
+      .map((c) => c.id),
+  );
+  return { ...d, jury: d.jury.map((m) => ({ ...m, compteActif: actifs.has(m.utilisateurId) })) };
 }
 
 export function creerDeliberationFictive(anneeId: number, niveauId: number): DeliberationVue {

@@ -13,7 +13,7 @@ La fiche 0011 reportait après M8 trois éléments de la maquette : le sélecteu
 - Un seul lot, une demande de fusion.
 - **Sélecteur** : la délibération choisie est celle de la page ouverte (`/deliberations/[id]/…`) ; rien n'est mémorisé. La liste est groupée par année, avec le statut et « vous présidez le jury » ou « vous siégez au jury », et une recherche. Sous le sélecteur, les liens de la délibération : suivi, procès-verbaux (hors préparation), réclamations (clôturée ou rouverte), jury (`JURY_CONSTITUER`). Changer de délibération garde la page des procès-verbaux, des réclamations ou du jury ; depuis un dossier, on arrive au tableau de bord de l'autre délibération.
 - **Délibérations précédentes** (`/deliberations/precedentes`) : délibérations clôturées, groupées par année (repliables), filtres année, cycle, président, recherche. « Consulter » ouvre le tableau de bord existant, en lecture seule après la clôture. Délibérés et admis viennent de `GET /statistiques` (`STATS_CONSULTER` ou jury), sinon « — ».
-- **Composition des jurys** (`/jurys`, `JURY_CONSTITUER`) : état déduit de la liste (à constituer, sans président, sans membre, complet, complet · figé à la clôture), onglets, filtre d'année, recherche ; l'action (Constituer, Compléter, Modifier, Voir) ouvre `/deliberations/[id]/jury`.
+- **Composition des jurys** (`/jurys`, `JURY_CONSTITUER`) : état déduit de la liste (à constituer, « N compte(s) inactif(s) » avec l'action « Corriger », sans président, sans membre, complet, complet · figé à la clôture), onglets, filtre d'année, recherche ; l'action (Constituer, Compléter, Modifier, Voir) ouvre `/deliberations/[id]/jury`.
 
 ## Écarts avec la maquette
 
@@ -25,10 +25,9 @@ La fiche 0011 reportait après M8 trois éléments de la maquette : le sélecteu
 | Délibérations précédentes : filtre « Niveau » | Filtre « Cycle » et recherche par niveau | Un seul filtre de niveau suffit avec la recherche |
 | Délibérations précédentes : années archivées repliées par défaut | Toutes les années dépliées, repliables | L'état de l'année (ouverte, clôturée, archivée) n'est pas dans la liste |
 | Page de consultation à onglets (décisions et motifs, PV et listes, historique) | Tableau de bord existant | Choix de l'équipe ; l'historique n'a pas de route dédiée |
-| Composition des jurys : état « 1 compte inactif », action « Corriger » | Absents | L'API n'indique pas si un compte désigné est devenu inactif ; la page du jury le signale à la modification |
 | Composition des jurys : filtre « Statut » et tri | Onglets par état du jury, filtre d'année | Peu de délibérations par année |
 
 ## Conséquences
 
-- `GET /deliberations` ne renvoie que les délibérations où l'utilisateur a `DOSSIER_CONSULTER` (rôle ou jury) : un compte qui n'a que `JURY_CONSTITUER` voit une liste vide dans « Composition des jurys ». À signaler à l'équipe de l'API si ce cas existe.
+- Réglé par la décision 0030 de l'API (22/12/2026) : `GET /deliberations` et `GET /deliberations/{id}` acceptent aussi `JURY_CONSTITUER`, donc un compte qui n'a que cette permission voit ses délibérations dans « Composition des jurys » (sans accès aux dossiers). Chaque membre du jury porte `compteActif` : un compte désactivé depuis la désignation donne l'état « N compte(s) inactif(s) », action « Corriger », tant que la délibération n'est pas clôturée.
 - Le menu latéral lit `GET /deliberations` à chaque page ; une erreur de l'API vide le sélecteur sans bloquer la page.

@@ -44,19 +44,18 @@ export function CompositionJury({
   const [erreur, setErreur] = useState<string>();
   const [enCours, demarrer] = useTransition();
 
+  // `comptes` ne contient que les comptes actifs : une personne désignée absente de la liste a
+  // un compte inactif (`compteActif`, décision 0030 de l'API).
   const compte = (id: number) => comptes.find((c) => c.id === id);
-  const nom = (id: number) => {
-    const c = compte(id);
-    return c
-      ? `${c.prenom} ${c.nom}`
-      : (d.jury.find((m) => m.utilisateurId === id)?.nomComplet ?? `Compte n° ${id}`);
-  };
+  const actif = (id: number) => compte(id) !== undefined;
+  const nom = (id: number) =>
+    compte(id)?.nomComplet ??
+    d.jury.find((m) => m.utilisateurId === id)?.nomComplet ??
+    `Compte n° ${id}`;
   const designation = (id: number) => d.jury.find((m) => m.utilisateurId === id)?.dateDesignation;
   const option = (c: CompteDesignable) => ({
     value: String(c.id),
-    label: `${c.prenom} ${c.nom} · ${c.email}`,
-    description: c.actif ? undefined : "Compte inactif : ne peut pas siéger",
-    disabled: !c.actif,
+    label: `${c.nomComplet} · ${c.email}`,
   });
   const optionsPresident = comptes.filter((c) => !membreIds.includes(c.id)).map(option);
   const optionsMembres = comptes
@@ -64,7 +63,9 @@ export function CompositionJury({
     .map(option);
   const tousActifs = [presidentId, ...membreIds]
     .filter((x): x is number => x !== undefined)
-    .every((x) => compte(x)?.actif);
+    .every(actif);
+  const presidentInactif =
+    presidentId !== undefined && !actif(presidentId) ? nom(presidentId) : null;
   const controles = [
     { libelle: "Un seul président", ok: presidentId !== undefined },
     { libelle: "Au moins un membre", ok: membreIds.length > 0 },
@@ -132,7 +133,13 @@ export function CompositionJury({
                 searchPlaceholder="Nom ou adresse e-mail"
                 disabled={figee}
               />
-              <FieldDescription>Choisi parmi les comptes actifs de l’école.</FieldDescription>
+              {presidentInactif ? (
+                <FieldDescription className="text-status-danger">
+                  Le compte de {presidentInactif} est inactif : choisissez un autre président.
+                </FieldDescription>
+              ) : (
+                <FieldDescription>Choisi parmi les comptes actifs de l’école.</FieldDescription>
+              )}
             </Field>
           </section>
 
@@ -182,15 +189,15 @@ export function CompositionJury({
                       <span className="flex-1 text-sm">
                         <span className="font-medium text-fg-primary">{nom(m)}</span>
                         <span className="block text-xs text-fg-tertiary">
-                          {c?.email ?? "compte inconnu"}
+                          {c?.email ?? "compte inactif : à remplacer"}
                           {date ? ` · désigné(e) le ${formaterDate(date, fuseau)}` : " · nouveau"}
                         </span>
                       </span>
                       <Badge variant="neutral" size="sm">
                         Membre
                       </Badge>
-                      <Badge variant={c?.actif ? "success-soft" : "danger-soft"} size="sm">
-                        {c?.actif ? "Actif" : "Inactif"}
+                      <Badge variant={c ? "success-soft" : "danger-soft"} size="sm">
+                        {c ? "Actif" : "Inactif"}
                       </Badge>
                       {!figee ? (
                         <Button

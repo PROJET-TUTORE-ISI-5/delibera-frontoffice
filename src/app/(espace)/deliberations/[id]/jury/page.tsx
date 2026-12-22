@@ -44,7 +44,7 @@ async function Contenu({ params }: Pick<PageProps<"/deliberations/[id]/jury">, "
   const [moi, deliberation, comptes] = await Promise.all([
     lireMoi(),
     lireDeliberation(id),
-    lireComptesDesignables(),
+    lireComptesDesignables(id),
   ]);
   const fuseau = moi.ecole?.fuseauHoraire ?? FUSEAU_PAR_DEFAUT;
   const d = deliberation;
@@ -90,8 +90,8 @@ async function Contenu({ params }: Pick<PageProps<"/deliberations/[id]/jury">, "
         <Alert variant="warning">
           <AlertTitle>Liste des comptes inaccessible</AlertTitle>
           <AlertDescription>
-            Composer un jury demande aussi la gestion des utilisateurs (UTILISATEUR_GERER) pour lire
-            les comptes de l’école. Demandez cette permission à l’administrateur de l’école.
+            Ce niveau est hors de votre périmètre de constitution des jurys : vous ne pouvez pas
+            lire les comptes désignables. Voyez avec l’administrateur de l’école.
           </AlertDescription>
         </Alert>
       )}
