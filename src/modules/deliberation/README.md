@@ -1,0 +1,79 @@
+# M7 – Délibération et jury – client web
+
+Spécifications : [SPEC.md](SPEC.md). Choix et écarts avec Figma : [fiche 0011](../../../docs/decisions/0011-deliberations-ecarts-maquette.md).
+
+## Écrans
+
+| Écran | Adresse | Accès (confort ; l'API décide, A8) | État |
+| --- | --- | --- | --- |
+| Liste des délibérations | `/deliberations` | `DOSSIER_CONSULTER`, `PREDELIB_LANCER`, `JURY_CONSTITUER` ou membre d'un jury | lot 1, fait |
+| Nouvelle délibération | `/deliberations/nouvelle` | `PREDELIB_LANCER` | lot 1, fait |
+| Tableau de bord | `/deliberations/[id]` | idem liste ; lancer : `PREDELIB_LANCER` ; ouvrir la séance : `PREDELIB_LANCER` ou président (`DELIB_VALIDER`) | lot 1, fait |
+| Dossier de l'étudiant | `/deliberations/[id]/dossiers/[situationId]` | `DOSSIER_CONSULTER` ; statuer, relever, décider en lot : membre du jury de cette délibération, séance ouverte ou rouverte ; recalculer : jury ou `PREDELIB_LANCER`, réouverture | lot 2, fait |
+| Composition du jury | `/deliberations/[id]/jury` | `JURY_CONSTITUER` (et `UTILISATEUR_GERER` pour lire les comptes) | lot 3, fait |
+| Validation, clôture, publication | dialogues du tableau de bord | valider : président (`DELIB_VALIDER`) ; publier : `PV_GENERER` | lot 3, fait |
+| Réclamations et réouverture | `/deliberations/[id]/reclamations` | enregistrer, demander la réouverture, clore : `RECLAMATION_TRAITER` ; autoriser la réouverture : président (`REOUVERTURE_AUTORISER`) | lot 4, fait |
+
+## Appels (lot 1)
+
+| Verbe | Route de l'API | Où | Erreurs traitées |
+| --- | --- | --- | --- |
+| GET | `/deliberations` | `serveur.ts` | — |
+| GET | `/deliberations/{id}` | `serveur.ts` | 403, 404 : page introuvable |
+| GET | `/deliberations/{id}/situations` | `serveur.ts` (première lecture), `hooks/use-situations.ts` (TanStack Query, retour sur l'onglet) | — |
+| POST | `/deliberations` | `actions.ts` | 409 `DELIBERATION_EXISTANTE`, 422 `ANNEE_NON_OUVERTE` |
+| POST | `/deliberations/{id}/pre-deliberation` | `actions.ts` | 422 `AUCUN_PARAMETRE_ACTIF`, `TRANSITION_INTERDITE`, `DELIBERATION_NON_MODIFIABLE` |
+| POST | `/deliberations/{id}/seance` | `actions.ts` | 422 `JURY_INVALIDE`, `TRANSITION_INTERDITE` |
+
+## Appels (lot 2)
+
+| Verbe | Route de l'API | Où | Erreurs traitées |
+| --- | --- | --- | --- |
+| GET | `/situations/{id}` | `serveur.ts` | 403, 404 : page introuvable |
+| POST | `/propositions/{id}/decision` | `actions-dossier.ts` | 409 `MODIFICATION_CONCURRENTE` (rechargement, motif conservé) ; 422 `MOTIF_OBLIGATOIRE`, `UE_EXIGEES_INCOHERENTES`, `DECISION_INVALIDE`, `TRANSITION_INTERDITE`, `DELIBERATION_NON_MODIFIABLE` |
+| POST | `/deliberations/{id}/decisions` | `actions-dossier.ts` | 422 `DECISION_INVALIDE` (liste refusée), `MOTIF_OBLIGATOIRE` ; 409 |
+| POST | `/resultats-ec/{id}/relevement` | `actions-dossier.ts` | 422 `RELEVEMENT_INVALIDE`, `MOTIF_OBLIGATOIRE` ; 409 ; succès : ouverture de la nouvelle version |
+| POST | `/situations/{id}/recalcul` | `actions-dossier.ts` | 422 `TRANSITION_INTERDITE` ; 409 ; succès : ouverture de la nouvelle version |
+
+## Appels (lot 3)
+
+| Verbe | Route de l'API | Où | Erreurs traitées |
+| --- | --- | --- | --- |
+| GET | `/utilisateurs?size=1000` | `serveur.ts` (comptes désignables) | 403 : message, pas de formulaire |
+| PUT | `/deliberations/{id}/jury` | `actions-cloture.ts` | 422 `JURY_INVALIDE` (détail de l'API), `DELIBERATION_NON_MODIFIABLE` |
+| GET | `/deliberations/{id}/synthese` | `actions-cloture.ts` (à l'ouverture du dialogue) | — |
+| POST | `/deliberations/{id}/validation` | `actions-cloture.ts` | 422 `DOSSIERS_EN_ATTENTE` (synthèse relue), `TRANSITION_INTERDITE` |
+| POST | `/deliberations/{id}/publication` | `actions-cloture.ts` | 422 `TRANSITION_INTERDITE` |
+
+## Appels (lot 4)
+
+| Verbe | Route de l'API | Où | Erreurs traitées |
+| --- | --- | --- | --- |
+| GET | `/deliberations/{id}/reclamations` | `serveur.ts` | 403 : message à la place de la liste |
+| GET | `/situations/{id}` | `actions-reclamations.ts` (EC contestables de l'étudiant choisi) | — |
+| POST | `/deliberations/{id}/reclamations` | `actions-reclamations.ts` | 422 `RECLAMATION_INVALIDE` (détail de l'API) ; statut `HORS_DELAI` : avertissement |
+| POST | `/reclamations/{id}/demande-reouverture` | `actions-reclamations.ts` | 422 `MOTIF_OBLIGATOIRE`, `RECLAMATION_INVALIDE`, `TRANSITION_INTERDITE` |
+| POST | `/deliberations/{id}/reouverture` | `actions-reclamations.ts` | idem |
+| POST | `/reclamations/{id}/cloture` | `actions-reclamations.ts` | 422 `MOTIF_OBLIGATOIRE` (issue), `RECLAMATION_INVALIDE` |
+
+## Session fictive
+
+`fictif.ts` (serveur) joue l'API en mémoire : Ing 1 2026-2027 pré-délibérée (48 dossiers inventés, jury dont l'utilisateur fictif est président), Ing 2 en préparation, Ing 1 2025-2026 clôturée. `fictif-dossier.ts` y ajoute les dossiers : six UE de 10 crédits (EC de 4, 3 et 3), options de relèvement et UE prioritaires, décisions, décision en lot, relèvement et recalcul en nouvelle version. Ouvrir la séance d'Ing 1 avant de statuer. `fictif-cloture.ts` joue le jury (comptes de `securite/utilisateurs/fictif.ts`), la synthèse, la validation et la publication. `fictif-reclamations.ts` joue les réclamations (délai fictif de 7 jours) et la réouverture : Ing 1 2025-2026 est publiée depuis deux jours, avec une réclamation reçue et une rejetée ; l'utilisateur fictif préside aussi son jury. Le hook de situations n'interroge pas le relais en session fictive : la lecture du serveur, renouvelée par `router.refresh()`, fait foi.
+
+## Tests
+
+| Fichier | Vérifie |
+| --- | --- |
+| `actions.test.ts` | routes et corps envoyés ; messages (délibération existante, aucun paramètre actif, séance déjà ouverte, jury non constitué) |
+| `fictif.test.ts` | cycle création → pré-délibération → séance ; unicité ; année non ouverte ; relance en nouvelle version ; T03 (42 crédits à délibérer) |
+| `composants/tableau-de-bord.test.tsx` | filtre par indicateur ; ouverture de séance confirmée ; aucune action en séance ou sans permission ; invitation à lancer |
+| `actions-dossier.test.ts` | routes et corps ; motif et UE exigés avant l'appel ; conflit 409 ; note au-delà de 20 refusée |
+| `fictif-dossier.test.ts` | T03 (options), T07 (dette, aucune option), T04 (relèvement → nouvelle version ADMIS, l'ancienne consultable), séance fermée, verrou périmé, décision en lot |
+| `composants/dossier-etudiant.test.tsx` | options affichées ; rien à modifier hors jury ou après clôture ; UE et motif exigés ; envoi avec le verrou ; conflit : rechargement, motif conservé |
+| `actions-cloture.test.ts` | jury (corps, président et membre exigés, détail de `JURY_INVALIDE`) ; synthèse, validation, publication ; dossiers en attente |
+| `fictif-cloture.test.ts` | jury : dates de désignation gardées, compte inactif, doublon ; validation refusée avec dossiers en attente ou hors séance ; clôture puis publication unique ; jury figé |
+| `composants/composition-jury.test.tsx` | contrôles ; compte inactif non choisissable ; ajout et enregistrement ; lecture seule après clôture |
+| `composants/cloture-deliberation.test.tsx` | dossiers en attente listés avec lien ; synthèse puis validation ; rien sans être président ; publication et bandeau |
+| `actions-reclamations.test.ts` | routes et corps ; étudiant, objet, motif et issue exigés avant l'appel ; `MOTIF_OBLIGATOIRE` sur le champ ; détail de l'API |
+| `fictif-reclamations.test.ts` | enregistrement sur la décision ou un EC ; avant publication refusé ; hors délai ; demande → autorisation → nouvelle clôture → acceptation ; rejet ; autre délibération |
+| `composants/ecran-reclamations.test.tsx` | compteurs et filtre ; demande avec motif obligatoire ; « Acceptée » fermée sans correction ; autorisation par le président |

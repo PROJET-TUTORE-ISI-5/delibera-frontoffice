@@ -295,7 +295,11 @@ export const MOI_FICTIF: Moi = {
     "ECOLE_GERER",
   ],
   affectations: [{ role: "Gestionnaire académique", typePerimetre: "ECOLE" }],
-  jurys: [{ deliberationId: 1, qualite: "PRESIDENT" }],
+  // Président des délibérations fictives 1 et 3 (modules/deliberation/fictif.ts).
+  jurys: [
+    { deliberationId: 1, qualite: "PRESIDENT" },
+    { deliberationId: 3, qualite: "PRESIDENT" },
+  ],
   doitChangerMotDePasse: false,
 };
 

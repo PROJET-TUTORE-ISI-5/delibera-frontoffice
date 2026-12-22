@@ -23,7 +23,11 @@ export const ROUTES = {
   /** « Mon compte » : informations, mot de passe, application d'authentification, sessions. */
   monCompte: "/mon-compte",
   deliberations: "/deliberations",
+  /** Création d'une délibération (M7, CU04). */
+  nouvelleDeliberation: "/deliberations/nouvelle",
   importation: "/import",
+  /** Historique des imports (M5, CU03). */
+  historiqueImports: "/import/historique",
   referentiel: "/referentiel",
   regles: "/regles",
   /** Éditeur d'une nouvelle règle de passage (M4, CU02). */

@@ -1,0 +1,116 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+import { ExigerPermission } from "@/components/espace/acces";
+import { PageContainer } from "@/components/ui/app-shell";
+import { Badge } from "@/components/ui/badge";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { config } from "@/lib/config";
+import { FUSEAU_PAR_DEFAUT } from "@/lib/format";
+import { aUneDesPermissions, peutSurDeliberation } from "@/lib/permissions";
+import { ROUTES } from "@/lib/routes";
+import { TableauDeBord } from "@/modules/deliberation/composants/tableau-de-bord";
+import { STATUTS } from "@/modules/deliberation/libelles";
+import { lireDeliberation, lireSituations } from "@/modules/deliberation/serveur";
+import { lireMoi } from "@/modules/securite/serveur";
+
+export const metadata: Metadata = { title: "Suivi de la délibération" };
+
+/** M7 – CU04, CU05 : tableau de bord d'une délibération (maquette 1). */
+export default function PageDeliberation({ params }: PageProps<"/deliberations/[id]">) {
+  return (
+    <PageContainer>
+      <Suspense fallback={<Squelette />}>
+        <ExigerPermission
+          permissions={["DOSSIER_CONSULTER", "PREDELIB_LANCER", "JURY_CONSTITUER"]}
+          jury
+        >
+          <Contenu params={params} />
+        </ExigerPermission>
+      </Suspense>
+    </PageContainer>
+  );
+}
+
+async function Contenu({ params }: Pick<PageProps<"/deliberations/[id]">, "params">) {
+  const id = Number((await params).id);
+  if (!Number.isInteger(id) || id <= 0) notFound();
+  const [moi, deliberation, situations] = await Promise.all([
+    lireMoi(),
+    lireDeliberation(id),
+    lireSituations(id),
+  ]);
+  const statut = STATUTS[deliberation.statut];
+  const peutLancer = aUneDesPermissions(moi, ["PREDELIB_LANCER"]);
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        breadcrumb={
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink asChild>
+                  <Link href={ROUTES.deliberations}>Délibérations</Link>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>{deliberation.anneeCode}</BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>Délibération {deliberation.niveauCode}</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        }
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            Suivi de la délibération
+            <Badge variant={statut.variant}>{statut.libelle}</Badge>
+          </span>
+        }
+        description={`${deliberation.niveauCode} · ${deliberation.cycleLibelle} · ${deliberation.anneeCode} · ${situations.length} dossier(s)`}
+      />
+      <TableauDeBord
+        deliberation={deliberation}
+        situations={situations}
+        peutLancer={peutLancer}
+        peutOuvrirSeance={peutLancer || peutSurDeliberation(moi, "DELIB_VALIDER", id)}
+        peutStatuer={moi.jurys.some((j) => j.deliberationId === id)}
+        peutValider={peutSurDeliberation(moi, "DELIB_VALIDER", id)}
+        peutPublier={peutSurDeliberation(moi, "PV_GENERER", id)}
+        peutComposerJury={aUneDesPermissions(moi, ["JURY_CONSTITUER"])}
+        peutDocuments={
+          aUneDesPermissions(moi, ["PV_GENERER", "DOSSIER_CONSULTER"]) ||
+          moi.jurys.some((j) => j.deliberationId === id)
+        }
+        peutReclamations={
+          aUneDesPermissions(moi, ["RECLAMATION_TRAITER"]) ||
+          peutSurDeliberation(moi, "REOUVERTURE_AUTORISER", id)
+        }
+        fictif={config.sessionFictive}
+        fuseau={moi.ecole?.fuseauHoraire ?? FUSEAU_PAR_DEFAUT}
+      />
+    </div>
+  );
+}
+
+function Squelette() {
+  return (
+    <div className="flex flex-col gap-5">
+      <Skeleton className="h-16 w-1/2" />
+      <Skeleton className="h-20 w-full" />
+      <Skeleton className="h-96 w-full" />
+    </div>
+  );
+}
