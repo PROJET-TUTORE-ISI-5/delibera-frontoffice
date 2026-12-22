@@ -10,6 +10,7 @@ const membre = (qualite: MembreJuryVue["qualite"], nomComplet: string): MembreJu
   nomComplet,
   qualite,
   dateDesignation: "2026-11-20",
+  compteActif: true,
 });
 
 const delib = (id: number, partiel: Partial<DeliberationVue>) =>
@@ -50,6 +51,23 @@ describe("EcranJurys", () => {
     expect(
       within(ligne("ING3")).getByRole("link", { name: /Constituer le jury/ }),
     ).toBeInTheDocument();
+  });
+
+  it("signale un compte désigné devenu inactif et propose de corriger", () => {
+    const inactif = { ...membre("MEMBRE", "Félix Ndongo"), compteActif: false };
+    render(
+      <EcranJurys
+        deliberations={[
+          delib(2, { statut: "PRE_DELIBEREE", jury: [membre("PRESIDENT", "Rose Ngo"), inactif] }),
+        ]}
+      />,
+    );
+    const ligne = screen.getByRole("row", { name: /ING2/ });
+    expect(within(ligne).getByText("1 compte inactif")).toBeInTheDocument();
+    expect(within(ligne).getByRole("link", { name: /Corriger le jury/ })).toHaveAttribute(
+      "href",
+      "/deliberations/2/jury",
+    );
   });
 
   it("filtre par onglet, année et recherche", async () => {

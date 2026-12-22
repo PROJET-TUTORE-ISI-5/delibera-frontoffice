@@ -13,7 +13,13 @@ const delib = (id: number, anneeCode: string, partiel: Partial<DeliberationVue> 
     cycleLibelle: "Cycle Ingénieur",
     statut: "CLOTUREE",
     jury: [
-      { utilisateurId: 1, nomComplet: "Marie Koné", qualite: "PRESIDENT", dateDesignation: "" },
+      {
+        utilisateurId: 1,
+        nomComplet: "Marie Koné",
+        qualite: "PRESIDENT",
+        dateDesignation: "",
+        compteActif: true,
+      },
     ],
     ...partiel,
   }) as DeliberationVue;

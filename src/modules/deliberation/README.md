@@ -10,7 +10,7 @@ Spécifications : [SPEC.md](SPEC.md). Choix et écarts avec Figma : [fiche 0011]
 | Nouvelle délibération | `/deliberations/nouvelle` | `PREDELIB_LANCER` | lot 1, fait |
 | Tableau de bord | `/deliberations/[id]` | idem liste ; lancer : `PREDELIB_LANCER` ; ouvrir la séance : `PREDELIB_LANCER` ou président (`DELIB_VALIDER`) | lot 1, fait |
 | Dossier de l'étudiant | `/deliberations/[id]/dossiers/[situationId]` | `DOSSIER_CONSULTER` ; statuer, relever, décider en lot : membre du jury de cette délibération, séance ouverte ou rouverte ; recalculer : jury ou `PREDELIB_LANCER`, réouverture | lot 2, fait |
-| Composition du jury | `/deliberations/[id]/jury` | `JURY_CONSTITUER` (et `UTILISATEUR_GERER` pour lire les comptes) | lot 3, fait |
+| Composition du jury | `/deliberations/[id]/jury` | `JURY_CONSTITUER` | lot 3, fait ; comptes désignables (décision 0030 de l'API) |
 | Validation, clôture, publication | dialogues du tableau de bord | valider : président (`DELIB_VALIDER`) ; publier : `PV_GENERER` | lot 3, fait |
 | Sélecteur de délibération | menu latéral, groupe « Délibération » | qui voit la liste ; liens selon les droits et le statut | après M8, fait |
 | Délibérations précédentes | `/deliberations/precedentes` | `DOSSIER_CONSULTER` ou membre d'un jury ; chiffres avec `STATS_CONSULTER` ou jury | après M8, fait |
@@ -42,7 +42,7 @@ Spécifications : [SPEC.md](SPEC.md). Choix et écarts avec Figma : [fiche 0011]
 
 | Verbe | Route de l'API | Où | Erreurs traitées |
 | --- | --- | --- | --- |
-| GET | `/utilisateurs?size=1000` | `serveur.ts` (comptes désignables) | 403 : message, pas de formulaire |
+| GET | `/deliberations/{id}/comptes-designables` (comptes actifs) | `serveur.ts` | 403 (niveau hors périmètre) : message, pas de formulaire |
 | PUT | `/deliberations/{id}/jury` | `actions-cloture.ts` | 422 `JURY_INVALIDE` (détail de l'API), `DELIBERATION_NON_MODIFIABLE` |
 | GET | `/deliberations/{id}/synthese` | `actions-cloture.ts` (à l'ouverture du dialogue) | — |
 | POST | `/deliberations/{id}/validation` | `actions-cloture.ts` | 422 `DOSSIERS_EN_ATTENTE` (synthèse relue), `TRANSITION_INTERDITE` |
@@ -85,7 +85,7 @@ Spécifications : [SPEC.md](SPEC.md). Choix et écarts avec Figma : [fiche 0011]
 | `composants/dossier-etudiant.test.tsx` | options affichées ; rien à modifier hors jury ou après clôture ; UE et motif exigés ; envoi avec le verrou ; conflit : rechargement, motif conservé |
 | `actions-cloture.test.ts` | jury (corps, président et membre exigés, détail de `JURY_INVALIDE`) ; synthèse, validation, publication ; dossiers en attente |
 | `fictif-cloture.test.ts` | jury : dates de désignation gardées, compte inactif, doublon ; validation refusée avec dossiers en attente ou hors séance ; clôture puis publication unique ; jury figé |
-| `composants/composition-jury.test.tsx` | contrôles ; compte inactif non choisissable ; ajout et enregistrement ; lecture seule après clôture |
+| `composants/composition-jury.test.tsx` | contrôles ; membre ou président au compte inactif (`compteActif`) à remplacer ; ajout et enregistrement ; lecture seule après clôture |
 | `composants/cloture-deliberation.test.tsx` | dossiers en attente listés avec lien ; synthèse puis validation ; rien sans être président ; publication et bandeau |
 | `actions-reclamations.test.ts` | routes et corps ; étudiant, objet, motif et issue exigés avant l'appel ; `MOTIF_OBLIGATOIRE` sur le champ ; détail de l'API |
 | `fictif-reclamations.test.ts` | enregistrement sur la décision ou un EC ; avant publication refusé ; hors délai ; demande → autorisation → nouvelle clôture → acceptation ; rejet ; autre délibération |

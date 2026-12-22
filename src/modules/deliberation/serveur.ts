@@ -6,7 +6,6 @@ import { connection } from "next/server";
 import { lireApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
-import type { PageApi } from "@/modules/referentiel/types";
 
 import { deliberationFictive, deliberationsFictives, situationsFictives } from "./fictif";
 import { comptesDesignablesFictifs } from "./fictif-cloture";
@@ -81,25 +80,20 @@ export async function lireDossier(situationId: number): Promise<DossierVue> {
 }
 
 /**
- * Comptes de l'école pour composer un jury : GET /utilisateurs, faute de route dédiée dans l'API
- * (fiche 0011). `null` si la personne n'a pas UTILISATEUR_GERER (403).
+ * Comptes actifs de l'école, désignables dans le jury de cette délibération (JURY_CONSTITUER,
+ * décision 0030 de l'API). `null` si la personne n'a pas JURY_CONSTITUER sur son niveau (403).
  */
-export async function lireComptesDesignables(): Promise<CompteDesignable[] | null> {
+export async function lireComptesDesignables(
+  deliberationId: number,
+): Promise<CompteDesignable[] | null> {
   if (config.sessionFictive) {
     await connection();
     return comptesDesignablesFictifs();
   }
   try {
-    const page = await lireApi<
-      PageApi<{ id: number; nom: string; prenom: string; email: string; statut: string }>
-    >("/utilisateurs", { parametres: { size: 1000 } });
-    return page.content.map((c) => ({
-      id: c.id,
-      nom: c.nom,
-      prenom: c.prenom,
-      email: c.email,
-      actif: c.statut === "ACTIF",
-    }));
+    return await lireApi<CompteDesignable[]>(
+      `/deliberations/${deliberationId}/comptes-designables`,
+    );
   } catch (erreur) {
     if (estErreurApi(erreur) && erreur.status === 403) return null;
     throw erreur;

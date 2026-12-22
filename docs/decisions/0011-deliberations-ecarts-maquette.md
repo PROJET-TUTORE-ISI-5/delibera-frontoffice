@@ -14,7 +14,7 @@ Les maquettes « Suivi de la délibération » et « Dossiers étudiants » ont 
 - Dossier de l'étudiant : **page dédiée** `/deliberations/[id]/dossiers/[situationId]`, et non panneau latéral (question ouverte 5 du SPEC).
 - Sélecteur de délibération dans la barre latérale et écran « Délibérations précédentes » : **reportés** après M8, puis faits (fiche 0013).
 - Lot 3 (décidé le 21/12/2026) :
-  - comptes proposés pour le jury lus dans `GET /utilisateurs`, faute de route « comptes désignables » dans l'API ; cette lecture exige `UTILISATEUR_GERER` (le rôle « Administrateur d'école » a les deux permissions) ; sinon, un message l'explique ;
+  - comptes proposés pour le jury lus dans `GET /utilisateurs`, faute de route « comptes désignables » dans l'API ; cette lecture exige `UTILISATEUR_GERER` (le rôle « Administrateur d'école » a les deux permissions) ; sinon, un message l'explique. Remplacé le 22/12/2026 par `GET /deliberations/{id}/comptes-designables` (`JURY_CONSTITUER`, décision 0030 de l'API) ;
   - composition du jury sur une **page par délibération** `/deliberations/[id]/jury` ; la liste « Composition des jurys » de la maquette viendra avec le sélecteur de délibération, après M8 ;
   - publication : date de publication seule, sans la fin du délai de réclamation (le délai est dans le jeu de paramètres figé, que `GET /deliberations/{id}` ne renvoie pas) ;
   - boutons « Générer le PV » et « Télécharger le PV » : masqués jusqu'au front M8.
@@ -44,7 +44,7 @@ Les maquettes « Suivi de la délibération » et « Dossiers étudiants » ont 
 | Maquette | Client | Raison |
 | --- | --- | --- |
 | Page « Composition des jurys » (Administration), liste de toutes les délibérations | Lien « Constituer », « Modifier » ou « Voir » dans le bandeau du tableau de bord | Décision de l'équipe ci-dessus |
-| Ligne « désignée le … · enseignante » | Adresse e-mail et date de désignation | `GET /utilisateurs` ne donne pas la fonction de la personne |
+| Ligne « désignée le … · enseignante » | Adresse e-mail et date de désignation | L'API ne donne pas la fonction de la personne |
 | « Séance prévue le … » | Statut et dates connues (pré-délibération, séance ouverte) | L'API n'a pas de date de séance prévue |
 | Clôture : « PV généré (version 1) » | « Propositions sans décision : elles valent décision » | Le PV relève de M8 ; la règle vient de la décision 0019 de l'API |
 | Publication : « Fin du délai de réclamation : 20/07 (7 jours) », « PV signé le … » | Phrase sur le délai fixé par les paramètres | Délai et signature du PV absents de `GET /deliberations/{id}` |
@@ -66,4 +66,4 @@ Les maquettes « Suivi de la délibération » et « Dossiers étudiants » ont 
 
 - Si l'API expose le délai de réclamation figé (et la réclamation qui a rouvert la délibération), le bandeau de la maquette (« jusqu'au …, N jours restants ») pourra être repris.
 - Si l'API expose plus tard les seuils figés, le bandeau de la maquette pourra être repris.
-- Une route de l'API « comptes désignables » (permission `JURY_CONSTITUER`) lèverait l'exigence de `UTILISATEUR_GERER` pour composer un jury.
+- Fait (22/12/2026) : la route « comptes désignables » de l'API (`JURY_CONSTITUER`, décision 0030) lève l'exigence de `UTILISATEUR_GERER` pour composer un jury.

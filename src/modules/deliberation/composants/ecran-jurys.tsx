@@ -20,7 +20,14 @@ import {
 } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-import { actionJury, dansOnglet, ETATS_JURY, etatJury, type OngletJurys } from "../jurys";
+import {
+  actionJury,
+  dansOnglet,
+  ETATS_JURY,
+  etatJury,
+  libelleEtatJury,
+  type OngletJurys,
+} from "../jurys";
 import { cheminDeliberation, STATUTS } from "../libelles";
 import type { DeliberationVue } from "../types";
 
@@ -153,7 +160,7 @@ export function EcranJurys({ deliberations }: { deliberations: DeliberationVue[]
                 </TableCell>
                 <TableCell>
                   <Badge variant={ETATS_JURY[etat].variant} size="sm">
-                    {ETATS_JURY[etat].libelle}
+                    {libelleEtatJury(etat, d)}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right">
