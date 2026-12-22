@@ -1,6 +1,6 @@
 import { Building2 } from "lucide-react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
 import { AppShell, Topbar } from "@/components/ui/app-shell";
@@ -8,13 +8,18 @@ import { BrandLogo } from "@/components/ui/brand-logo";
 import { Sidebar, SidebarContent, SidebarFooter } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { hrefsVisibles } from "@/lib/navigation";
+import { aUneDesPermissions, estDansUnJury } from "@/lib/permissions";
 import { ROUTES } from "@/lib/routes";
+import { entreesSelecteur } from "@/modules/deliberation/navigation";
+import { lireDeliberations } from "@/modules/deliberation/serveur";
+import type { DeliberationVue } from "@/modules/deliberation/types";
 import { lireMoi } from "@/modules/securite/serveur";
 import { libelleRole } from "@/modules/securite/types";
 
 import { DialogueSessionExpiree } from "./dialogue-session-expiree";
 import { MenuUtilisateur } from "./menu-utilisateur";
 import { NavigationLaterale } from "./navigation-laterale";
+import { SelecteurDeliberation } from "./selecteur-deliberation";
 
 /**
  * Coquille de l'espace connecté (charte §6.3) : barre supérieure bleue avec le logo, le nom de
@@ -96,7 +101,36 @@ async function Utilisateur() {
 
 async function Menu() {
   const moi = await lireMoi();
-  return <NavigationLaterale hrefs={hrefsVisibles(moi)} />;
+  const deliberations =
+    moi.ecole && (aUneDesPermissions(moi, ["DOSSIER_CONSULTER"]) || estDansUnJury(moi))
+      ? await deliberationsDuMenu()
+      : null;
+  return (
+    <>
+      {deliberations ? (
+        <SelecteurDeliberation
+          entrees={entreesSelecteur(deliberations, moi.jurys)}
+          droits={{
+            documents: aUneDesPermissions(moi, ["PV_GENERER", "DOSSIER_CONSULTER"]),
+            reclamations: aUneDesPermissions(moi, ["RECLAMATION_TRAITER", "REOUVERTURE_AUTORISER"]),
+            jury: aUneDesPermissions(moi, ["JURY_CONSTITUER"]),
+          }}
+        />
+      ) : null}
+      <NavigationLaterale hrefs={hrefsVisibles(moi)} />
+    </>
+  );
+}
+
+/** Délibérations du sélecteur ; une erreur de l'API ne doit pas priver la page de son menu. */
+async function deliberationsDuMenu(): Promise<DeliberationVue[]> {
+  try {
+    return await lireDeliberations();
+  } catch (erreur) {
+    // Une redirection (session expirée) doit suivre son cours.
+    unstable_rethrow(erreur);
+    return [];
+  }
 }
 
 function SqueletteMenu() {
