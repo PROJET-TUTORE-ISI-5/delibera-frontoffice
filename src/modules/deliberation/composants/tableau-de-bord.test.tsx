@@ -119,6 +119,23 @@ describe("tableau de bord de la délibération", () => {
     expect(screen.getByText("ETU-0003")).toBeInTheDocument();
   });
 
+  it("montre les cas critiques et les dossiers non statués", async () => {
+    const user = userEvent.setup();
+    const decide = { ...situation(5, 43, "A_DELIBERER"), etatDecide: "SOUS_CONDITION" as const };
+    afficher({ situations: [...SITUATIONS, { ...decide, etatRetenu: "SOUS_CONDITION" }] });
+    expect(screen.getAllByText("Cas critique")).toHaveLength(3);
+    expect(screen.getAllByText("Non statué")).toHaveLength(4);
+
+    await user.click(screen.getByRole("radio", { name: "Cas critiques (3)" }));
+    expect(screen.getByText("3 cas critiques")).toBeInTheDocument();
+    expect(screen.queryByText("ETU-0001")).not.toBeInTheDocument();
+    expect(screen.getByText("ETU-0005")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: "Non statués (4)" }));
+    expect(screen.getByText("ETU-0001")).toBeInTheDocument();
+    expect(screen.queryByText("ETU-0005")).not.toBeInTheDocument();
+  });
+
   it("ouvre la séance après confirmation", async () => {
     const user = userEvent.setup();
     ouvrirSeance.mockResolvedValue({ ok: true, valeur: { ...DELIBERATION, statut: "EN_SEANCE" } });

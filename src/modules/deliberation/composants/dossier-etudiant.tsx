@@ -30,8 +30,20 @@ import { formaterDateHeure } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { recalculer, relever, statuer } from "../actions-dossier";
+import { useEnvoiRepris } from "../hooks/use-envoi-repris";
 import { cheminDossier, estOuverteAuJury, libelleEtat, note } from "../libelles";
-import type { DossierVue, EtatDecision, StatutDeliberation, UEVue } from "../types";
+import { BandeauCoupure } from "./bandeau-coupure";
+import type {
+  DossierVue,
+  EtatDecision,
+  ResultatDossier,
+  StatutDeliberation,
+  UEVue,
+} from "../types";
+
+/** Conflit après une coupure : la saisie est peut-être arrivée avant que la connexion tombe. */
+const CONFLIT_APRES_COUPURE =
+  "La connexion est revenue, mais le dossier a changé entre-temps : votre saisie a peut-être déjà été enregistrée. Vérifiez le dossier rechargé avant de recommencer.";
 
 /**
  * Dossier d'un étudiant (maquette 2, CU05, CU06) : situation d'une version, UE et EC, options de
@@ -410,7 +422,31 @@ function FormulaireDecision({ dossier }: { dossier: DossierVue }) {
   const [ues, setUes] = useState<number[]>([]);
   const [motif, setMotif] = useState("");
   const [erreur, setErreur] = useState<Erreur>();
-  const [enCours, demarrer] = useTransition();
+  /** Recrée les boutons radio après une décision : sans valeur, Radix garde le dernier choix. */
+  const [enregistrees, setEnregistrees] = useState(0);
+  const {
+    envoyer: envoyerRepris,
+    enCours,
+    coupure,
+    reessayer,
+    abandonner,
+  } = useEnvoiRepris<ResultatDossier<DossierVue>>((resultat, apresCoupure) => {
+    if (!resultat.ok) {
+      const conflit = resultat.code === "MODIFICATION_CONCURRENTE";
+      setErreur(conflit && apresCoupure ? { message: CONFLIT_APRES_COUPURE } : resultat);
+      // Conflit : le dossier est rechargé, la saisie reste en place.
+      if (conflit) router.refresh();
+      return;
+    }
+    toast.success("Décision enregistrée", {
+      description: libelleEtat(resultat.valeur.situation.etatRetenu),
+    });
+    setEtat(undefined);
+    setUes([]);
+    setMotif("");
+    setEnregistrees((n) => n + 1);
+    router.refresh();
+  });
   // Le jury choisit ADMIS, AJOURNE ou SOUS_CONDITION, ou confirme la proposition (décision 0021
   // de l'API) ; jamais de présélection.
   const confirmable = s.etatPropose !== "A_DELIBERER" && !CHOIX.includes(s.etatPropose);
@@ -431,25 +467,13 @@ function FormulaireDecision({ dossier }: { dossier: DossierVue }) {
       return;
     }
     setErreur(undefined);
-    demarrer(async () => {
-      const resultat = await statuer(s.propositionId, {
-        etat,
-        motif,
-        maquetteUeIds: etat === "SOUS_CONDITION" ? ues : [],
-        verrou: s.verrou,
-      });
-      if (!resultat.ok) {
-        setErreur(resultat);
-        // Conflit : le dossier est rechargé, la saisie reste en place.
-        if (resultat.code === "MODIFICATION_CONCURRENTE") router.refresh();
-        return;
-      }
-      toast.success("Décision enregistrée", { description: libelleEtat(etat) });
-      setEtat(undefined);
-      setUes([]);
-      setMotif("");
-      router.refresh();
-    });
+    const donnees = {
+      etat,
+      motif,
+      maquetteUeIds: etat === "SOUS_CONDITION" ? ues : [],
+      verrou: s.verrou,
+    };
+    envoyerRepris(() => statuer(s.propositionId, donnees));
   }
 
   return (
@@ -457,67 +481,84 @@ function FormulaireDecision({ dossier }: { dossier: DossierVue }) {
       <h2 className="text-sm font-semibold text-fg-primary">
         {dossier.decision ? "Modifier la décision" : "Statuer"}
       </h2>
-      <DecisionRadioGroup
-        states={etats}
-        value={etat}
-        onValueChange={(v) => {
-          setEtat(v);
-          setErreur(undefined);
-        }}
-        suffix={{
-          SOUS_CONDITION: "(UE exigées)",
-          ...(confirmable ? { [s.etatPropose]: "(confirmer la proposition)" } : {}),
-        }}
-      />
-      {etat === "SOUS_CONDITION" ? (
-        <Field invalid={erreur?.champ === "ues"}>
-          <FieldLabel required>UE exigées</FieldLabel>
-          <div className="flex flex-col gap-1.5">
-            {nonValidees.map((u) => (
-              <Label key={u.maquetteUeId} className="flex items-center gap-2 font-normal">
-                <Checkbox
-                  checked={ues.includes(u.maquetteUeId)}
-                  onCheckedChange={(c) =>
-                    setUes((l) =>
-                      c ? [...l, u.maquetteUeId] : l.filter((x) => x !== u.maquetteUeId),
-                    )
-                  }
-                />
-                {u.code} · {u.libelle}
-                {rang.has(u.maquetteUeId) ? (
-                  <span className="text-xs text-fg-tertiary">
-                    prioritaire n° {rang.get(u.maquetteUeId)}
-                  </span>
-                ) : null}
-              </Label>
-            ))}
-          </div>
-          {erreur?.champ === "ues" ? <FieldError>{erreur.message}</FieldError> : null}
-        </Field>
-      ) : null}
-      <Field invalid={erreur?.champ === "motif"}>
-        <FieldLabel htmlFor="motif-decision" required>
-          Motif
-        </FieldLabel>
-        <Textarea
-          id="motif-decision"
-          value={motif}
-          onChange={(e) => setMotif(e.target.value)}
-          rows={3}
-          placeholder="Ex. assiduité et progression au second semestre"
+      {coupure ? (
+        <BandeauCoupure
+          coupure={coupure}
+          enCours={enCours}
+          texte="Votre décision n’est pas encore envoyée. Elle reste saisie ici : ne fermez pas le dossier. Elle partira dès le retour de la connexion."
+          onReessayer={reessayer}
+          onModifier={abandonner}
         />
-        {erreur?.champ === "motif" ? (
-          <FieldError>{erreur.message}</FieldError>
-        ) : (
-          <FieldDescription>Journalisé avec la proposition et la décision.</FieldDescription>
-        )}
-      </Field>
+      ) : null}
+      <fieldset disabled={coupure !== undefined} className="flex flex-col gap-4">
+        <DecisionRadioGroup
+          key={enregistrees}
+          states={etats}
+          value={etat}
+          onValueChange={(v) => {
+            setEtat(v);
+            setErreur(undefined);
+          }}
+          suffix={{
+            SOUS_CONDITION: "(UE exigées)",
+            ...(confirmable ? { [s.etatPropose]: "(confirmer la proposition)" } : {}),
+          }}
+        />
+        {etat === "SOUS_CONDITION" ? (
+          <Field invalid={erreur?.champ === "ues"}>
+            <FieldLabel required>UE exigées</FieldLabel>
+            <div className="flex flex-col gap-1.5">
+              {nonValidees.map((u) => (
+                <Label key={u.maquetteUeId} className="flex items-center gap-2 font-normal">
+                  <Checkbox
+                    checked={ues.includes(u.maquetteUeId)}
+                    onCheckedChange={(c) =>
+                      setUes((l) =>
+                        c ? [...l, u.maquetteUeId] : l.filter((x) => x !== u.maquetteUeId),
+                      )
+                    }
+                  />
+                  {u.code} · {u.libelle}
+                  {rang.has(u.maquetteUeId) ? (
+                    <span className="text-xs text-fg-tertiary">
+                      prioritaire n° {rang.get(u.maquetteUeId)}
+                    </span>
+                  ) : null}
+                </Label>
+              ))}
+            </div>
+            {erreur?.champ === "ues" ? <FieldError>{erreur.message}</FieldError> : null}
+          </Field>
+        ) : null}
+        <Field invalid={erreur?.champ === "motif"}>
+          <FieldLabel htmlFor="motif-decision" required>
+            Motif
+          </FieldLabel>
+          <Textarea
+            id="motif-decision"
+            value={motif}
+            onChange={(e) => setMotif(e.target.value)}
+            rows={3}
+            placeholder="Ex. assiduité et progression au second semestre"
+          />
+          {erreur?.champ === "motif" ? (
+            <FieldError>{erreur.message}</FieldError>
+          ) : (
+            <FieldDescription>Journalisé avec la proposition et la décision.</FieldDescription>
+          )}
+        </Field>
+      </fieldset>
       {erreur && !erreur.champ ? (
         <Alert variant="danger">
           <AlertDescription>{erreur.message}</AlertDescription>
         </Alert>
       ) : null}
-      <Button variant="primary" onClick={envoyer} disabled={!etat} loading={enCours}>
+      <Button
+        variant="primary"
+        onClick={envoyer}
+        disabled={!etat || coupure !== undefined}
+        loading={enCours && !coupure}
+      >
         Enregistrer la décision
       </Button>
     </section>
@@ -537,7 +578,26 @@ function DialogueReleve({
   const [valeur, setValeur] = useState(cible.cible !== undefined ? note(cible.cible) : "");
   const [motif, setMotif] = useState("");
   const [erreur, setErreur] = useState<Erreur>();
-  const [enCours, demarrer] = useTransition();
+  const {
+    envoyer: envoyerRepris,
+    enCours,
+    coupure,
+    reessayer,
+    abandonner,
+  } = useEnvoiRepris<ResultatDossier<DossierVue>>((resultat, apresCoupure) => {
+    if (!resultat.ok) {
+      const conflit = resultat.code === "MODIFICATION_CONCURRENTE";
+      setErreur(conflit && apresCoupure ? { message: CONFLIT_APRES_COUPURE } : resultat);
+      if (conflit) router.refresh();
+      return;
+    }
+    const nouvelle = resultat.valeur.situation;
+    toast.success("Note relevée", {
+      description: `Version ${nouvelle.version} : ${libelleEtat(nouvelle.etatPropose)}.`,
+    });
+    onFermer();
+    router.replace(cheminDossier(dossier.deliberationId, nouvelle.id));
+  });
 
   function envoyer() {
     const nouvelleNote = Number(valeur.replace(",", "."));
@@ -557,28 +617,13 @@ function DialogueReleve({
       setErreur({ message: "Le motif est obligatoire.", champ: "motif" });
       return;
     }
-    demarrer(async () => {
-      const resultat = await relever(cible.resultatEcId, {
-        nouvelleNote,
-        motif,
-        verrou: dossier.situation.verrou,
-      });
-      if (!resultat.ok) {
-        setErreur(resultat);
-        if (resultat.code === "MODIFICATION_CONCURRENTE") router.refresh();
-        return;
-      }
-      const nouvelle = resultat.valeur.situation;
-      toast.success("Note relevée", {
-        description: `Version ${nouvelle.version} : ${libelleEtat(nouvelle.etatPropose)}.`,
-      });
-      onFermer();
-      router.replace(cheminDossier(dossier.deliberationId, nouvelle.id));
-    });
+    setErreur(undefined);
+    const donnees = { nouvelleNote, motif, verrou: dossier.situation.verrou };
+    envoyerRepris(() => relever(cible.resultatEcId, donnees));
   }
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onFermer()}>
+    <Dialog open onOpenChange={(o) => !o && !coupure && onFermer()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Relever la note de {cible.ec}</DialogTitle>
@@ -587,41 +632,57 @@ function DialogueReleve({
             recalculé dans une nouvelle version, la version actuelle reste consultable.
           </DialogDescription>
         </DialogHeader>
-        <Field invalid={erreur?.champ === "note"}>
-          <FieldLabel htmlFor="nouvelle-note" required>
-            Nouvelle note sur 20
-          </FieldLabel>
-          <Input
-            id="nouvelle-note"
-            inputMode="decimal"
-            value={valeur}
-            onChange={(e) => setValeur(e.target.value)}
-            placeholder="10,00"
+        {coupure ? (
+          <BandeauCoupure
+            coupure={coupure}
+            enCours={enCours}
+            texte="Le relèvement n’est pas encore envoyé. Il reste saisi ici : ne fermez pas cette fenêtre. Il partira dès le retour de la connexion."
+            onReessayer={reessayer}
+            onModifier={abandonner}
           />
-          {erreur?.champ === "note" ? <FieldError>{erreur.message}</FieldError> : null}
-        </Field>
-        <Field invalid={erreur?.champ === "motif"}>
-          <FieldLabel htmlFor="motif-releve" required>
-            Motif
-          </FieldLabel>
-          <Textarea
-            id="motif-releve"
-            value={motif}
-            onChange={(e) => setMotif(e.target.value)}
-            rows={3}
-          />
-          {erreur?.champ === "motif" ? <FieldError>{erreur.message}</FieldError> : null}
-        </Field>
+        ) : null}
+        <fieldset disabled={coupure !== undefined} className="flex flex-col gap-4">
+          <Field invalid={erreur?.champ === "note"}>
+            <FieldLabel htmlFor="nouvelle-note" required>
+              Nouvelle note sur 20
+            </FieldLabel>
+            <Input
+              id="nouvelle-note"
+              inputMode="decimal"
+              value={valeur}
+              onChange={(e) => setValeur(e.target.value)}
+              placeholder="10,00"
+            />
+            {erreur?.champ === "note" ? <FieldError>{erreur.message}</FieldError> : null}
+          </Field>
+          <Field invalid={erreur?.champ === "motif"}>
+            <FieldLabel htmlFor="motif-releve" required>
+              Motif
+            </FieldLabel>
+            <Textarea
+              id="motif-releve"
+              value={motif}
+              onChange={(e) => setMotif(e.target.value)}
+              rows={3}
+            />
+            {erreur?.champ === "motif" ? <FieldError>{erreur.message}</FieldError> : null}
+          </Field>
+        </fieldset>
         {erreur && !erreur.champ ? (
           <Alert variant="danger">
             <AlertDescription>{erreur.message}</AlertDescription>
           </Alert>
         ) : null}
         <DialogFooter>
-          <Button variant="secondary" onClick={onFermer}>
+          <Button variant="secondary" onClick={onFermer} disabled={coupure !== undefined}>
             Annuler
           </Button>
-          <Button variant="primary" onClick={envoyer} loading={enCours}>
+          <Button
+            variant="primary"
+            onClick={envoyer}
+            loading={enCours && !coupure}
+            disabled={coupure !== undefined}
+          >
             Relever
           </Button>
         </DialogFooter>

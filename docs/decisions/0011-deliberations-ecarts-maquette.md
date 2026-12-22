@@ -22,6 +22,11 @@ Les maquettes « Suivi de la délibération » et « Dossiers étudiants » ont 
   - un seul écran `/deliberations/[id]/reclamations` : liste, fiche de la réclamation en panneau latéral (`Sheet`), où se font la demande de réouverture, son autorisation et la clôture ;
   - l'étudiant se choisit parmi les situations de la délibération, l'EC contesté parmi ceux de sa situation en vigueur (ou « Décision du jury ») ;
   - « Acceptée » n'est proposée qu'après une réouverture suivie d'une nouvelle clôture, comme l'exige l'API.
+- Cas critiques et coupure réseau (22/12/2026, revue des écarts avec la maquette) :
+  - onglets « Tous », « Cas critiques », « Non statués » au-dessus du tableau, avec leurs nombres. Cas critique : proposition « À délibérer » (CU05), qui le reste après la décision du jury ; non statué : pas de décision du jury sur la version en vigueur. Les onglets se combinent avec les indicateurs, la filière, l'état et la recherche ;
+  - colonne « Alerte » : « Cas critique », « Notes manquantes » ; colonne « Décision du jury » : « Non statué » à la place du tiret ;
+  - décision et relèvement survivent à une coupure : la saisie reste en place, verrouillée, et repart seule après 5, 10, 20 puis 30 s, ou dès le retour du réseau (événement `online`). « Réessayer maintenant » et « Modifier la saisie » (abandon de l'envoi, saisie gardée). Fermer l'onglet demande confirmation. Si le renvoi tombe sur un conflit (409), un message dit que la saisie a peut-être déjà été enregistrée avant la coupure ;
+  - après une décision enregistrée, le choix du formulaire est vidé (il restait coché) ;
 - Données de la séance : rechargées au retour sur l'onglet et après chaque action, sans rafraîchissement périodique ; les conflits passent par le verrou (409 `MODIFICATION_CONCURRENTE`).
 
 ## Écarts avec la maquette du tableau de bord
@@ -33,6 +38,9 @@ Les maquettes « Suivi de la délibération » et « Dossiers étudiants » ont 
 | Quatre indicateurs | Cinq : Admis (dont après rattrapage), À délibérer, Sous condition, Ajourné, Bloqué pour dette | `SOUS_CONDITION` est un résultat possible après décision du jury |
 | Pagination de l'API (« 1-50 sur 138 ») | Pagination à l'écran, par 50 | `GET /deliberations/{id}/situations` rend la liste entière |
 | « Générer le PV », « Valider et clôturer » | Lot 3 (et M8 pour le PV) | Hors du lot 1 |
+| Alerte « 1 note à relever », « 2 notes à relever » | « Cas critique », « Notes manquantes » | Le nombre d'options de relèvement est dans le dossier (`GET /situations/{id}`), pas dans la liste |
+| Onglets en `ToggleGroup` sur fond gris | `ToggleGroup` du design system, à gauche des filtres | Même composant que le journal d'audit |
+| Connexion perdue : dossier en panneau latéral | Bandeau dans le formulaire de la page du dossier, et dans la fenêtre du relèvement | Page dédiée plutôt que panneau latéral |
 | Colonne « Action » (Statuer, Voir) | Clic sur la ligne : page du dossier | Page dédiée plutôt que panneau latéral (décision de l'équipe ci-dessus) |
 | Dossier en panneau latéral (`Sheet`) sur la liste | Page dédiée, colonne de décision collante à droite | Idem ; lien partageable et historique du navigateur |
 | Versions en `ToggleGroup` | Liste de liens vers chaque version, l'ancienne en lecture seule | Chaque version a son `situationId` (`GET /situations/{id}`) ; un relèvement ou un recalcul ouvre la nouvelle version |
