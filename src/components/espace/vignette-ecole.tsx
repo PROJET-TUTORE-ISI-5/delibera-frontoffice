@@ -1,0 +1,21 @@
+import { Building2 } from "lucide-react";
+
+/**
+ * Vignette de l'école dans la barre supérieure (maquette Figma, composant Topbar maître) :
+ * logo de l'école à côté de son sigle, regroupés avec le logo Delibera plutôt que centrés dans la
+ * barre. Composant présentationnel pur (aucune lecture de session), pour rester testable sans
+ * Server Component (AGENT.md §8.1).
+ */
+export function VignetteEcole({ code, logo }: { code: string; logo?: string }) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-medium text-white/90">
+      {logo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- image servie par le relais, avec la session
+        <img src={logo} alt="" className="size-6 shrink-0 rounded-sm bg-white object-contain" />
+      ) : (
+        <Building2 className="size-4 shrink-0" aria-hidden />
+      )}
+      <span className="truncate">{code}</span>
+    </span>
+  );
+}
