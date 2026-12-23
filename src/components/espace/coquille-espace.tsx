@@ -18,6 +18,7 @@ import type { DeliberationVue } from "@/modules/deliberation/types";
 import { lireMoi } from "@/modules/securite/serveur";
 import { libelleRole } from "@/modules/securite/types";
 
+import { BoutonNotifications } from "./bouton-notifications";
 import { DialogueSessionExpiree } from "./dialogue-session-expiree";
 import { MenuUtilisateur } from "./menu-utilisateur";
 import { NavigationLaterale } from "./navigation-laterale";
@@ -31,8 +32,9 @@ import { VignetteEcole } from "./vignette-ecole";
  * l'utilisateur ; menu latéral filtré par permissions ; contenu au centre.
  * Maquette Figma (composant Topbar maître, équipe « Delibera Plateform ») : l'école se regroupe
  * avec le logo à gauche (sigle, plus lisible qu'un nom complet centré, nom complet au survol),
- * séparée du logo par un filet vertical ; l'utilisateur reste à droite. La cloche de notifications
- * de la maquette n'est pas affichée tant que M10 n'a pas de route d'API (décision 0015).
+ * séparée du logo par un filet vertical ; la cloche de notifications et l'utilisateur se regroupent
+ * à droite, séparés eux aussi par un filet (décision 0015 : cloche visuelle tant que M10 n'a pas
+ * de route d'API).
  * Tablette (revue « Adaptation tablette » de la maquette) : de 1 024 à 1 279 px, barre réduite à
  * ses icônes (64 px) ; sous 1 024 px, menu dans un tiroir ouvert par le bouton « Menu ».
  * Les parties qui lisent la session sont rendues sous <Suspense> (Cache Components) : la coquille
@@ -61,9 +63,13 @@ export function CoquilleEspace({ children }: { children: React.ReactNode }) {
             </>
           }
           end={
-            <Suspense fallback={<Skeleton className="h-9 w-40 bg-white/20" />}>
-              <Utilisateur />
-            </Suspense>
+            <>
+              <BoutonNotifications />
+              <Separator orientation="vertical" className="h-6 bg-white/15" />
+              <Suspense fallback={<Skeleton className="h-9 w-40 bg-white/20" />}>
+                <Utilisateur />
+              </Suspense>
+            </>
           }
         />
       }
