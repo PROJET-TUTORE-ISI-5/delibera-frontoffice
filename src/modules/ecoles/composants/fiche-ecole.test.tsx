@@ -15,6 +15,9 @@ vi.stubGlobal(
 );
 
 const modifierEcole = vi.fn();
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
 vi.mock("../actions", () => ({
   modifierEcole: (...args: unknown[]) => modifierEcole(...args),
   reactiverEcole: vi.fn(),

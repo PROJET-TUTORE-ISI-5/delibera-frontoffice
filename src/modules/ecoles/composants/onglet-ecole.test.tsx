@@ -14,6 +14,9 @@ vi.stubGlobal(
   },
 );
 
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
 const parametrerEcole = vi.fn();
 vi.mock("../actions", () => ({
   parametrerEcole: (...args: unknown[]) => parametrerEcole(...args),
@@ -30,6 +33,22 @@ const ECOLE: EcoleCouranteReponse = {
 };
 
 describe("OngletEcole", () => {
+  it("propose de déposer le logo, et l'aperçu montre le sigle à défaut", () => {
+    render(<OngletEcole ecole={ECOLE} />);
+    expect(screen.getByText("Aucun logo : le sigle est affiché")).toBeInTheDocument();
+    expect(document.querySelector('input[type="file"]')).not.toBeDisabled();
+    expect(screen.queryByRole("img", { name: /Logo de/ })).not.toBeInTheDocument();
+  });
+
+  it("montre le logo déposé, servi par le relais", () => {
+    render(<OngletEcole ecole={{ ...ECOLE, logo: true }} />);
+    expect(screen.getByRole("img", { name: "Logo de ECO" })).toHaveAttribute(
+      "src",
+      "/app/api/v1/ecoles/courante/logo",
+    );
+    expect(screen.getByRole("button", { name: "Retirer" })).toBeInTheDocument();
+  });
+
   it("montre le code sans permettre de le modifier", () => {
     render(<OngletEcole ecole={ECOLE} />);
     expect(screen.getByLabelText("Code")).toBeDisabled();

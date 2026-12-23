@@ -17,6 +17,18 @@ Element.prototype.scrollIntoView = () => {};
 
 const creerEcole = vi.fn();
 vi.mock("../actions", () => ({ creerEcole: (...args: unknown[]) => creerEcole(...args) }));
+const deposerLogo = vi.fn();
+vi.mock("../logo", () => ({ deposerLogo: (...args: unknown[]) => deposerLogo(...args) }));
+
+/** PNG carré minimal : signature et en-tête IHDR (le contrôle du client ne lit que lui). */
+function png(cote: number): File {
+  const octets = new Uint8Array(33);
+  octets.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 73, 72, 68, 82]);
+  const vue = new DataView(octets.buffer);
+  vue.setUint32(16, cote);
+  vue.setUint32(20, cote);
+  return new File([octets], "logo.png", { type: "image/png" });
+}
 
 async function remplirEtape1() {
   await userEvent.type(screen.getByLabelText(/^Code/), "eco");
@@ -38,12 +50,35 @@ describe("DialogueNouvelleEcole", () => {
     expect(screen.queryByLabelText(/Adresse e-mail/)).not.toBeInTheDocument();
   });
 
-  it("garde le logo désactivé en attendant le stockage des documents (M8)", () => {
+  it("dépose le logo choisi juste après la création de l'école", async () => {
+    creerEcole.mockResolvedValue({ ok: true, id: 9 });
+    deposerLogo.mockResolvedValue({ ok: true });
+    const onCreee = vi.fn();
+    render(<DialogueNouvelleEcole onFermer={() => {}} onCreee={onCreee} />);
+    const fichier = png(64);
+    await userEvent.upload(
+      document.querySelector('input[type="file"]') as HTMLInputElement,
+      fichier,
+    );
+    expect(await screen.findByText("logo.png")).toBeInTheDocument();
+    await remplirEtape1();
+    await userEvent.click(screen.getByRole("button", { name: "Suivant" }));
+    await remplirEtape2();
+    await userEvent.click(screen.getByRole("button", { name: /Créer l’école/ }));
+    await vi.waitFor(() => expect(deposerLogo).toHaveBeenCalledWith(fichier, 9));
+    expect(onCreee).toHaveBeenCalledWith(9);
+  });
+
+  it("refuse dès le choix un logo qui n'est pas carré", async () => {
     render(<DialogueNouvelleEcole onFermer={() => {}} />);
-    expect(
-      screen.getByText(/Disponible avec le stockage des documents \(M8\)/),
-    ).toBeInTheDocument();
-    expect(document.querySelector('input[type="file"]')).toBeDisabled();
+    const fichier = png(64);
+    const octets = new Uint8Array(await fichier.arrayBuffer());
+    new DataView(octets.buffer).setUint32(20, 32);
+    await userEvent.upload(
+      document.querySelector('input[type="file"]') as HTMLInputElement,
+      new File([octets], "large.png", { type: "image/png" }),
+    );
+    expect(await screen.findByText(/Le logo doit être carré/)).toBeInTheDocument();
   });
 
   it("met le code en majuscules et propose Africa/Douala par défaut", async () => {
