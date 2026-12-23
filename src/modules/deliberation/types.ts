@@ -1,3 +1,4 @@
+import type { ConditionVue } from "@/modules/regles/types";
 import type { EtatDecision } from "@/components/ui/badge";
 import type { QualiteJury } from "@/lib/permissions";
 
@@ -44,6 +45,21 @@ export type RegleFigee = {
   version: number;
   filiere: string | null;
   specialite: string | null;
+  /** Conditions de la version figée (seuils), décision 0033 de l'API ; absentes avant elle. */
+  conditions?: ConditionVue[];
+};
+
+/** Dernière réclamation qui a rouvert la délibération (décision 0033 de l'API). */
+export type ReouvertureVue = {
+  reclamationId: number;
+  numero: string;
+  inscriptionAnnuelleId: number;
+  matricule: string;
+  nom: string;
+  prenom: string;
+  /** Date et heure UTC, sans fuseau. */
+  dateReouverture: string;
+  motif: string | null;
 };
 
 export type DeliberationVue = {
@@ -66,6 +82,12 @@ export type DeliberationVue = {
   dateSeance: string | null;
   dateCloture: string | null;
   datePublication: string | null;
+  /** Délai de réclamation figé, en jours ; nul avant le premier lancement (décision 0033). */
+  delaiReclamationJours?: number | null;
+  /** Dernier jour de dépôt (publication + délai) ; nul avant la publication (décision 0033). */
+  finDelaiReclamation?: string | null;
+  /** Dernière réouverture sur réclamation ; détail seulement (décision 0033). */
+  reouverture?: ReouvertureVue | null;
   verrou: number;
 };
 

@@ -45,6 +45,7 @@ import {
   enregistrerReclamation,
 } from "../actions-reclamations";
 import { cheminDeliberation, cheminDossier } from "../libelles";
+import { aujourdhuiDans, dateCourte, etatDelai, texteDelai } from "../reperes";
 import type {
   DeliberationVue,
   ECContestable,
@@ -52,6 +53,7 @@ import type {
   SituationVue,
   StatutReclamation,
 } from "../types";
+import { ReouvertureDetail } from "./cloture-deliberation";
 
 /**
  * Réclamations d'une délibération (CU14, maquettes « Réclamations – liste », « Réouverture ») :
@@ -283,8 +285,13 @@ function BandeauDelai({
   if (d.statut === "ROUVERTE") {
     return (
       <Alert variant="warning">
-        <AlertTitle>Délibération rouverte</AlertTitle>
+        <AlertTitle>
+          {d.reouverture
+            ? `Délibération rouverte sur la réclamation ${d.reouverture.numero}`
+            : "Délibération rouverte"}
+        </AlertTitle>
         <AlertDescription>
+          {d.reouverture ? <ReouvertureDetail reouverture={d.reouverture} fuseau={fuseau} /> : null}
           Le jury corrige les dossiers concernés, puis le président valide et clôture de nouveau. La
           réclamation pourra alors être acceptée, et les résultats publiés à nouveau.
         </AlertDescription>
@@ -300,12 +307,19 @@ function BandeauDelai({
       </Alert>
     );
   }
+  const delai = etatDelai(d, aujourdhuiDans(fuseau));
   return (
-    <Alert variant="info">
-      <AlertTitle>Résultats publiés le {formaterDate(d.datePublication, fuseau)}</AlertTitle>
+    <Alert variant={delai && !delai.ouvert ? "neutral" : "info"}>
+      <AlertTitle>
+        Résultats publiés le {formaterDate(d.datePublication, fuseau)}
+        {delai ? ` · ${texteDelai(delai)}` : ""}
+      </AlertTitle>
       <AlertDescription>
-        Le délai de réclamation part de cette date ; sa durée est un paramètre de délibération. Une
-        réclamation déposée après est enregistrée puis close hors délai.
+        {delai
+          ? `Dernier jour de dépôt : ${dateCourte(delai.fin)}${
+              delai.jours !== null ? ` (${delai.jours} jours après la publication)` : ""
+            }, à 23:59. Une réclamation déposée après est enregistrée puis close hors délai.`
+          : "Le délai de réclamation part de cette date ; sa durée est un paramètre de délibération. Une réclamation déposée après est enregistrée puis close hors délai."}
       </AlertDescription>
     </Alert>
   );

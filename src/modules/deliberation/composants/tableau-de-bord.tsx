@@ -18,8 +18,10 @@ import { StatCard } from "@/components/ui/stat-card";
 import { toast } from "@/components/ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formaterDateHeure } from "@/lib/format";
+import type { ProcesVerbalVue } from "@/modules/documents/types";
 
 import { lancerPreDeliberation, ouvrirSeance } from "../actions";
+import { seuilCommun } from "../reperes";
 import { alertes, dansVue, estCasCritique, estNonStatue, type VueDossiers } from "../dossiers";
 import { cleSituations, useSituations } from "../hooks/use-situations";
 import { cheminDeliberation, cheminDossier, estOuverteAuJury, libelleEtat } from "../libelles";
@@ -66,6 +68,7 @@ export function TableauDeBord({
   peutComposerJury = false,
   peutReclamations = false,
   peutDocuments = false,
+  pvSigne,
   fictif,
   fuseau,
 }: {
@@ -85,6 +88,8 @@ export function TableauDeBord({
   peutReclamations?: boolean;
   /** PV_GENERER, DOSSIER_CONSULTER ou jury : lien vers les procès-verbaux. */
   peutDocuments?: boolean;
+  /** Dernière version signée du PV, si l'utilisateur lit les PV. */
+  pvSigne?: ProcesVerbalVue;
   fictif: boolean;
   fuseau: string;
 }) {
@@ -97,6 +102,7 @@ export function TableauDeBord({
   const [carte, setCarte] = useState<string>();
   const [filiere, setFiliere] = useState<string>(TOUS);
   const [recherche, setRecherche] = useState("");
+  const seuil = seuilCommun(d.regles);
   const [rapport, setRapport] = useState<RapportPreDeliberation>();
   const [selection, setSelection] = useState<string[]>([]);
   const [erreur, setErreur] = useState<string>();
@@ -190,7 +196,12 @@ export function TableauDeBord({
           <AlertDescription>{erreur}</AlertDescription>
         </Alert>
       ) : null}
-      <BandeauCloture deliberation={d} fuseau={fuseau} lienReclamations={peutReclamations} />
+      <BandeauCloture
+        deliberation={d}
+        fuseau={fuseau}
+        lienReclamations={peutReclamations}
+        pvSigne={pvSigne}
+      />
       {rapport ? <RapportLancement rapport={rapport} /> : null}
       {lancement ? (
         <Alert variant="info">
@@ -286,8 +297,10 @@ export function TableauDeBord({
                 {critiques} cas critique{critiques > 1 ? "s" : ""}
               </AlertTitle>
               <AlertDescription>
-                Dossiers entre le seuil limite et le seuil, proposés « À délibérer ». Ouvrez un
-                dossier pour voir les options de relèvement et les UE prioritaires.
+                {seuil?.seuilLimite != null
+                  ? `Dossiers entre le seuil limite (${seuil.seuilLimite}) et le seuil (${seuil.seuil}), proposés « À délibérer ».`
+                  : "Dossiers entre le seuil limite et le seuil, proposés « À délibérer »."}{" "}
+                Ouvrez un dossier pour voir les options de relèvement et les UE prioritaires.
               </AlertDescription>
             </Alert>
           ) : null}
