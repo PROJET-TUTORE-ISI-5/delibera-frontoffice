@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -122,6 +122,13 @@ function afficher(props: Partial<Parameters<typeof DossierEtudiant>[0]> = {}) {
   );
 }
 
+/** Le bouton reste désactivé tant que l'envoi échoué n'est pas terminé. */
+async function reessayer(user: ReturnType<typeof userEvent.setup>) {
+  const bouton = await screen.findByRole("button", { name: "Réessayer maintenant" });
+  await waitFor(() => expect(bouton).toBeEnabled());
+  await user.click(bouton);
+}
+
 beforeEach(() => {
   statuer.mockReset();
   refresh.mockReset();
@@ -177,6 +184,8 @@ describe("dossier de l'étudiant", () => {
       verrou: 4,
     });
     expect(refresh).toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole("radio", { name: /Admis/ })).not.toBeChecked());
+    expect(screen.getByLabelText(/Motif/)).toHaveValue("");
   });
 
   it("recharge le dossier sur un conflit et garde le motif", async () => {
@@ -193,5 +202,41 @@ describe("dossier de l'étudiant", () => {
     expect(await screen.findByText(/modifié par quelqu’un d’autre/)).toBeInTheDocument();
     expect(refresh).toHaveBeenCalled();
     expect(screen.getByLabelText(/Motif/)).toHaveValue("Insuffisant");
+  });
+
+  it("garde la décision après une coupure et la renvoie", async () => {
+    const user = userEvent.setup();
+    statuer
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({ ok: true, valeur: DOSSIER });
+    afficher();
+    await user.click(screen.getByRole("radio", { name: /Admis/ }));
+    await user.type(screen.getByLabelText(/Motif/), "Progression nette");
+    await user.click(screen.getByRole("button", { name: "Enregistrer la décision" }));
+
+    expect(await screen.findByText(/Connexion perdue · nouvelle tentative dans 5 s/)).toBeVisible();
+    expect(screen.getByLabelText(/Motif/)).toHaveValue("Progression nette");
+    expect(screen.getByLabelText(/Motif/)).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Enregistrer la décision" })).toBeDisabled();
+
+    await reessayer(user);
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(statuer).toHaveBeenCalledTimes(2);
+    expect(statuer.mock.calls[1]).toEqual(statuer.mock.calls[0]);
+    expect(screen.queryByText(/Connexion perdue/)).not.toBeInTheDocument();
+  });
+
+  it("prévient qu'une décision renvoyée a peut-être déjà été enregistrée", async () => {
+    const user = userEvent.setup();
+    statuer
+      .mockResolvedValueOnce({ ok: false, code: "API_INJOIGNABLE", message: "Réseau indisponible" })
+      .mockResolvedValueOnce({ ok: false, code: "MODIFICATION_CONCURRENTE", message: "Conflit" });
+    afficher();
+    await user.click(screen.getByRole("radio", { name: /Ajourné/ }));
+    await user.type(screen.getByLabelText(/Motif/), "Insuffisant");
+    await user.click(screen.getByRole("button", { name: "Enregistrer la décision" }));
+    await reessayer(user);
+    expect(await screen.findByText(/a peut-être déjà été enregistrée/)).toBeInTheDocument();
+    expect(refresh).toHaveBeenCalled();
   });
 });

@@ -5,8 +5,10 @@ import {
   ChevronsUpDownIcon,
   FileText,
   Gavel,
+  ListChecks,
   LayoutDashboard,
   MessageSquareWarning,
+  RefreshCw,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -22,12 +24,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  SidebarGroup,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@/components/ui/sidebar";
+import { SidebarGroup, SidebarMenu } from "@/components/ui/sidebar";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { STATUTS } from "@/modules/deliberation/libelles";
@@ -41,8 +38,11 @@ import {
   parAnnee,
 } from "@/modules/deliberation/navigation";
 
+import { AvecInfobulle, CLASSE_GROUPE_MENU, ElementMenu } from "./element-menu";
+
 const ICONES: Record<LienDeliberation["cle"], LucideIcon> = {
   suivi: LayoutDashboard,
+  rattrapage: RefreshCw,
   "proces-verbaux": FileText,
   reclamations: MessageSquareWarning,
   jury: Gavel,
@@ -73,30 +73,38 @@ export function SelecteurDeliberation({
   const liens = courante ? liensDeliberation(courante, droits) : [];
 
   return (
-    <SidebarGroup label="Délibération">
-      <div className="flex flex-col gap-2 px-2 pb-2">
+    <SidebarGroup label="Délibération" className={CLASSE_GROUPE_MENU}>
+      <div className="flex flex-col gap-2 px-2 pb-2 barre-reduite:px-0">
         <Popover open={ouvert} onOpenChange={setOuvert}>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              role="combobox"
-              aria-expanded={ouvert}
-              aria-controls={idListe}
-              aria-label="Choisir une délibération"
-              aria-busy={chargement}
-              disabled={entrees.length === 0}
-              className="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-surface px-2.5 text-left text-sm shadow-xs outline-none focus-visible:border-brand-blue focus-visible:ring-3 focus-visible:ring-brand-blue/10 disabled:cursor-not-allowed disabled:text-fg-tertiary"
-            >
-              <span className={cn("truncate", !courante && "text-fg-tertiary")}>
-                {courante
-                  ? `${courante.niveauCode} · ${courante.anneeCode}`
-                  : entrees.length === 0
-                    ? "Aucune délibération"
-                    : "Choisir une délibération"}
-              </span>
-              <ChevronsUpDownIcon className="size-4 shrink-0 text-fg-tertiary" aria-hidden />
-            </button>
-          </PopoverTrigger>
+          <AvecInfobulle texte={courante ? libelle(courante) : "Choisir une délibération"}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                role="combobox"
+                aria-expanded={ouvert}
+                aria-controls={idListe}
+                aria-label="Choisir une délibération"
+                aria-busy={chargement}
+                disabled={entrees.length === 0}
+                className="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-surface px-2.5 text-left text-sm shadow-xs outline-none focus-visible:border-transparent focus-visible:shadow-(--shadow-focus) disabled:cursor-not-allowed disabled:text-fg-tertiary barre-reduite:size-10 barre-reduite:justify-center barre-reduite:px-0"
+              >
+                <ListChecks className="hidden size-4 shrink-0 barre-reduite:block" aria-hidden />
+                <span
+                  className={cn("truncate barre-reduite:sr-only", !courante && "text-fg-tertiary")}
+                >
+                  {courante
+                    ? `${courante.niveauCode} · ${courante.anneeCode}`
+                    : entrees.length === 0
+                      ? "Aucune délibération"
+                      : "Choisir une délibération"}
+                </span>
+                <ChevronsUpDownIcon
+                  className="size-4 shrink-0 text-fg-tertiary barre-reduite:hidden"
+                  aria-hidden
+                />
+              </button>
+            </PopoverTrigger>
+          </AvecInfobulle>
           <PopoverContent id={idListe} className="w-72 p-0" align="start">
             <Command>
               <CommandInput placeholder="Rechercher une délibération" />
@@ -157,16 +165,14 @@ export function SelecteurDeliberation({
       {liens.length > 0 ? (
         <SidebarMenu aria-label={`Pages de ${courante ? libelle(courante) : ""}`}>
           {liens.map(({ cle, href, libelle: texte }) => {
-            const Icone = ICONES[cle];
             return (
-              <SidebarMenuItem key={href}>
-                <SidebarMenuButton asChild isActive={chemin === href}>
-                  <Link href={href} aria-current={chemin === href ? "page" : undefined}>
-                    <Icone aria-hidden />
-                    <span>{texte}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              <ElementMenu
+                key={href}
+                href={href}
+                libelle={texte}
+                icone={ICONES[cle]}
+                actif={chemin === href}
+              />
             );
           })}
         </SidebarMenu>

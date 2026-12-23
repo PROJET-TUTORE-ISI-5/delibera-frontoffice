@@ -46,7 +46,7 @@ const CommandInput = withRef(function CommandInput({ className, ...props }: Reac
       <SearchIcon className="size-4 shrink-0 text-fg-tertiary" />
       <CommandPrimitive.Input
         data-slot="command-input"
-        className={cn("flex h-10 w-full bg-transparent text-sm text-fg-primary outline-none placeholder:text-[#a1a1a9] disabled:cursor-not-allowed disabled:opacity-50", className)}
+        className={cn("flex h-10 w-full bg-transparent text-sm text-fg-primary outline-none placeholder:text-fg-tertiary disabled:cursor-not-allowed disabled:opacity-50", className)}
         {...props}
       />
     </div>

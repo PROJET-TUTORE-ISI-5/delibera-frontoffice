@@ -51,7 +51,7 @@ const Input = withRef(function Input({ className, variant, size, leftItem, right
       <input
         ref={ref}
         className={cn(
-          "w-full min-w-0 bg-transparent text-fg-primary outline-none placeholder:text-[#a1a1a9] disabled:cursor-not-allowed disabled:text-fg-tertiary",
+          "w-full min-w-0 bg-transparent text-fg-primary outline-none placeholder:text-fg-tertiary disabled:cursor-not-allowed disabled:text-fg-tertiary",
           size === "sm" ? "text-xs leading-4" : "text-sm leading-5 tracking-tight",
         )}
         {...props}

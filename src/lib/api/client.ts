@@ -81,9 +81,9 @@ export const api = {
   put: <T>(chemin: `/${string}`, corps?: unknown) => envoyer<T>("PUT", chemin, corps),
   patch: <T>(chemin: `/${string}`, corps?: unknown) => envoyer<T>("PATCH", chemin, corps),
   delete: <T>(chemin: `/${string}`) => envoyer<T>("DELETE", chemin),
-  /** Téléversement (import de fichiers, M5) : le navigateur fixe lui-même l'en-tête multipart. */
-  televerser: <T>(chemin: `/${string}`, formulaire: FormData) =>
-    envoyer<T>("POST", chemin, formulaire),
+  /** Téléversement (import M5, logo) : le navigateur fixe lui-même l'en-tête multipart. */
+  televerser: <T>(chemin: `/${string}`, formulaire: FormData, methode: "POST" | "PUT" = "POST") =>
+    envoyer<T>(methode, chemin, formulaire),
   /** Adresse d'un fichier à télécharger (PV, listes, exports) : à mettre dans un lien <a href>. */
   url: (chemin: `/${string}`, parametres?: Parametres) => construireUrl(chemin, parametres),
 };

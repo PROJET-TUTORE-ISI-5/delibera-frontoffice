@@ -34,6 +34,8 @@ import { toast } from "@/components/ui/toast";
 import { FUSEAU_PAR_DEFAUT } from "@/lib/format";
 
 import { creerEcole } from "../actions";
+import { deposerLogo } from "../logo";
+import { controlerLogo, estRefusLogo, MESSAGES_LOGO } from "../logo-controle";
 import { fuseauxHoraires } from "../libelles";
 import { CHAMPS_ETAPE_ECOLE, schemaNouvelleEcole, type ValeursNouvelleEcole } from "../schemas";
 
@@ -59,7 +61,8 @@ const CHAMPS_ETAPE_1: readonly string[] = [...CHAMPS_ETAPE_ECOLE];
 /**
  * CU15 – « Nouvelle école », en deux étapes (maquettes « Console de la plateforme ») : l'école,
  * puis son premier administrateur. L'étape 2 n'est accessible qu'avec une étape 1 valide ; un code
- * refusé par l'API ramène à l'étape 1. Le logo est désactivé jusqu'au stockage des documents (M8).
+ * refusé par l'API ramène à l'étape 1. Le logo, facultatif, part juste après la création (décision
+ * 0034 de l'API) : s'il est refusé, l'école reste créée et le logo s'ajoute depuis sa fiche.
  */
 export function DialogueNouvelleEcole({
   onFermer,
@@ -75,6 +78,18 @@ export function DialogueNouvelleEcole({
     defaultValues: VALEURS_INITIALES,
   });
   const fuseaux = useMemo(() => fuseauxHoraires().map((f) => ({ value: f, label: f })), []);
+  const [logo, setLogo] = useState<File>();
+  const [erreurLogo, setErreurLogo] = useState<string>();
+
+  async function choisirLogo(fichiers: File[]) {
+    const fichier = fichiers[0];
+    setLogo(undefined);
+    setErreurLogo(undefined);
+    if (!fichier) return;
+    const controle = controlerLogo(new Uint8Array(await fichier.arrayBuffer()));
+    if (estRefusLogo(controle)) setErreurLogo(MESSAGES_LOGO[controle]);
+    else setLogo(fichier);
+  }
 
   async function suivant() {
     if (await formulaire.trigger([...CHAMPS_ETAPE_ECOLE])) setEtape(1);
@@ -95,6 +110,14 @@ export function DialogueNouvelleEcole({
       toast.success(`École « ${valeurs.nom} » créée`, {
         description: `Un lien d’activation valable 72 h a été envoyé à ${valeurs.administrateur.email}.`,
       });
+      if (logo && resultat.id !== undefined) {
+        const depot = await deposerLogo(logo, resultat.id);
+        if (!depot.ok) {
+          toast.error("Logo non enregistré", {
+            description: `${depot.message} Vous pourrez le déposer depuis la fiche de l’école.`,
+          });
+        }
+      }
       if (resultat.id !== undefined) onCreee?.(resultat.id);
       onFermer();
     });
@@ -183,12 +206,21 @@ export function DialogueNouvelleEcole({
                   <Label htmlFor="logo-ecole">Logo</Label>
                   <FileField
                     id="logo-ecole"
-                    accept="image/png,image/svg+xml"
+                    accept=".png,.svg"
                     maxSizeMb={1}
-                    disabled
-                    title="Dépôt du logo bientôt disponible"
-                    hint="Disponible avec le stockage des documents (M8). Vous pourrez l’ajouter ensuite."
+                    value={logo ? [logo] : []}
+                    onChange={(fichiers) => void choisirLogo(fichiers)}
+                    title="Glissez le logo ici ou cliquez pour parcourir"
+                    hint="Facultatif. PNG ou SVG carré, 1 Mo au plus ; envoyé après la création."
                   />
+                  {erreurLogo ? (
+                    <p
+                      role="alert"
+                      className="text-xs font-medium text-[#d42422] dark:text-[#ff9d9b]"
+                    >
+                      {erreurLogo}
+                    </p>
+                  ) : null}
                 </div>
                 <FormField
                   control={formulaire.control}

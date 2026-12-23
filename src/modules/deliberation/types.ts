@@ -1,3 +1,4 @@
+import type { ConditionVue } from "@/modules/regles/types";
 import type { EtatDecision } from "@/components/ui/badge";
 import type { QualiteJury } from "@/lib/permissions";
 
@@ -44,6 +45,21 @@ export type RegleFigee = {
   version: number;
   filiere: string | null;
   specialite: string | null;
+  /** Conditions de la version figée (seuils), décision 0033 de l'API ; absentes avant elle. */
+  conditions?: ConditionVue[];
+};
+
+/** Dernière réclamation qui a rouvert la délibération (décision 0033 de l'API). */
+export type ReouvertureVue = {
+  reclamationId: number;
+  numero: string;
+  inscriptionAnnuelleId: number;
+  matricule: string;
+  nom: string;
+  prenom: string;
+  /** Date et heure UTC, sans fuseau. */
+  dateReouverture: string;
+  motif: string | null;
 };
 
 export type DeliberationVue = {
@@ -66,6 +82,12 @@ export type DeliberationVue = {
   dateSeance: string | null;
   dateCloture: string | null;
   datePublication: string | null;
+  /** Délai de réclamation figé, en jours ; nul avant le premier lancement (décision 0033). */
+  delaiReclamationJours?: number | null;
+  /** Dernier jour de dépôt (publication + délai) ; nul avant la publication (décision 0033). */
+  finDelaiReclamation?: string | null;
+  /** Dernière réouverture sur réclamation ; détail seulement (décision 0033). */
+  reouverture?: ReouvertureVue | null;
   verrou: number;
 };
 
@@ -315,3 +337,52 @@ export type ReclamationVue = {
 
 /** EC qu'une réclamation peut contester : ceux de la situation en vigueur. */
 export type ECContestable = { resultatEcId: number; code: string; libelle: string };
+
+/** Statut d'une note (M5). */
+export type StatutNote = "PRESENT" | "ABSENT" | "ABSENT_JUSTIFIE" | "FRAUDE" | "DISPENSE";
+
+/** État d'une ligne de l'écran « Résultats de rattrapage » (décision 0032 de l'API). */
+export type EtatLigneRattrapage = "A_SAISIR" | "SAISIE" | "ABSENTE" | "SIGNALEE" | "CONFIRMEE";
+
+/** Note de rattrapage attendue ou saisie d'un étudiant pour un EC. */
+export type LigneRattrapage = {
+  inscriptionPedagogiqueId: number;
+  inscriptionAnnuelleId: number;
+  matricule: string;
+  nom: string;
+  prenom: string;
+  codeUE: string;
+  codeEC: string;
+  libelleEC: string;
+  /** Nulle si la note de session normale est incomplète. */
+  noteSessionNormale: number | null;
+  /** EC validé ou compensé en session normale. */
+  acquisSessionNormale: boolean;
+  noteId: number | null;
+  noteRattrapage: number | null;
+  statut: StatutNote | null;
+  /** Date et heure UTC, sans fuseau. */
+  dateSaisie: string | null;
+  etat: EtatLigneRattrapage;
+};
+
+/** GET /deliberations/{id}/rattrapage. */
+export type RattrapageVue = {
+  deliberationId: number;
+  statut: StatutDeliberation;
+  /** RATTRAPAGE_SAISIR et séance pas encore ouverte. */
+  modifiable: boolean;
+  /** Pré-délibération lancée : les notes attendues sont connues. */
+  calculDisponible: boolean;
+  datePreDeliberation: string | null;
+  /** Notes saisies après la dernière pré-délibération. */
+  notesApresCalcul: number;
+  lignes: LigneRattrapage[];
+};
+
+/** Note envoyée par « Enregistrer N notes ». */
+export type SaisieRattrapage = {
+  inscriptionPedagogiqueId: number;
+  valeur: number | null;
+  statut: StatutNote;
+};

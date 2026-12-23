@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { DecisionBadge } from "@/components/ui/badge";
+import { Badge, DecisionBadge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { DataGrid, type DataGridColumn } from "@/components/ui/data-grid";
@@ -16,9 +16,13 @@ import { FilterBar, FilterSearch } from "@/components/ui/filter";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { StatCard } from "@/components/ui/stat-card";
 import { toast } from "@/components/ui/toast";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formaterDateHeure } from "@/lib/format";
+import type { ProcesVerbalVue } from "@/modules/documents/types";
 
 import { lancerPreDeliberation, ouvrirSeance } from "../actions";
+import { seuilCommun } from "../reperes";
+import { alertes, dansVue, estCasCritique, estNonStatue, type VueDossiers } from "../dossiers";
 import { cleSituations, useSituations } from "../hooks/use-situations";
 import { cheminDeliberation, cheminDossier, estOuverteAuJury, libelleEtat } from "../libelles";
 import { ActionsCloture, BandeauCloture } from "./cloture-deliberation";
@@ -64,6 +68,7 @@ export function TableauDeBord({
   peutComposerJury = false,
   peutReclamations = false,
   peutDocuments = false,
+  pvSigne,
   fictif,
   fuseau,
 }: {
@@ -83,17 +88,21 @@ export function TableauDeBord({
   peutReclamations?: boolean;
   /** PV_GENERER, DOSSIER_CONSULTER ou jury : lien vers les procès-verbaux. */
   peutDocuments?: boolean;
+  /** Dernière version signée du PV, si l'utilisateur lit les PV. */
+  pvSigne?: ProcesVerbalVue;
   fictif: boolean;
   fuseau: string;
 }) {
   const router = useRouter();
   const client = useQueryClient();
   const situations = useSituations(d.id, initiales, fictif);
+  const [vue, setVue] = useState<VueDossiers>("tous");
   const [etat, setEtat] = useState<string>(TOUS);
   /** Carte d'indicateur active ; exclusive avec le menu « État ». */
   const [carte, setCarte] = useState<string>();
   const [filiere, setFiliere] = useState<string>(TOUS);
   const [recherche, setRecherche] = useState("");
+  const seuil = seuilCommun(d.regles);
   const [rapport, setRapport] = useState<RapportPreDeliberation>();
   const [selection, setSelection] = useState<string[]>([]);
   const [erreur, setErreur] = useState<string>();
@@ -109,6 +118,7 @@ export function TableauDeBord({
     const texte = recherche.trim().toLowerCase();
     return situations.filter(
       (s) =>
+        dansVue(s, vue) &&
         (indicateur
           ? indicateur.etats.includes(s.etatRetenu)
           : etat === TOUS || s.etatRetenu === etat) &&
@@ -117,7 +127,9 @@ export function TableauDeBord({
           s.matricule.toLowerCase().includes(texte) ||
           `${s.nom} ${s.prenom}`.toLowerCase().includes(texte)),
     );
-  }, [situations, etat, indicateur, filiere, recherche]);
+  }, [situations, vue, etat, indicateur, filiere, recherche]);
+  const critiques = situations.filter(estCasCritique).length;
+  const nonStatues = situations.filter(estNonStatue).length;
 
   function choisirEtat(valeur: string) {
     setEtat(valeur);
@@ -184,7 +196,12 @@ export function TableauDeBord({
           <AlertDescription>{erreur}</AlertDescription>
         </Alert>
       ) : null}
-      <BandeauCloture deliberation={d} fuseau={fuseau} lienReclamations={peutReclamations} />
+      <BandeauCloture
+        deliberation={d}
+        fuseau={fuseau}
+        lienReclamations={peutReclamations}
+        pvSigne={pvSigne}
+      />
       {rapport ? <RapportLancement rapport={rapport} /> : null}
       {lancement ? (
         <Alert variant="info">
@@ -219,6 +236,17 @@ export function TableauDeBord({
         <>
           <FilterBar>
             <div className="flex flex-wrap gap-2">
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                aria-label="Dossiers affichés"
+                value={vue}
+                onValueChange={(v) => v && setVue(v as VueDossiers)}
+              >
+                <ToggleGroupItem value="tous">Tous ({situations.length})</ToggleGroupItem>
+                <ToggleGroupItem value="critiques">Cas critiques ({critiques})</ToggleGroupItem>
+                <ToggleGroupItem value="non-statues">Non statués ({nonStatues})</ToggleGroupItem>
+              </ToggleGroup>
               {filieres.length > 1 ? (
                 <SelectMenu
                   label="Filière"
@@ -245,7 +273,7 @@ export function TableauDeBord({
             <FilterSearch value={recherche} onValueChange={setRecherche} />
           </FilterBar>
 
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {INDICATEURS.map((i) => (
               <StatCard
                 key={i.id}
@@ -262,6 +290,20 @@ export function TableauDeBord({
               />
             ))}
           </div>
+
+          {vue === "critiques" ? (
+            <Alert variant="info">
+              <AlertTitle>
+                {critiques} cas critique{critiques > 1 ? "s" : ""}
+              </AlertTitle>
+              <AlertDescription>
+                {seuil?.seuilLimite != null
+                  ? `Dossiers entre le seuil limite (${seuil.seuilLimite}) et le seuil (${seuil.seuil}), proposés « À délibérer ».`
+                  : "Dossiers entre le seuil limite et le seuil, proposés « À délibérer »."}{" "}
+                Ouvrez un dossier pour voir les options de relèvement et les UE prioritaires.
+              </AlertDescription>
+            </Alert>
+          ) : null}
 
           {enLot ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-(--radius-card) border border-border-subtle bg-bg-surface px-4 py-3 text-sm">
@@ -362,20 +404,29 @@ export function TableauDeBord({
   );
 }
 
+// Fond opaque qui reprend celui de la ligne (rayée, survolée, sélectionnée), pour que les
+// colonnes qui défilent ne se voient pas dessous.
+const COLONNE_FIGEE = [
+  "max-lg:sticky max-lg:left-0 max-lg:z-1 max-lg:bg-bg-surface",
+  "max-lg:shadow-[inset_-1px_0_0_var(--color-border-divider)]",
+  "max-lg:[tr:nth-child(even)>&]:bg-[color-mix(in_srgb,var(--color-bg-inset)_60%,var(--color-bg-surface))]",
+  "max-lg:[tr:hover>&]:bg-[color-mix(in_srgb,var(--color-brand-blue)_6%,var(--color-bg-surface))]",
+  "max-lg:[tr[data-state=selected]>&]:bg-brand-blue-soft [th&]:max-lg:bg-bg-inset",
+].join(" ");
+
 const COLONNES: DataGridColumn<SituationVue>[] = [
   { id: "matricule", header: "Matricule", accessor: (s) => s.matricule, sortable: true },
   {
     id: "nom",
     header: "Nom et prénom",
+    // Tablette en portrait : le tableau défile en largeur, la colonne Nom reste visible.
+    className: COLONNE_FIGEE,
     accessor: (s) => `${s.nom} ${s.prenom}`,
     cell: (s) => (
       <span className="flex flex-col">
         <span className="font-medium text-fg-primary">
           {s.nom} {s.prenom}
         </span>
-        {s.incomplete ? (
-          <span className="text-xs text-status-warning">Notes manquantes</span>
-        ) : null}
       </span>
     ),
     sortable: true,
@@ -388,7 +439,14 @@ const COLONNES: DataGridColumn<SituationVue>[] = [
     numeric: true,
     sortable: true,
   },
-  { id: "cumules", header: "Cumulés", accessor: (s) => s.creditsCumules, numeric: true },
+  {
+    id: "cumules",
+    header: "Cumulés",
+    // Colonne secondaire, masquée sous 1 280 px (revue « Adaptation tablette »).
+    className: "max-xl:hidden",
+    accessor: (s) => s.creditsCumules,
+    numeric: true,
+  },
   {
     id: "moyenne",
     header: "Moyenne",
@@ -411,8 +469,25 @@ const COLONNES: DataGridColumn<SituationVue>[] = [
       s.etatDecide ? (
         <DecisionBadge etat={s.etatDecide} />
       ) : (
-        <span className="text-fg-tertiary">—</span>
+        <span className="text-fg-tertiary">Non statué</span>
       ),
+  },
+  {
+    id: "alerte",
+    header: "Alerte",
+    accessor: (s) =>
+      alertes(s)
+        .map((a) => a.libelle)
+        .join(", "),
+    cell: (s) => (
+      <span className="flex flex-wrap gap-1">
+        {alertes(s).map((a) => (
+          <Badge key={a.libelle} variant={a.variant} layout="dot">
+            {a.libelle}
+          </Badge>
+        ))}
+      </span>
+    ),
   },
 ];
 

@@ -115,6 +115,22 @@ describe("EcranReclamations", () => {
     expect(screen.getByText("Barème conforme")).toBeVisible();
   });
 
+  it("compte les jours restants du délai de réclamation (décision 0033)", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-07-08T09:00:00Z"));
+    try {
+      afficher({
+        deliberation: { ...D, delaiReclamationJours: 7, finDelaiReclamation: "2026-07-11" },
+      });
+      expect(
+        screen.getByText(/Délai ouvert jusqu’au 11\/07\/2026 · 3 jours restants/),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/7 jours après la publication/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("demande la réouverture d'une réclamation reçue, motif obligatoire", async () => {
     demanderReouverture.mockResolvedValue({ ok: true, valeur: {} });
     afficher();

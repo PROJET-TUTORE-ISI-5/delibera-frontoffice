@@ -1,6 +1,6 @@
 import type { DesignationJury } from "@/lib/permissions";
 
-import { cheminDeliberation, cheminReclamations } from "./libelles";
+import { cheminDeliberation, cheminRattrapage, cheminReclamations } from "./libelles";
 import type { DeliberationVue, StatutDeliberation } from "./types";
 
 /**
@@ -22,7 +22,13 @@ export type EntreeSelecteur = {
 };
 
 /** Droits de l'utilisateur qui ne dépendent pas de la délibération (rôles). */
-export type DroitsSelecteur = { documents: boolean; reclamations: boolean; jury: boolean };
+export type DroitsSelecteur = {
+  documents: boolean;
+  reclamations: boolean;
+  jury: boolean;
+  /** RATTRAPAGE_SAISIR ou DOSSIER_CONSULTER (décision 0032 de l'API). */
+  rattrapage: boolean;
+};
 
 export function entreesSelecteur(
   deliberations: readonly DeliberationVue[],
@@ -64,11 +70,11 @@ export function deliberationDuChemin(chemin: string): number | undefined {
 }
 
 /** Pages d'une délibération qui ont un sens pour une autre délibération. */
-const SOUS_PAGES = ["proces-verbaux", "reclamations", "jury"];
+const SOUS_PAGES = ["rattrapage", "proces-verbaux", "reclamations", "jury"];
 
 /**
  * Adresse après un changement de délibération : la même page pour la nouvelle délibération
- * (procès-verbaux, réclamations, jury), sinon son tableau de bord (un dossier n'existe que dans
+ * (rattrapage, procès-verbaux, réclamations, jury), sinon son tableau de bord (un dossier n'existe que dans
  * sa délibération).
  */
 export function cheminApresChangement(chemin: string, id: number): string {
@@ -79,7 +85,7 @@ export function cheminApresChangement(chemin: string, id: number): string {
 }
 
 export type LienDeliberation = {
-  cle: "suivi" | "proces-verbaux" | "reclamations" | "jury";
+  cle: "suivi" | "rattrapage" | "proces-verbaux" | "reclamations" | "jury";
   libelle: string;
   href: string;
 };
@@ -89,6 +95,9 @@ export function liensDeliberation(e: EntreeSelecteur, droits: DroitsSelecteur): 
   const liens: LienDeliberation[] = [
     { cle: "suivi", libelle: "Suivi de la délibération", href: cheminDeliberation(e.id) },
   ];
+  if (droits.rattrapage || e.membre) {
+    liens.push({ cle: "rattrapage", libelle: "Rattrapage", href: cheminRattrapage(e.id) });
+  }
   if ((droits.documents || e.membre) && e.statut !== "EN_PREPARATION") {
     liens.push({
       cle: "proces-verbaux",

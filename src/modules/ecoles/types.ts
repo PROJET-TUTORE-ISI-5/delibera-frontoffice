@@ -29,6 +29,8 @@ export type Ecole = {
   doubleAuthentification: boolean;
   /** Absent d'une API qui ne le fournit pas encore (branche feature/ecole-nombre-comptes). */
   comptes?: ComptesEcole;
+  /** Un logo est déposé (décision 0034 de l'API) ; absent avant elle. */
+  logo?: boolean;
 };
 
 /** Corps de POST /ecoles : l'école et son premier administrateur. */
@@ -127,7 +129,7 @@ export type EcoleCouranteReponse = {
   sigle: string;
   fuseauHoraire: string;
   doubleAuthentification: boolean;
-  /** Toujours faux tant que le dépôt du logo (M8) n'existe pas. */
+  /** Un logo est déposé : GET /ecoles/courante/logo (décision 0034 de l'API). */
   logo: boolean;
   /** Comptes non désactivés ; présent seulement avec PARAM_GERER. */
   nombreComptesActifs?: number | null;

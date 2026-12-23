@@ -2,7 +2,7 @@ import "server-only";
 
 import { ErreurApi } from "@/lib/api/probleme";
 
-import { introuvable, maintenant, stock, trouver } from "./fictif";
+import { DELAI_RECLAMATION_JOURS, introuvable, maintenant, stock, trouver } from "./fictif";
 import { dossierFictif } from "./fictif-dossier";
 import type { ECContestable, ReclamationVue } from "./types";
 
@@ -11,7 +11,7 @@ import type { ECContestable, ReclamationVue } from "./types";
  * erreurs que l'API (décision 0023) ; délai de réclamation fictif : 7 jours.
  */
 
-const DELAI_JOURS = 7;
+const DELAI_JOURS = DELAI_RECLAMATION_JOURS;
 const AUTEUR = "Session Exemple";
 
 function erreur(status: number, code: string, detail: string): never {

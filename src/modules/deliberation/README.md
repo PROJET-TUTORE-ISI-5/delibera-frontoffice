@@ -15,6 +15,7 @@ Spécifications : [SPEC.md](SPEC.md). Choix et écarts avec Figma : [fiche 0011]
 | Sélecteur de délibération | menu latéral, groupe « Délibération » | qui voit la liste ; liens selon les droits et le statut | après M8, fait |
 | Délibérations précédentes | `/deliberations/precedentes` | `DOSSIER_CONSULTER` ou membre d'un jury ; chiffres avec `STATS_CONSULTER` ou jury | après M8, fait |
 | Composition des jurys | `/jurys` | `JURY_CONSTITUER` | après M8, fait |
+| Résultats de rattrapage | `/deliberations/[id]/rattrapage` | lire : `RATTRAPAGE_SAISIR`, `DOSSIER_CONSULTER` ou membre d'un jury ; saisir, confirmer, exclure : `RATTRAPAGE_SAISIR`, avant la séance ; relancer : `PREDELIB_LANCER` | écarts maquette lot B, fait (décision 0032 de l'API) |
 | Réclamations et réouverture | `/deliberations/[id]/reclamations` | enregistrer, demander la réouverture, clore : `RECLAMATION_TRAITER` ; autoriser la réouverture : président (`REOUVERTURE_AUTORISER`) | lot 4, fait |
 
 ## Appels (lot 1)
@@ -59,6 +60,26 @@ Spécifications : [SPEC.md](SPEC.md). Choix et écarts avec Figma : [fiche 0011]
 | POST | `/deliberations/{id}/reouverture` | `actions-reclamations.ts` | idem |
 | POST | `/reclamations/{id}/cloture` | `actions-reclamations.ts` | 422 `MOTIF_OBLIGATOIRE` (issue), `RECLAMATION_INVALIDE` |
 
+## Appels (rattrapage, décision 0032 de l'API)
+
+| Verbe | Route de l'API | Où | Erreurs traitées |
+| --- | --- | --- | --- |
+| GET | `/deliberations/{id}/rattrapage` | `serveur.ts` | 403 : message à la place du tableau |
+| POST | `/deliberations/{id}/rattrapage/notes` (toutes ou aucune) | `actions-rattrapage.ts` | 422 `NOTE_INVALIDE`, `RATTRAPAGE_CLOS`, `RATTRAPAGE_NON_PREVU`, `SESSION_ABSENTE`, `ANNEE_NON_OUVERTE` (détail de l'API) ; coupure réseau : envoi repris (`useEnvoiRepris`) |
+| POST | `/deliberations/{id}/rattrapage/notes/{noteId}/confirmation`, `.../exclusion` | `actions-rattrapage.ts` | 422 `NOTE_NON_SIGNALEE`, `RATTRAPAGE_CLOS` |
+| POST | `/deliberations/{id}/pre-deliberation` | `actions.ts` (« Relancer la pré-délibération ») | comme le tableau de bord |
+
+`rattrapage.ts` lit les saisies (« 11,5 », « 11.50 », « ABS »), compte comme la maquette (les absences et les signalées à part des saisies), filtre par onglet et prépare les notes changées. « Importer le fichier RAT » ouvre `/import?type=NOTES_RATTRAPAGE`.
+
+## Repères (lot C, décision 0033 de l'API)
+
+`GET /deliberations/{id}` donne les conditions des règles figées, `delaiReclamationJours`, `finDelaiReclamation` et `reouverture`. `reperes.ts` en tire :
+- les seuils (« seuil 45 crédits, seuil limite 42 », par filière s'ils diffèrent), dans la description du suivi et dans le bandeau des cas critiques ;
+- l'état du délai, compté dans le fuseau de l'école, dans le bandeau de publication et sur l'écran des réclamations ;
+- le dernier PV signé, lu par `GET /deliberations/{id}/proces-verbaux` (M8) après la clôture, et masqué sur un 403.
+
+Le bandeau d'une délibération rouverte nomme la réclamation d'origine, sans limiter la correction à son dossier.
+
 ## Navigation (après M8, fiche 0013)
 
 | Verbe | Route de l'API | Où | Erreurs traitées |
@@ -67,11 +88,11 @@ Spécifications : [SPEC.md](SPEC.md). Choix et écarts avec Figma : [fiche 0011]
 | GET | `/deliberations?statut=CLOTUREE` | `/deliberations/precedentes` | — |
 | GET | `/statistiques` | `/deliberations/precedentes` | 403 : délibérés et admis « — » |
 
-`navigation.ts` lit la délibération dans l'adresse, garde la page au changement (procès-verbaux, réclamations, jury) et choisit les liens ; `precedentes.ts` et `jurys.ts` préparent les deux listes.
+`navigation.ts` lit la délibération dans l'adresse, garde la page au changement (rattrapage, procès-verbaux, réclamations, jury) et choisit les liens ; `precedentes.ts` et `jurys.ts` préparent les deux listes.
 
 ## Session fictive
 
-`fictif.ts` (serveur) joue l'API en mémoire : Ing 1 2026-2027 pré-délibérée (48 dossiers inventés, jury dont l'utilisateur fictif est président), Ing 2 en préparation, Ing 1 2025-2026 clôturée. `fictif-dossier.ts` y ajoute les dossiers : six UE de 10 crédits (EC de 4, 3 et 3), options de relèvement et UE prioritaires, décisions, décision en lot, relèvement et recalcul en nouvelle version. Ouvrir la séance d'Ing 1 avant de statuer. `fictif-cloture.ts` joue le jury (comptes de `securite/utilisateurs/fictif.ts`), la synthèse, la validation et la publication. `fictif-reclamations.ts` joue les réclamations (délai fictif de 7 jours) et la réouverture : Ing 1 2025-2026 est publiée depuis deux jours, avec une réclamation reçue et une rejetée ; l'utilisateur fictif préside aussi son jury. Le hook de situations n'interroge pas le relais en session fictive : la lecture du serveur, renouvelée par `router.refresh()`, fait foi.
+`fictif.ts` (serveur) joue l'API en mémoire : Ing 1 2026-2027 pré-délibérée (48 dossiers inventés, jury dont l'utilisateur fictif est président), Ing 2 en préparation, Ing 1 2025-2026 clôturée ; le détail porte les repères de la décision 0033 (seuil 45, seuil limite 42, délai de 7 jours, réclamation de réouverture). `fictif-dossier.ts` y ajoute les dossiers : six UE de 10 crédits (EC de 4, 3 et 3), options de relèvement et UE prioritaires, décisions, décision en lot, relèvement et recalcul en nouvelle version. Ouvrir la séance d'Ing 1 avant de statuer. `fictif-cloture.ts` joue le jury (comptes de `securite/utilisateurs/fictif.ts`), la synthèse, la validation et la publication. `fictif-reclamations.ts` joue les réclamations (délai fictif de 7 jours) et la réouverture : Ing 1 2025-2026 est publiée depuis deux jours, avec une réclamation reçue et une rejetée ; l'utilisateur fictif préside aussi son jury. `fictif-rattrapage.ts` joue les résultats de rattrapage : notes attendues déduites des crédits fictifs, une sur deux saisie, quelques absences, cinq notes après la pré-délibération et deux notes signalées par délibération calculée. Le hook de situations n'interroge pas le relais en session fictive : la lecture du serveur, renouvelée par `router.refresh()`, fait foi.
 
 ## Tests
 
@@ -79,17 +100,24 @@ Spécifications : [SPEC.md](SPEC.md). Choix et écarts avec Figma : [fiche 0011]
 | --- | --- |
 | `actions.test.ts` | routes et corps envoyés ; messages (délibération existante, aucun paramètre actif, séance déjà ouverte, jury non constitué) |
 | `fictif.test.ts` | cycle création → pré-délibération → séance ; unicité ; année non ouverte ; relance en nouvelle version ; T03 (42 crédits à délibérer) |
-| `composants/tableau-de-bord.test.tsx` | filtre par indicateur ; ouverture de séance confirmée ; aucune action en séance ou sans permission ; invitation à lancer |
+| `dossiers.test.ts` | cas critique gardé après décision ; non statués ; alertes |
+| `hooks/use-envoi-repris.test.tsx` | délais 5-10-20-30 s ; renvoi de la même saisie après le compte à rebours ou au retour du réseau ; abandon ; réponse sans coupure transmise telle quelle |
+| `composants/tableau-de-bord.test.tsx` | filtre par indicateur ; onglets cas critiques et non statués, alertes ; ouverture de séance confirmée ; aucune action en séance ou sans permission ; invitation à lancer |
 | `actions-dossier.test.ts` | routes et corps ; motif et UE exigés avant l'appel ; conflit 409 ; note au-delà de 20 refusée |
 | `fictif-dossier.test.ts` | T03 (options), T07 (dette, aucune option), T04 (relèvement → nouvelle version ADMIS, l'ancienne consultable), séance fermée, verrou périmé, décision en lot |
-| `composants/dossier-etudiant.test.tsx` | options affichées ; rien à modifier hors jury ou après clôture ; UE et motif exigés ; envoi avec le verrou ; conflit : rechargement, motif conservé |
+| `composants/dossier-etudiant.test.tsx` | options affichées ; rien à modifier hors jury ou après clôture ; UE et motif exigés ; envoi avec le verrou ; conflit : rechargement, motif conservé ; coupure : saisie gardée et verrouillée, renvoi identique, conflit après coupure signalé |
 | `actions-cloture.test.ts` | jury (corps, président et membre exigés, détail de `JURY_INVALIDE`) ; synthèse, validation, publication ; dossiers en attente |
 | `fictif-cloture.test.ts` | jury : dates de désignation gardées, compte inactif, doublon ; validation refusée avec dossiers en attente ou hors séance ; clôture puis publication unique ; jury figé |
 | `composants/composition-jury.test.tsx` | contrôles ; membre ou président au compte inactif (`compteActif`) à remplacer ; ajout et enregistrement ; lecture seule après clôture |
-| `composants/cloture-deliberation.test.tsx` | dossiers en attente listés avec lien ; synthèse puis validation ; rien sans être président ; publication et bandeau |
+| `composants/cloture-deliberation.test.tsx` | dossiers en attente listés avec lien ; synthèse puis validation ; rien sans être président ; publication et bandeau ; fin du délai et PV signé, délai clos ; réclamation de réouverture |
 | `actions-reclamations.test.ts` | routes et corps ; étudiant, objet, motif et issue exigés avant l'appel ; `MOTIF_OBLIGATOIRE` sur le champ ; détail de l'API |
 | `fictif-reclamations.test.ts` | enregistrement sur la décision ou un EC ; avant publication refusé ; hors délai ; demande → autorisation → nouvelle clôture → acceptation ; rejet ; autre délibération |
 | `composants/ecran-reclamations.test.tsx` | compteurs et filtre ; demande avec motif obligatoire ; « Acceptée » fermée sans correction ; autorisation par le président |
+| `reperes.test.ts` | seuil commun ou par filière ; aucun seuil sans condition ; jours restants, dernier jour, délai clos ; date du jour dans le fuseau de l'école ; dernier PV signé |
+| `fictif-reperes.test.ts` | seuils, délai et fin du délai de la délibération fictive ; liste sans repères ; réclamation de réouverture |
+| `rattrapage.test.ts` | lecture des saisies (virgule, ABS, hors 0 à 20) ; notes changées seulement ; compteurs et onglets ; recherche sans accents ; badges |
+| `fictif-rattrapage.test.ts` | rien avant la pré-délibération ; états des lignes ; toutes ou aucune ; confirmation puis exclusion, note non signalée refusée ; relance et séance |
+| `composants/ecran-rattrapage.test.tsx` | compteurs, bandeaux, onglets ; note hors 0 à 20 bloquante, envoi des notes changées ; annulation ; confirmation ; erreur de l'API ; lecture seule en séance ; relance ; invitation à lancer |
 | `navigation.test.ts` | délibération lue dans l'adresse ; page gardée au changement ; jurys de l'utilisateur, groupes par année ; liens selon statut et droits |
 | `precedentes.test.ts` | clôturées seulement ; président et chiffres ; filtres ; groupes par année |
 | `jurys.test.ts` | état du jury selon composition et statut ; action et onglet |

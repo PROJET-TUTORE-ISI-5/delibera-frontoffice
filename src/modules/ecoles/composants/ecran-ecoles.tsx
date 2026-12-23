@@ -28,6 +28,7 @@ import {
   type FiltreStatut,
 } from "../libelles";
 import type { Ecole } from "../types";
+import { ApercuLogo } from "./champ-logo";
 import { DialogueNouvelleEcole } from "./dialogue-nouvelle-ecole";
 import { DialogueReactivation } from "./dialogue-reactivation";
 import { DialogueSuspension } from "./dialogue-suspension";
@@ -62,14 +63,17 @@ export function EcranEcoles({ ecoles }: { ecoles: Ecole[] }) {
       header: "École",
       accessor: (e) => `${e.sigle} ${e.nom}`,
       cell: (e) => (
-        <div className="flex min-w-0 flex-col">
-          <Link
-            href={routeFicheEcole(e.id)}
-            className="truncate rounded-sm text-sm font-medium text-fg-primary outline-none hover:underline focus-visible:shadow-(--shadow-focus)"
-          >
-            {e.sigle} · {e.nom}
-          </Link>
-          <span className="truncate text-xs text-fg-tertiary">Code {e.code}</span>
+        <div className="flex min-w-0 items-center gap-3">
+          <ApercuLogo logo={e.logo ?? false} sigle={e.sigle} ecoleId={e.id} className="size-8" />
+          <div className="flex min-w-0 flex-col">
+            <Link
+              href={routeFicheEcole(e.id)}
+              className="truncate rounded-sm text-sm font-medium text-fg-primary outline-none hover:underline focus-visible:shadow-(--shadow-focus)"
+            >
+              {e.sigle} · {e.nom}
+            </Link>
+            <span className="truncate text-xs text-fg-tertiary">Code {e.code}</span>
+          </div>
         </div>
       ),
     },
