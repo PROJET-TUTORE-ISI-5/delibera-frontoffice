@@ -273,7 +273,7 @@ export function TableauDeBord({
             <FilterSearch value={recherche} onValueChange={setRecherche} />
           </FilterBar>
 
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {INDICATEURS.map((i) => (
               <StatCard
                 key={i.id}
@@ -404,11 +404,23 @@ export function TableauDeBord({
   );
 }
 
+// Fond opaque qui reprend celui de la ligne (rayée, survolée, sélectionnée), pour que les
+// colonnes qui défilent ne se voient pas dessous.
+const COLONNE_FIGEE = [
+  "max-lg:sticky max-lg:left-0 max-lg:z-1 max-lg:bg-bg-surface",
+  "max-lg:shadow-[inset_-1px_0_0_var(--color-border-divider)]",
+  "max-lg:[tr:nth-child(even)>&]:bg-[color-mix(in_srgb,var(--color-bg-inset)_60%,var(--color-bg-surface))]",
+  "max-lg:[tr:hover>&]:bg-[color-mix(in_srgb,var(--color-brand-blue)_6%,var(--color-bg-surface))]",
+  "max-lg:[tr[data-state=selected]>&]:bg-brand-blue-soft [th&]:max-lg:bg-bg-inset",
+].join(" ");
+
 const COLONNES: DataGridColumn<SituationVue>[] = [
   { id: "matricule", header: "Matricule", accessor: (s) => s.matricule, sortable: true },
   {
     id: "nom",
     header: "Nom et prénom",
+    // Tablette en portrait : le tableau défile en largeur, la colonne Nom reste visible.
+    className: COLONNE_FIGEE,
     accessor: (s) => `${s.nom} ${s.prenom}`,
     cell: (s) => (
       <span className="flex flex-col">
@@ -427,7 +439,14 @@ const COLONNES: DataGridColumn<SituationVue>[] = [
     numeric: true,
     sortable: true,
   },
-  { id: "cumules", header: "Cumulés", accessor: (s) => s.creditsCumules, numeric: true },
+  {
+    id: "cumules",
+    header: "Cumulés",
+    // Colonne secondaire, masquée sous 1 280 px (revue « Adaptation tablette »).
+    className: "max-xl:hidden",
+    accessor: (s) => s.creditsCumules,
+    numeric: true,
+  },
   {
     id: "moyenne",
     header: "Moyenne",

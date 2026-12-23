@@ -57,7 +57,7 @@ export function JaugeMotDePasse({ motDePasse }: { motDePasse: string }) {
           className="flex-1"
         />
         <span
-          className={cn("min-w-14 text-right text-xs", jauge?.texte ?? "text-fg-quaternary")}
+          className={cn("min-w-14 text-right text-xs", jauge?.texte ?? "text-fg-tertiary")}
           aria-live="polite"
         >
           {jauge?.libelle ?? ""}

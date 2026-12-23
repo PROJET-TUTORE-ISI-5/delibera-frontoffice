@@ -9,7 +9,7 @@ import { withRef } from "@/lib/with-ref";
 
 const focusRing = "focus-visible:border-transparent focus-visible:shadow-(--shadow-focus)";
 const destructiveFocusRing =
-  "focus-visible:border-transparent focus-visible:shadow-[0_1px_2px_0_rgba(0,0,0,0.05),0_0_0_1px_white,0_0_0_3px_rgba(238,110,108,0.4)]";
+  "focus-visible:border-transparent focus-visible:shadow-[0_1px_2px_0_rgba(0,0,0,0.05),0_0_0_1px_white,0_0_0_3px_#dc2626]";
 /** Désactivé : voile neutre + encre à 30 %, jamais une simple opacité. */
 const surfaceDisabled =
   "disabled:border-transparent disabled:bg-black/8 disabled:bg-none disabled:text-[rgba(39,39,42,0.3)] disabled:shadow-none disabled:[text-shadow:none] dark:disabled:bg-white/8 dark:disabled:text-white/35";
@@ -40,7 +40,7 @@ const buttonVariants = cva(
           focusRing,
           borderedDisabled,
         ),
-        destructive: cn("bg-[#e74341] text-white shadow-(--shadow-button) hover:bg-[#ed6664]", destructiveFocusRing, surfaceDisabled),
+        destructive: cn("bg-[#dc2626] text-white shadow-(--shadow-button) hover:bg-[#b91c1c]", destructiveFocusRing, surfaceDisabled),
         brand: cn("rounded-(--radius-button) bg-brand-blue text-white hover:bg-brand-blue-press", focusRing, surfaceDisabled),
         success: cn("rounded-(--radius-button) bg-status-success text-white hover:brightness-95", focusRing, surfaceDisabled),
         warning: cn(glossy, "bg-[#f8b12d] hover:brightness-103 active:brightness-95", focusRing, surfaceDisabled),

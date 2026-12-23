@@ -62,7 +62,7 @@ function Combobox({
             className,
           )}
         >
-          <span className={cn("truncate", !selected && "text-[#a1a1a9]")}>{selected?.label ?? placeholder}</span>
+          <span className={cn("truncate", !selected && "text-fg-tertiary")}>{selected?.label ?? placeholder}</span>
           <ChevronsUpDownIcon className="size-4 shrink-0 text-fg-tertiary" />
         </button>
       </PopoverTrigger>

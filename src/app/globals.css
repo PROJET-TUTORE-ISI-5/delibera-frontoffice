@@ -3,6 +3,19 @@
 /* delibera:theme:start — généré par delibera-ui, ne pas éditer */
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Barre latérale réduite à ses icônes sur tablette en paysage (1 024 à 1 279 px, revue
+ * « Adaptation tablette » de la maquette) : seulement dans la barre marquée
+ * data-barre="reductible", pas dans le tiroir « Menu » qui garde ses libellés.
+ */
+@custom-variant barre-reduite {
+  @media (width >= 64rem) and (width < 80rem) {
+    &:where([data-barre="reductible"], [data-barre="reductible"] *) {
+      @slot;
+    }
+  }
+}
+
 :root {
   --brand-blue: #2b5df3;
   --brand-blue-light: #597eff;
