@@ -49,7 +49,7 @@ function NavUser({
         </Avatar>
         <div className={cn("min-w-0 flex-1 text-xs", compact && "hidden sm:block")}>
           <p className="truncate font-medium">{name}</p>
-          <p className={cn("truncate", inverse ? "text-white/70" : "text-fg-tertiary")}>{role}</p>
+          <p className={cn("truncate", inverse ? "text-white/80" : "text-fg-tertiary")}>{role}</p>
         </div>
         <ChevronsUpDownIcon className={cn("size-4 shrink-0", inverse ? "text-white/70" : "text-fg-tertiary")} />
       </DropdownMenuTrigger>

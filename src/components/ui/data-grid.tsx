@@ -96,6 +96,18 @@ function DataGrid<T>({
   const visibleIds = visible.map(getRowId);
   const allOn = visibleIds.length > 0 && visibleIds.every((id) => sel.has(id));
   const someOn = visibleIds.some((id) => sel.has(id));
+  // Cible tactile (WCAG 2.5.8) : toute la cellule de la case est cliquable.
+  const togglePage = () => {
+    const next = new Set(sel);
+    visibleIds.forEach((id) => (allOn ? next.delete(id) : next.add(id)));
+    setSel(next);
+  };
+  const toggleRow = (id: string) => {
+    const next = new Set(sel);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSel(next);
+  };
 
   const cycleSort = (id: string) =>
     setSort((s) => (!s || s.id !== id ? { id, dir: "asc" } : s.dir === "asc" ? { id, dir: "desc" } : null));
@@ -106,16 +118,8 @@ function DataGrid<T>({
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             {selectable ? (
-              <TableHead>
-                <Checkbox
-                  aria-label="Sélectionner la page"
-                  checked={allOn ? true : someOn ? "indeterminate" : false}
-                  onCheckedChange={() => {
-                    const next = new Set(sel);
-                    visibleIds.forEach((id) => (allOn ? next.delete(id) : next.add(id)));
-                    setSel(next);
-                  }}
-                />
+              <TableHead className="cursor-pointer" onClick={(e) => e.target === e.currentTarget && togglePage()}>
+                <Checkbox aria-label="Sélectionner la page" checked={allOn ? true : someOn ? "indeterminate" : false} onCheckedChange={togglePage} />
               </TableHead>
             ) : null}
             {columns.map((c) => {
@@ -165,17 +169,14 @@ function DataGrid<T>({
             return (
               <TableRow key={id} data-state={sel.has(id) ? "selected" : undefined} className={onRowClick ? "cursor-pointer" : undefined} onClick={onRowClick ? () => onRowClick(row) : undefined}>
                 {selectable ? (
-                  <TableCell onClick={(e) => e.stopPropagation()}>
-                    <Checkbox
-                      aria-label={`Sélectionner ${id}`}
-                      checked={sel.has(id)}
-                      onCheckedChange={() => {
-                        const next = new Set(sel);
-                        if (next.has(id)) next.delete(id);
-                        else next.add(id);
-                        setSel(next);
-                      }}
-                    />
+                  <TableCell
+                    className="cursor-pointer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (e.target === e.currentTarget) toggleRow(id);
+                    }}
+                  >
+                    <Checkbox aria-label={`Sélectionner ${id}`} checked={sel.has(id)} onCheckedChange={() => toggleRow(id)} />
                   </TableCell>
                 ) : null}
                 {columns.map((c) => (

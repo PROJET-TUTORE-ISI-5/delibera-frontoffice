@@ -32,7 +32,7 @@ const SelectTrigger = withRef(function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border border-[rgba(39,39,42,0.15)] bg-bg-surface px-2.5 text-left whitespace-nowrap text-fg-primary shadow-xs outline-none transition-[color,box-shadow,border-color] focus-visible:border-brand-blue focus-visible:ring-3 focus-visible:ring-brand-blue/10 disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-fg-tertiary aria-invalid:border-[#d42422] aria-invalid:ring-3 aria-invalid:ring-[#d42422]/20 data-[placeholder]:text-[#a1a1a9] data-[size=lg]:h-9 data-[size=lg]:text-sm data-[size=sm]:h-8 data-[size=sm]:text-xs dark:border-input dark:bg-white/5 *:data-[slot=select-value]:truncate [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border border-[rgba(39,39,42,0.15)] bg-bg-surface px-2.5 text-left whitespace-nowrap text-fg-primary shadow-xs outline-none transition-[color,box-shadow,border-color] focus-visible:border-brand-blue focus-visible:ring-3 focus-visible:ring-brand-blue/10 disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-fg-tertiary aria-invalid:border-[#d42422] aria-invalid:ring-3 aria-invalid:ring-[#d42422]/20 data-[placeholder]:text-fg-tertiary data-[size=lg]:h-9 data-[size=lg]:text-sm data-[size=sm]:h-8 data-[size=sm]:text-xs dark:border-input dark:bg-white/5 *:data-[slot=select-value]:truncate [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
       {...props}

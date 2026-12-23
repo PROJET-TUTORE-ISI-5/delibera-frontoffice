@@ -81,7 +81,7 @@ function FileField({
         </span>
         <p className="text-sm font-medium text-fg-primary">{title}</p>
         <p className="text-xs text-fg-tertiary">{hint ?? `${accept.replaceAll(",", ", ")} · ${maxSizeMb} Mo max.`}</p>
-        <input ref={inputRef} id={id} type="file" accept={accept} multiple={multiple} disabled={disabled} className="sr-only" onChange={(e) => (add(e.target.files), (e.target.value = ""))} />
+        <input ref={inputRef} id={id} type="file" tabIndex={-1} accept={accept} multiple={multiple} disabled={disabled} className="sr-only" onChange={(e) => (add(e.target.files), (e.target.value = ""))} />
       </div>
       {error ? <p role="alert" className="text-xs font-medium text-[#d42422] dark:text-[#ff9d9b]">{error}</p> : null}
       {files.length ? (
@@ -91,7 +91,7 @@ function FileField({
               <FileSpreadsheetIcon className="size-4 shrink-0 text-status-success" />
               <span className="min-w-0 flex-1 truncate font-medium">{f.name}</span>
               <span className="text-xs tabular-nums text-fg-tertiary">{(f.size / 1024).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} Ko</span>
-              <button type="button" aria-label={`Retirer ${f.name}`} onClick={() => remove(i)} className="flex size-6 cursor-pointer items-center justify-center rounded-md text-fg-tertiary hover:bg-black/6 hover:text-fg-primary">
+              <button type="button" aria-label={`Retirer ${f.name}`} onClick={() => remove(i)} className="flex size-6 cursor-pointer items-center justify-center rounded-md text-fg-tertiary outline-none hover:bg-black/6 hover:text-fg-primary focus-visible:shadow-(--shadow-focus)">
                 <XIcon className="size-3.5" />
               </button>
             </li>

@@ -165,7 +165,9 @@ export function EcranReclamations({
     },
     {
       id: "action",
-      header: "",
+      // Nom accessible de la colonne (WCAG 4.1.2) ; pas de tri sur une colonne d'action.
+      header: <span className="sr-only">Action</span>,
+      sortable: false,
       accessor: (r) => r.id,
       cell: (r) => (
         <span className="font-medium text-brand-blue">{estClose(r) ? "Voir" : "Instruire"}</span>
