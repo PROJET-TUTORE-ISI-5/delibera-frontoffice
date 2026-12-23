@@ -6,7 +6,12 @@ import { lireApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
 
-import { ecoleCouranteFictive, ecolesFictives, ficheFictive, utilisationFictive } from "./fictif";
+import {
+  ecoleCouranteFictive,
+  ecolesFictivesAvecLogo,
+  ficheFictive,
+  utilisationFictive,
+} from "./fictif";
 import type {
   Ecole,
   EcoleCouranteReponse,
@@ -35,7 +40,7 @@ async function fictif<T>(lire: () => T): Promise<T> {
 
 /** Toutes les écoles clientes (quelques dizaines au plus : filtre et recherche à l'écran). */
 export async function lireEcoles(): Promise<Ecole[]> {
-  if (config.sessionFictive) return fictif(() => structuredClone(ecolesFictives()));
+  if (config.sessionFictive) return fictif(() => structuredClone(ecolesFictivesAvecLogo()));
   const page = await lireApi<PageApi<Ecole>>("/ecoles", {
     parametres: { size: 500, sort: "code" },
   });

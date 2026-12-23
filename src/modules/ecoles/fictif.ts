@@ -1,5 +1,7 @@
 import "server-only";
 
+import { aUnLogoFictif } from "./fictif-logo";
+
 import type {
   Administrateur,
   DonneesNouvelleEcole,
@@ -159,6 +161,11 @@ function details(id: number): Details {
   return d;
 }
 
+/** Pour le logo fictif (fictif-logo.ts) : même historique que l'API (ECOLE_MODIFIEE). */
+export function journaliserFictif(id: number, resume: string) {
+  journaliser(id, "ECOLE_MODIFIEE", resume);
+}
+
 function journaliser(id: number, action: string, resume: string, motif: string | null = null) {
   details(id).historique.unshift({
     action,
@@ -171,6 +178,11 @@ function journaliser(id: number, action: string, resume: string, motif: string |
 
 export function ecolesFictives(): Ecole[] {
   return stock().ecoles;
+}
+
+/** Comme l'API (décision 0034) : la liste et la fiche disent si un logo est déposé. */
+export function ecolesFictivesAvecLogo(): Ecole[] {
+  return stock().ecoles.map((e) => ({ ...e, logo: aUnLogoFictif(e.id) }));
 }
 
 export function creerEcoleFictive(donnees: DonneesNouvelleEcole): { id: number } | EchecFictif {
@@ -251,7 +263,7 @@ export function ficheFictive(id: number): FicheEcole | undefined {
   const d = details(id);
   const comptes = ecole.comptes ?? { actifs: 0, enAttenteActivation: 0, desactives: 0, total: 0 };
   return structuredClone({
-    ecole,
+    ecole: { ...ecole, logo: aUnLogoFictif(id) },
     administrateur: d.administrateur,
     utilisation: {
       comptes,
@@ -310,6 +322,15 @@ function ecoleDeLaSession(): Ecole {
   return ecole;
 }
 
+/** Identifiant de l'école de la session fictive (routes /ecoles/courante). */
+export function idEcoleSessionFictive(): number {
+  return ecoleDeLaSession().id;
+}
+
+export function versEcoleCouranteFictive(e: Ecole): EcoleCouranteReponse {
+  return versEcoleCourante(e);
+}
+
 function versEcoleCourante(e: Ecole): EcoleCouranteReponse {
   return {
     code: e.code,
@@ -317,7 +338,7 @@ function versEcoleCourante(e: Ecole): EcoleCouranteReponse {
     sigle: e.sigle,
     fuseauHoraire: e.fuseauHoraire,
     doubleAuthentification: e.doubleAuthentification,
-    logo: false,
+    logo: aUnLogoFictif(e.id),
     // Comptes non désactivés, activés ou non (PARAM_GERER : la session fictive l'a).
     nombreComptesActifs: e.comptes ? e.comptes.total - e.comptes.desactives : null,
   };

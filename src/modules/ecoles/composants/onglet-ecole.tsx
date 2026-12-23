@@ -21,7 +21,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Combobox } from "@/components/ui/combobox";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { FileField } from "@/components/ui/file-field";
 import {
   Form,
   FormControl,
@@ -39,6 +38,7 @@ import { parametrerEcole } from "../actions";
 import { fuseauxHoraires } from "../libelles";
 import { champsModifies, schemaReglagesEcole, type ValeursReglagesEcole } from "../schemas";
 import type { EcoleCouranteReponse } from "../types";
+import { ApercuLogo, ChampLogo } from "./champ-logo";
 
 type Sortie = z.output<typeof schemaReglagesEcole>;
 
@@ -80,7 +80,8 @@ function comptesConcernes(nombre: number | null | undefined): string {
 /**
  * CU13 (M2) – Onglet « École » des paramètres (maquette « Paramètres de l'école ») : identité,
  * fuseau horaire et double authentification de l'école de l'utilisateur, jamais d'une autre
- * (BNF12). Le code est fixé par la plateforme ; le logo et les modèles de documents attendent M8.
+ * (BNF12). Le code est fixé par la plateforme ; le logo se dépose à part, aussitôt choisi
+ * (décision 0034 de l'API) ; les modèles de documents restent à venir.
  * Seuls les champs changés partent à l'API, pour un journal d'audit fidèle.
  */
 export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
@@ -92,6 +93,7 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
     doubleAuthentification: ecole.doubleAuthentification,
   });
   const [confirmation, setConfirmation] = useState(false);
+  const [logo, setLogo] = useState({ present: ecole.logo, version: 0 });
   const formulaire = useForm<ValeursReglagesEcole, unknown, Sortie>({
     resolver: zodResolver(schemaReglagesEcole),
     defaultValues: reference,
@@ -167,7 +169,8 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
               <CardHeader>
                 <CardTitle>Identité</CardTitle>
                 <CardDescription>
-                  Le nom et le sigle figurent dans la barre supérieure et en tête des PV.
+                  Le nom, le sigle et le logo figurent dans la barre supérieure, en tête des PV et
+                  dans les e-mails.
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
@@ -205,15 +208,13 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
                     <FieldDescription>Fixé par l’administrateur de la plateforme.</FieldDescription>
                   </Field>
                 </div>
-                <Field disabled>
+                <Field>
                   <FieldLabel htmlFor="ecole-logo">Logo</FieldLabel>
-                  <FileField
+                  <ChampLogo
                     id="ecole-logo"
-                    accept=".png,.svg"
-                    maxSizeMb={1}
-                    disabled
-                    title={ecole.logo ? "Logo déposé" : "Aucun logo déposé"}
-                    hint="Le dépôt du logo arrive avec la gestion des documents (M8)."
+                    logo={ecole.logo}
+                    sigle={reference.sigle}
+                    onChange={(present, v) => setLogo({ present, version: v })}
                   />
                 </Field>
               </CardContent>
@@ -227,12 +228,25 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
               <CardContent className="flex flex-col gap-4" aria-hidden>
                 <div className="flex items-center justify-between gap-3 rounded-(--radius-row) bg-brand-blue px-3 py-2">
                   <BrandLogo size="sm" inverse />
-                  <span className="truncate text-xs font-semibold text-white">{sigleApercu}</span>
-                </div>
-                <div className="flex flex-col gap-1 rounded-(--radius-row) border border-border-subtle p-4 text-center">
-                  <span className="text-xs font-semibold tracking-wide text-fg-tertiary uppercase">
-                    {sigleApercu}
+                  <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-white">
+                    {logo.present ? (
+                      <ApercuLogo
+                        logo
+                        sigle={sigleApercu}
+                        version={logo.version}
+                        className="size-6 border-0"
+                      />
+                    ) : null}
+                    <span className="truncate">{nomApercu}</span>
                   </span>
+                </div>
+                <div className="flex flex-col items-center gap-1 rounded-(--radius-row) border border-border-subtle p-4 text-center">
+                  <ApercuLogo
+                    logo={logo.present}
+                    sigle={sigleApercu}
+                    version={logo.version}
+                    className="size-10"
+                  />
                   <span className="text-sm font-semibold text-fg-primary">{nomApercu}</span>
                   <span className="text-xs text-fg-tertiary">Procès-verbal de délibération</span>
                 </div>

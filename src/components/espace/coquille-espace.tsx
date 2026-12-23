@@ -12,6 +12,8 @@ import { aUneDesPermissions, estDansUnJury } from "@/lib/permissions";
 import { ROUTES } from "@/lib/routes";
 import { entreesSelecteur } from "@/modules/deliberation/navigation";
 import { lireDeliberations } from "@/modules/deliberation/serveur";
+import { urlLogo } from "@/modules/ecoles/logo";
+import { lireEcoleCourante } from "@/modules/ecoles/serveur";
 import type { DeliberationVue } from "@/modules/deliberation/types";
 import { lireMoi } from "@/modules/securite/serveur";
 import { libelleRole } from "@/modules/securite/types";
@@ -81,12 +83,31 @@ async function GardeMotDePasse() {
 
 async function NomEcole() {
   const moi = await lireMoi();
+  const logo = moi.ecole ? await logoEcole() : undefined;
   return (
     <span className="flex items-center gap-2 truncate text-sm font-medium text-white/90">
-      <Building2 className="size-4" aria-hidden />
+      {logo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- image servie par le relais, avec la session
+        <img src={logo} alt="" className="size-6 shrink-0 rounded-sm bg-white object-contain" />
+      ) : (
+        <Building2 className="size-4" aria-hidden />
+      )}
       {moi.ecole?.nom ?? "Plateforme Delibera"}
     </span>
   );
+}
+
+/**
+ * Adresse du logo de l'école (décision 0034 de l'API), rechargé à chaque rendu de la barre ;
+ * sans logo ou sans réponse, l'icône le remplace.
+ */
+async function logoEcole(): Promise<string | undefined> {
+  try {
+    return (await lireEcoleCourante()).logo ? urlLogo(undefined, Date.now()) : undefined;
+  } catch (erreur) {
+    unstable_rethrow(erreur);
+    return undefined;
+  }
 }
 
 async function Utilisateur() {

@@ -8,9 +8,9 @@
 
 Console de l'**administrateur de la plateforme** (compte sans école) : créer les écoles clientes et leur premier administrateur, les suspendre et les réactiver, les modifier, suivre leur utilisation. Cet administrateur n'accède à **aucune donnée académique** (BNF13) : son menu ne montre que cet espace.
 
-Le module fournit aussi, pour tout utilisateur d'une école, le nom, le sigle et le logo de son école dans la barre supérieure (`ecole` de `/api/v1/moi`, logo par `/ecoles/courante/logo` avec M8).
+Le module fournit aussi, pour tout utilisateur d'une école, le nom, le sigle et le logo de son école dans la barre supérieure (`ecole` de `/api/v1/moi`, logo par `/ecoles/courante/logo`, décision 0034 de l'API).
 
-Il porte enfin l'onglet « École » de « Règles et paramètres », où l'**administrateur d'école** règle son école : nom, sigle, fuseau horaire, double authentification (logo avec M8).
+Il porte enfin l'onglet « École » de « Règles et paramètres », où l'**administrateur d'école** règle son école : nom, sigle, fuseau horaire, double authentification et logo.
 
 ## 2. Écrans
 
@@ -34,7 +34,7 @@ Maquettes de l'onglet « École » : Figma, section « Écrans – Paramètres d
 - Tableau de bord : écoles actives, écoles suspendues, comptes (dont ceux des écoles suspendues), délibérations en cours ; connexions réussies par mois et par école sur 6 mois (graphique, doublé d'un tableau lu par les lecteurs d'écran) ; comptes par école, de la plus grande à la plus petite, chacune menant à sa fiche. Les modules pas encore livrés (`sourcesEnAttente`) sont cités dans le rappel : leurs chiffres valent 0.
 - Tableau des écoles : logo, code, sigle, nom (lien vers la fiche), statut (`ACTIVE`, `SUSPENDUE`), date d'adhésion, double authentification exigée, nombre de comptes ; filtre toutes / actives / suspendues ; recherche par code ou nom.
 - Création en deux étapes (`Stepper`) :
-  1. École : code (unique sur la plateforme, non modifiable ensuite), nom, sigle, logo facultatif (PNG ou SVG, carré, 1 Mo au plus ; avec M8), fuseau (IANA, `Africa/Douala` proposé), double authentification.
+  1. École : code (unique sur la plateforme, non modifiable ensuite), nom, sigle, logo facultatif (PNG ou SVG, carré, 1 Mo au plus ; déposé juste après la création), fuseau (IANA, `Africa/Douala` proposé), double authentification.
   2. Administrateur : prénom, nom, e-mail ; rappel du rôle attribué (« Administrateur d'école ») et du lien d'activation valable 72 h.
   Depuis le tableau de bord, une école créée ouvre sa fiche.
 - Suspension : `Dialog` qui rappelle la conséquence (ses comptes ne peuvent plus se connecter, leurs sessions sont fermées, ses données sont conservées) avec un **motif obligatoire** ; bouton `destructive` « Suspendre l'école ». Réactivation : bouton « Réactiver l'école » sur la fiche ou dans la liste, confirmation simple.
@@ -44,7 +44,7 @@ Maquettes de l'onglet « École » : Figma, section « Écrans – Paramètres d
 ### Onglet « École » (administrateur d'école)
 - Rappel en tête : les réglages s'appliquent à toute l'école ; le code est fixé par la plateforme ; chaque modification est journalisée.
 - Identité : nom et sigle modifiables ; code en lecture seule (« Fixé par l'administrateur de la plateforme. »).
-- Logo : dépôt PNG ou SVG, carré, 1 Mo au plus, avec M8 ; d'ici là le champ est désactivé. Aperçu de la barre supérieure et de l'en-tête des PV, mis à jour pendant la saisie du nom et du sigle. Avec M8, un fichier refusé laissera le logo actuel en place, avec le message de l'API sous le champ.
+- Logo : dépôt PNG ou SVG, carré, 1 Mo au plus, enregistré dès le choix du fichier ; retrait confirmé. Aperçu de la barre supérieure et de l'en-tête des PV, mis à jour pendant la saisie du nom et du sigle et après un dépôt. Un fichier refusé laisse le logo actuel en place, avec le message de l'API sous le champ.
 - Fuseau horaire : liste IANA ; il s'applique au journal d'audit, aux PV, aux délais de réclamation et à tous les horodatages.
 - Double authentification : activer demande une confirmation (`AlertDialog`) qui indique le nombre de comptes actifs (`nombreComptesActifs`) et le code demandé à la prochaine connexion (les sessions ouvertes ne sont pas fermées). La désactivation n'a pas de confirmation. Le réglage s'applique à l'enregistrement.
 - Documents : bouton « Voir les modèles » (PV, listes et relevés), désactivé jusqu'à M8.
@@ -66,11 +66,11 @@ Contrat livré par delibera-core-api (module `ecole`, branche develop). Toutes c
 | GET | `/ecoles/courante` | `EcoleCouranteReponse {code, nom, sigle, fuseauHoraire, doubleAuthentification, logo, nombreComptesActifs?}` : toujours l'école du jeton (BNF12) ; tout compte d'école la lit ; `nombreComptesActifs` (comptes non désactivés) seulement avec `PARAM_GERER` ; 403 pour le compte de la plateforme | lot 3, fait |
 | PATCH | `/ecoles/courante` | `ParametrerEcoleRequete {nom?, sigle?, fuseauHoraire?, doubleAuthentification?}` (`PARAM_GERER`) ; un champ absent ne change pas ; code et statut hors d'atteinte. Journalisé `ECOLE_MODIFIEE` | lot 3, fait |
 
-Pas encore livrées : les routes du logo (`/ecoles/{id}/logo`, `/ecoles/courante/logo`), reportées à M8 (`logo` vaut toujours faux) ; les champs Logo sont affichés désactivés. Délibérations et volume des documents valent 0 jusqu'à M7 et M8, et `sourcesEnAttente` le dit (« Délibérations (M7) », « Documents (M8) »). La colonne « Comptes » de la liste lit `comptes.total` (détail par état en infobulle) et affiche « — » si le champ manque.
+Routes du logo (décision 0034 de l'API) : `GET`, `PUT` (multipart `fichier`) et `DELETE` sur `/ecoles/courante/logo` (`PARAM_GERER` pour écrire) et `/ecoles/{id}/logo` (`ECOLE_GERER`), appelées par le relais depuis le navigateur ; `logo` dans `EcoleReponse` et `EcoleCouranteReponse`. Délibérations et volume des documents valent 0 jusqu'à M7 et M8, et `sourcesEnAttente` le dit (« Délibérations (M7) », « Documents (M8) »). La colonne « Comptes » de la liste lit `comptes.total` (détail par état en infobulle) et affiche « — » si le champ manque.
 
 ## 5. Erreurs à gérer
 
-`CODE_ECOLE_DEJA_UTILISE` (409) sur le champ code, avec retour à l'étape 1 ; `EMAIL_DEJA_UTILISE` (409) sur l'e-mail du premier administrateur (étape 2) ; `NOM_OBLIGATOIRE`, `SIGLE_INVALIDE`, `FUSEAU_HORAIRE_INVALIDE` (422) sous le nom, le sigle et le fuseau, avec le détail de l'API (retour à l'étape 1 à la création) ; `MOTIF_OBLIGATOIRE` (422) sur le motif de suspension ; `RESSOURCE_INTROUVABLE` (404) en message, ou « École introuvable » sur la fiche ; `NOMBRE_DE_MOIS_INVALIDE` (422) ne peut pas venir du client, qui demande toujours 6 mois. Les 400 de l'API n'ont pas encore de `violations` : le client valide d'abord avec les mêmes contraintes. Avec M8 : `LOGO_FORMAT_INVALIDE`, `LOGO_TROP_VOLUMINEUX`, `LOGO_NON_CARRE` (422) sous le champ Logo.
+`CODE_ECOLE_DEJA_UTILISE` (409) sur le champ code, avec retour à l'étape 1 ; `EMAIL_DEJA_UTILISE` (409) sur l'e-mail du premier administrateur (étape 2) ; `NOM_OBLIGATOIRE`, `SIGLE_INVALIDE`, `FUSEAU_HORAIRE_INVALIDE` (422) sous le nom, le sigle et le fuseau, avec le détail de l'API (retour à l'étape 1 à la création) ; `MOTIF_OBLIGATOIRE` (422) sur le motif de suspension ; `RESSOURCE_INTROUVABLE` (404) en message, ou « École introuvable » sur la fiche ; `NOMBRE_DE_MOIS_INVALIDE` (422) ne peut pas venir du client, qui demande toujours 6 mois. Les 400 de l'API n'ont pas encore de `violations` : le client valide d'abord avec les mêmes contraintes. `LOGO_FORMAT_INVALIDE`, `LOGO_TROP_VOLUMINEUX`, `LOGO_NON_CARRE` (422) sous le champ Logo, avec le détail de l'API ; le navigateur fait d'abord le même contrôle.
 
 Onglet « École » : mêmes refus sous le nom, le sigle et le fuseau ; un 403 (compte sans `PARAM_GERER`) s'affiche en message général. Le compte de la plateforme, qui n'a pas d'école, reçoit « Accès non autorisé » sans appel à l'API.
 
@@ -82,7 +82,7 @@ Onglet « École » : mêmes refus sous le nom, le sigle et le fuseau ; un 403 (
 - Création : l'étape 2 n'est accessible qu'avec une étape 1 valide ; un code déjà utilisé reste affiché sous le champ et l'utilisateur reste à l'étape 1.
 - Le tableau de bord et la fiche n'affichent aucune note, décision ni identité d'étudiant ; les connexions par mois existent aussi en tableau pour les lecteurs d'écran.
 - Fiche : une école suspendue affiche la date et le motif de sa suspension et ne propose que « Réactiver l'école » ; une modification n'envoie que les champs changés.
-- Onglet « École » : visible avec `PARAM_GERER` seulement ; le code n'est pas modifiable ; activer la double authentification demande une confirmation qui donne le nombre de comptes ; un sigle refusé par l'API s'affiche sous le sigle. Avec M8 : un logo JPG est refusé et l'ancien reste affiché.
+- Onglet « École » : visible avec `PARAM_GERER` seulement ; le code n'est pas modifiable ; activer la double authentification demande une confirmation qui donne le nombre de comptes ; un sigle refusé par l'API s'affiche sous le sigle. Un logo JPG est refusé et l'ancien reste affiché.
 
 ## 7. Questions ouvertes
 
@@ -95,6 +95,6 @@ Onglet « École » : mêmes refus sous le nom, le sigle et le fuseau ; un 403 (
 ## 8. Écarts avec les maquettes et les cahiers
 
 - Fiche : « connexions réussies sur 30 jours ou depuis la suspension » est réduit à « sur 30 jours » (écart de l'API).
-- Logo (création, fiche, onglet « École ») et modèles de documents : affichés désactivés jusqu'à M8.
+- Modèles de documents : bouton désactivé. Logo fait (décision 0034 de l'API) : à la création, s'il est refusé, l'école reste créée et le logo s'ajoute depuis la fiche.
 - Délibérations et documents : 0 jusqu'à M7 et M8, signalés par `sourcesEnAttente`.
 - Session fictive (`DELIBERA_SESSION_FICTIVE`) : le compte fictif porte `ECOLE_GERER` en plus des permissions d'école, pour essayer la console sans l'API ; un vrai compte d'école ne l'a jamais.

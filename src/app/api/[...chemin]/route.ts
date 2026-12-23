@@ -27,6 +27,9 @@ const EN_TETES_REPONSE = [
   "cache-control",
   "etag",
   "last-modified",
+  // Logo SVG de l'école (décision 0034 de l'API) : servi sous une politique stricte.
+  "content-security-policy",
+  "x-content-type-options",
 ];
 const SEGMENT_VALIDE = /^[A-Za-z0-9._~-]+$/;
 
@@ -57,6 +60,13 @@ async function relayer(request: NextRequest, { params }: Contexte): Promise<Resp
       title: "Requête refusée",
       detail: "Cette requête ne provient pas du client web Delibera.",
     });
+  }
+
+  // Session fictive : logo des écoles (décision 0034 de l'API), sans API.
+  if (config.sessionFictive) {
+    const { reponseLogoFictive } = await import("@/modules/ecoles/fictif-logo");
+    const fictive = await reponseLogoFictive(request.method, chemin, () => request.formData());
+    if (fictive) return fictive;
   }
 
   const magasin = await cookies();

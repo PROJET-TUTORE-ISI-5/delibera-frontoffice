@@ -31,6 +31,7 @@ import {
   STATUT_ECOLE,
 } from "../libelles";
 import type { FicheEcole as Fiche } from "../types";
+import { ChampLogo } from "./champ-logo";
 import { DialogueModificationEcole } from "./dialogue-modification-ecole";
 import { DialogueReactivation } from "./dialogue-reactivation";
 import { DialogueSuspension } from "./dialogue-suspension";
@@ -141,11 +142,20 @@ export function FicheEcole({ fiche }: { fiche: Fiche }) {
                 />
                 <ListItem label="Sigle" value={ecole.sigle} />
                 <ListItem label="Nom" value={ecole.nom} />
-                <ListItem
-                  label="Logo"
-                  description="Dépôt disponible avec le stockage des documents (M8)"
-                  value={<span className="font-normal text-fg-tertiary">Non déposé</span>}
-                />
+                <li className="py-3">
+                  <label
+                    htmlFor="fiche-logo"
+                    className="mb-2 block text-sm font-medium text-fg-primary"
+                  >
+                    Logo
+                  </label>
+                  <ChampLogo
+                    id="fiche-logo"
+                    ecoleId={ecole.id}
+                    logo={ecole.logo ?? false}
+                    sigle={ecole.sigle}
+                  />
+                </li>
                 <ListItem label="Fuseau horaire" value={ecole.fuseauHoraire} />
                 <ListItem
                   label="Double authentification"
