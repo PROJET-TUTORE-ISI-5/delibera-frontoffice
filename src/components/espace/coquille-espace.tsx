@@ -18,7 +18,6 @@ import type { DeliberationVue } from "@/modules/deliberation/types";
 import { lireMoi } from "@/modules/securite/serveur";
 import { libelleRole } from "@/modules/securite/types";
 
-import { BoutonNotifications } from "./bouton-notifications";
 import { DialogueSessionExpiree } from "./dialogue-session-expiree";
 import { MenuUtilisateur } from "./menu-utilisateur";
 import { NavigationLaterale } from "./navigation-laterale";
@@ -31,8 +30,9 @@ import { VignetteEcole } from "./vignette-ecole";
  * Coquille de l'espace connecté (charte §6.3) : barre supérieure bleue avec le logo, l'école et
  * l'utilisateur ; menu latéral filtré par permissions ; contenu au centre.
  * Maquette Figma (composant Topbar maître, équipe « Delibera Plateform ») : l'école se regroupe
- * avec le logo à gauche (sigle, plus lisible qu'un nom complet centré) ; les notifications et
- * l'utilisateur se regroupent à droite, un filet vertical séparant chaque groupe.
+ * avec le logo à gauche (sigle, plus lisible qu'un nom complet centré, nom complet au survol),
+ * séparée du logo par un filet vertical ; l'utilisateur reste à droite. La cloche de notifications
+ * de la maquette n'est pas affichée tant que M10 n'a pas de route d'API (décision 0015).
  * Tablette (revue « Adaptation tablette » de la maquette) : de 1 024 à 1 279 px, barre réduite à
  * ses icônes (64 px) ; sous 1 024 px, menu dans un tiroir ouvert par le bouton « Menu ».
  * Les parties qui lisent la session sont rendues sous <Suspense> (Cache Components) : la coquille
@@ -61,13 +61,9 @@ export function CoquilleEspace({ children }: { children: React.ReactNode }) {
             </>
           }
           end={
-            <>
-              <BoutonNotifications />
-              <Separator orientation="vertical" className="h-6 bg-white/15" />
-              <Suspense fallback={<Skeleton className="h-9 w-40 bg-white/20" />}>
-                <Utilisateur />
-              </Suspense>
-            </>
+            <Suspense fallback={<Skeleton className="h-9 w-40 bg-white/20" />}>
+              <Utilisateur />
+            </Suspense>
           }
         />
       }
@@ -111,7 +107,7 @@ async function BadgeEcole() {
   const moi = await lireMoi();
   if (!moi.ecole) return null;
   const logo = await logoEcole();
-  return <VignetteEcole code={moi.ecole.code} logo={logo} />;
+  return <VignetteEcole code={moi.ecole.code} nom={moi.ecole.nom} logo={logo} />;
 }
 
 /**

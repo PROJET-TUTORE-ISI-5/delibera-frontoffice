@@ -4,9 +4,9 @@ import { Button } from "@/components/ui/button";
 
 /**
  * Bouton « Notifications » de la barre supérieure (maquette Figma, composant Topbar maître).
- * M10 (notifications) n'a pas encore de route d'API ni d'écran propre (AGENT.md §4) : ce bouton
- * reste pour l'instant purement visuel. `aNonLu` est une prop prête à être branchée sur l'API le
- * jour venu, sans retoucher ce composant ; voir docs/decisions pour la question ouverte.
+ * M10 (notifications) n'a pas encore de route d'API ni d'écran propre (AGENT.md §4) : le bouton
+ * n'est donc pas monté dans la barre (décision 0015), pour ne pas offrir une commande inerte.
+ * `aNonLu` est prête à être branchée sur l'API le jour venu, sans retoucher ce composant.
  */
 export function BoutonNotifications({ aNonLu = false }: { aNonLu?: boolean }) {
   return (
