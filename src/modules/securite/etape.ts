@@ -16,6 +16,7 @@ import {
 
 const ETAPES: readonly EtapeConnexion[] = [
   "CODE_TOTP",
+  "CODE_EMAIL",
   "CHANGEMENT_MOT_DE_PASSE",
   "ENROLEMENT_TOTP",
 ];
@@ -80,7 +81,7 @@ export function decoderEtape(valeur: string | undefined): EtapeEnCours | undefin
 /** Page de l'étape à franchir, avec la page demandée au départ (`?suite=`). */
 export function pageEtape(etape: EtapeConnexion, suite: string): string {
   const page =
-    etape === "CODE_TOTP"
+    etape === "CODE_TOTP" || etape === "CODE_EMAIL"
       ? ROUTES.codeConnexion
       : etape === "CHANGEMENT_MOT_DE_PASSE"
         ? ROUTES.changerMotDePasse

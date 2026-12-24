@@ -66,6 +66,7 @@ describe("encoderEtape et decoderEtape", () => {
 describe("pageEtape", () => {
   it.each([
     ["CODE_TOTP", ROUTES.codeConnexion],
+    ["CODE_EMAIL", ROUTES.codeConnexion],
     ["CHANGEMENT_MOT_DE_PASSE", ROUTES.changerMotDePasse],
     ["ENROLEMENT_TOTP", ROUTES.enrolement],
   ] as const)("mène l'étape %s à sa page en gardant la page demandée", (etape, page) => {

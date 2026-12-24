@@ -18,7 +18,9 @@ document.elementFromPoint = () => null;
 
 const demarrerChangementApplication = vi.fn();
 const confirmerChangementApplication = vi.fn();
+const demarrerActivationApplication = vi.fn();
 vi.mock("../actions", () => ({
+  demarrerActivationApplication: () => demarrerActivationApplication(),
   demarrerChangementApplication: (code: string) => demarrerChangementApplication(code),
   confirmerChangementApplication: (code: string) => confirmerChangementApplication(code),
 }));
@@ -36,6 +38,7 @@ const NOUVELLE = {
 beforeEach(() => {
   demarrerChangementApplication.mockReset();
   confirmerChangementApplication.mockReset();
+  demarrerActivationApplication.mockReset();
   toast.success.mockReset();
 });
 
@@ -109,5 +112,28 @@ describe("DialogueApplication", () => {
     expect(await screen.findByText(/La demande n’est plus valable/)).toBeInTheDocument();
     expect(screen.getByLabelText("Code de l’application actuelle")).toBeInTheDocument();
     expect(screen.queryByAltText(/QR code/)).toBeNull();
+  });
+});
+
+describe("DialogueApplication (activation, décision 0038)", () => {
+  it("montre le QR code sans code préalable, puis confirme avec un code de l'application", async () => {
+    demarrerActivationApplication.mockResolvedValue({ nouvelle: NOUVELLE });
+    confirmerChangementApplication.mockResolvedValue({ succes: true });
+    render(<DialogueApplication activation />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Activer une application" }));
+    await userEvent.click(screen.getByRole("button", { name: "Afficher le QR code" }));
+
+    expect(demarrerActivationApplication).toHaveBeenCalled();
+    expect(
+      await screen.findByAltText("QR code à scanner avec votre application d’authentification"),
+    ).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Code affiché par l’application"), "654321");
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer l’application" }));
+
+    expect(confirmerChangementApplication).toHaveBeenCalledWith("654321");
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Application enregistrée", expect.anything()),
+    );
   });
 });

@@ -32,11 +32,13 @@ import {
 import { COOKIE_ISSUE_GOOGLE, lireEtapeEnCours } from "./serveur";
 import {
   CODES_SECURITE,
+  ETAPES_CODE,
   type ActivationRequete,
   type CodeRequete,
   type ConnexionReponse,
   type ConnexionRequete,
   type EcranRefus,
+  type JetonEtapeRequete,
   type MotDePasseInitialRequete,
   type MotDePasseOublieRequete,
   type Parcours,
@@ -164,7 +166,10 @@ export async function connecter(_etat: EtatFormulaire, donnees: FormData): Promi
   return { ...(await continuer(reponse, lireSuite(donnees), "connexion")), valeurs };
 }
 
-/** CU00 – étape CODE_TOTP : code à 6 chiffres de l'application (POST /auth/code). */
+/**
+ * CU00 – étapes CODE_TOTP et CODE_EMAIL : code à 6 chiffres de l'application ou reçu par e-mail
+ * (POST /auth/code ; le jeton d'étape dit lequel est attendu).
+ */
 export async function verifierCode(
   _etat: EtatFormulaire,
   donnees: FormData,
@@ -172,7 +177,7 @@ export async function verifierCode(
   const saisie = schemaCode.safeParse({ code: donnees.get("code") });
   if (!saisie.success) return { erreurs: erreursDeValidation(saisie.error) };
 
-  const etape = await lireEtapeEnCours("CODE_TOTP");
+  const etape = await lireEtapeEnCours(ETAPES_CODE);
   if (!etape) return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
 
   let reponse;
@@ -199,6 +204,47 @@ export async function verifierCode(
     return { message: messageDe(erreur, "Code incorrect ou expiré.") };
   }
   return continuer(reponse, lireSuite(donnees), etape.parcours);
+}
+
+/**
+ * CU00 – étape CODE_EMAIL : nouveau code par e-mail (POST /auth/code/renvoi, décision 0038).
+ * Le nouveau jeton d'étape remplace l'ancien dans le cookie ; on reste sur la page.
+ */
+export async function renvoyerCode(
+  _etat: EtatFormulaire,
+  donnees: FormData,
+): Promise<EtatFormulaire> {
+  const etape = await lireEtapeEnCours("CODE_EMAIL");
+  if (!etape) return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
+  try {
+    const reponse = await appelerEtape("/auth/code/renvoi", {
+      jetonEtape: etape.jetonEtape,
+    } satisfies JetonEtapeRequete);
+    const vers = await poursuivreConnexion(
+      reponse.donnees,
+      reponse.enTetes,
+      lireSuite(donnees),
+      etape.parcours,
+    );
+    if (!vers) return { message: MESSAGE_REPONSE_INATTENDUE };
+    return { succes: true, message: "Un nouveau code vient de partir." };
+  } catch (erreur) {
+    if (estErreurApi(erreur)) {
+      if (erreur.code === CODES_SECURITE.RENVOI_TROP_TOT) {
+        return { message: "Un code vient d'être envoyé. Patientez avant d'en demander un autre." };
+      }
+      const ecran = ecranDeRefus(erreur, etape.titulaire);
+      if (ecran) {
+        await oublierEtape();
+        return { ecran };
+      }
+      if (estEtapeExpiree(erreur)) {
+        await oublierEtape();
+        return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
+      }
+    }
+    return { message: messageDe(erreur, "Le code n'a pas pu être renvoyé.") };
+  }
 }
 
 /** CU00 – étape CHANGEMENT_MOT_DE_PASSE : mot de passe provisoire à remplacer. */

@@ -8,7 +8,12 @@ import type { DesignationJury } from "@/lib/permissions";
  */
 
 /** Étape qui reste à franchir avant l'ouverture de la session (enum EtapeConnexion). */
-export type EtapeConnexion = "CODE_TOTP" | "CHANGEMENT_MOT_DE_PASSE" | "ENROLEMENT_TOTP";
+/** Étapes servies par la page « Vérification en deux étapes » (/auth/code). */
+export const ETAPES_CODE = ["CODE_TOTP", "CODE_EMAIL"] as const;
+
+/** CODE_EMAIL : compte sans application d'authentification, code reçu par e-mail (décision 0038). */
+export type EtapeConnexion =
+  "CODE_TOTP" | "CODE_EMAIL" | "CHANGEMENT_MOT_DE_PASSE" | "ENROLEMENT_TOTP";
 
 /** Identité de la personne, donnée seulement après la vérification du mot de passe. */
 export type IdentiteConnexion = {
@@ -99,8 +104,12 @@ export const CODES_SECURITE = {
    * faux, et toute action pendant un verrouillage. Extension : verrouilleJusqua (UTC, sans fuseau).
    */
   COMPTE_VERROUILLE: "COMPTE_VERROUILLE",
-  /** 422, code TOTP faux. Extension : tentativesRestantes. */
+  /** 422, code TOTP ou code e-mail faux. Extension : tentativesRestantes. */
   CODE_INVALIDE: "CODE_INVALIDE",
+  /** 429, nouveau code e-mail demandé moins de 45 s après le précédent. Extension : secondesRestantes. */
+  RENVOI_TROP_TOT: "RENVOI_TROP_TOT",
+  /** 409, « Mon compte » : activation demandée par un compte qui a déjà une application. */
+  APPLICATION_DEJA_ENREGISTREE: "APPLICATION_DEJA_ENREGISTREE",
   /** 401, jeton d'étape absent, expiré (5 min), consommé, révoqué ou d'une autre étape. */
   JETON_ETAPE_INVALIDE: "JETON_ETAPE_INVALIDE",
   /** 409, confirmation de l'enrôlement sans QR code demandé. */

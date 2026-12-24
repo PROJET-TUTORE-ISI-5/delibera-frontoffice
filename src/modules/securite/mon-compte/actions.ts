@@ -15,6 +15,7 @@ import { CODES_SECURITE } from "../types";
 import {
   changerMotDePasseFictif,
   confirmerChangementFictif,
+  demarrerActivationFictive,
   demarrerChangementFictif,
   fermerAutresSessionsFictives,
   fermerSessionFictive,
@@ -211,8 +212,37 @@ export async function demarrerChangementApplication(
 }
 
 /**
- * Changer d'application, étape 2 (POST /moi/application-authentification/confirmation, 204) : un
- * code de la nouvelle application la confirme ; elle remplace alors l'ancienne.
+ * Activer une application, étape 1 (POST /moi/application-authentification/activation, décision
+ * 0038 de l'API) : pour un compte qui n'en a pas, la clé et l'URI de la nouvelle. La session prouve
+ * déjà le second facteur (code e-mail) : aucun code demandé. La confirmation est celle du
+ * changement.
+ */
+export async function demarrerActivationApplication(): Promise<EtatNouvelleApplication> {
+  let enrolement: ApplicationReponse | undefined;
+  try {
+    enrolement = config.sessionFictive
+      ? demarrerActivationFictive()
+      : await appelerApi<ApplicationReponse>("/moi/application-authentification/activation", {
+          methode: "POST",
+        });
+  } catch (erreur) {
+    if (estErreurApi(erreur) && erreur.code === CODES_SECURITE.APPLICATION_DEJA_ENREGISTREE) {
+      return {
+        message: "Une application est déjà enregistrée : utilisez « Changer d’application ».",
+      };
+    }
+    return { message: messageDeRefus(erreur, "L’activation n’a pas pu commencer. Réessayez.") };
+  }
+  if (!enrolement?.secret || !enrolement.uri?.startsWith("otpauth://")) {
+    return { message: MESSAGE_REPONSE_INATTENDUE };
+  }
+  return { nouvelle: { enrolement, qrCode: await qrCodeDe(enrolement.uri) } };
+}
+
+/**
+ * Changer ou activer une application, étape 2 (POST
+ * /moi/application-authentification/confirmation, 204) : un code de la nouvelle application la
+ * confirme ; elle remplace alors l'ancienne s'il y en avait une.
  */
 export async function confirmerChangementApplication(
   code: string,

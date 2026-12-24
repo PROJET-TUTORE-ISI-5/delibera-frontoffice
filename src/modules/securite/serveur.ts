@@ -47,13 +47,14 @@ const TITULAIRE_FICTIF: Titulaire = {
  * L'identité vient de la réponse de l'API qui a ouvert l'étape (mot de passe déjà vérifié).
  */
 export async function lireEtapeEnCours(
-  attendue: EtapeConnexion,
+  attendue: EtapeConnexion | readonly EtapeConnexion[],
 ): Promise<EtapeEnCours | undefined> {
+  const attendues: readonly EtapeConnexion[] = typeof attendue === "string" ? [attendue] : attendue;
   const etape = decoderEtape(await lireEtape());
-  if (etape?.etape === attendue) return etape;
+  if (etape && attendues.includes(etape.etape)) return etape;
   if (config.sessionFictive) {
     return {
-      etape: attendue,
+      etape: attendues[0],
       jetonEtape: "fictif",
       parcours: "connexion",
       titulaire: TITULAIRE_FICTIF,
