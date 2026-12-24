@@ -108,6 +108,15 @@ export function demarrerChangementFictif(code: string): ApplicationReponse | und
   };
 }
 
+/** Activation d'une application par un compte qui n'en a pas (décision 0038 de l'API). */
+export function demarrerActivationFictive(): ApplicationReponse {
+  lire().changementEnAttente = true;
+  return {
+    secret: "KRSXG5CTMVRXEZLU",
+    uri: "otpauth://totp/D%C3%A9lib%C3%A9ra%20(ECO):session.fictive%40exemple.cm?secret=KRSXG5CTMVRXEZLU&issuer=D%C3%A9lib%C3%A9ra%20(ECO)",
+  };
+}
+
 export type IssueConfirmationFictive = "confirmee" | "non-demarree" | "code-invalide";
 
 export function confirmerChangementFictif(code: string): IssueConfirmationFictive {

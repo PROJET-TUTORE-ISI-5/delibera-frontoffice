@@ -172,16 +172,18 @@ export function EcranMonCompte({
           <Carte
             titre="Application d’authentification"
             description={
-              double?.exigee
-                ? `${moi.ecole?.nom ?? "Votre école"} exige un code à 6 chiffres à chaque connexion.`
-                : "Votre compte n’exige pas de code à la connexion."
+              double?.enregistreeLe
+                ? "Son code à 6 chiffres vous est demandé à chaque connexion."
+                : double?.exigee
+                  ? `${moi.ecole?.nom ?? "Votre école"} exige une application d’authentification.`
+                  : "Sans application, un code à 6 chiffres vous est envoyé par e-mail à chaque connexion."
             }
           >
             <dl className="flex flex-col">
               {double?.enregistreeLe ? (
                 <Ligne
                   libelle="Application enregistrée"
-                  aide={double.exigee ? "Code demandé à chaque connexion" : undefined}
+                  aide="Code demandé à chaque connexion"
                   valeur={`Le ${formaterDate(double.enregistreeLe, fuseau)}`}
                 />
               ) : (
@@ -190,7 +192,7 @@ export function EcranMonCompte({
                   aide={
                     double?.exigee
                       ? "Elle vous sera demandée à votre prochaine connexion."
-                      : undefined
+                      : "Code reçu par e-mail à chaque connexion"
                   }
                   valeur="—"
                 />
@@ -207,7 +209,16 @@ export function EcranMonCompte({
                   réinitialiser.
                 </p>
               </>
-            ) : null}
+            ) : (
+              <>
+                <div>
+                  <DialogueApplication activation />
+                </div>
+                <p className="text-xs text-fg-tertiary">
+                  Une fois l’application enregistrée, son code remplace celui reçu par e-mail.
+                </p>
+              </>
+            )}
           </Carte>
 
           <Carte
