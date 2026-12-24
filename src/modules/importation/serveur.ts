@@ -30,12 +30,10 @@ export async function lireImports(
     );
     return {
       content: tous.slice((page - 1) * taille, page * taille),
-      page: {
-        size: taille,
-        number: page - 1,
-        totalElements: tous.length,
-        totalPages: Math.max(1, Math.ceil(tous.length / taille)),
-      },
+      size: taille,
+      number: page - 1,
+      totalElements: tous.length,
+      totalPages: Math.max(1, Math.ceil(tous.length / taille)),
     };
   }
   return lireApi<PageImports>("/imports", {
