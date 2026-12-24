@@ -12,6 +12,7 @@ import { ROUTES } from "@/lib/routes";
 import { demanderReinitialisation, reinitialiser, type EtatFormulaire } from "../actions";
 import { ChampsNouveauMotDePasse } from "./champs-mot-de-passe";
 import { EnTeteEcran, LienRetour, Mention } from "./elements";
+import { OuvrirDansApplication } from "./ouvrir-application";
 
 /** Délai avant de pouvoir renvoyer le lien (maquette « Mot de passe oublié – lien envoyé »). */
 export const DELAI_RENVOI_S = 45;
@@ -132,6 +133,7 @@ export function EcranNouveauMotDePasse({ jeton, email }: { jeton: string; email?
           nulle part ailleurs.
         </p>
       </EnTeteEcran>
+      <OuvrirDansApplication jeton={jeton} />
       <form action={action} className="flex flex-col gap-4" noValidate>
         <input type="hidden" name="jeton" value={jeton} />
         <MessageFormulaire message={etat.message} />
