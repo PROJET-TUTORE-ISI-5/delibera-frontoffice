@@ -39,7 +39,7 @@ describe("EcranMonCompte", () => {
     expect(screen.getByText("Depuis le 01/09/2025")).toBeInTheDocument();
     expect(screen.getByText("Aucun en cours")).toBeInTheDocument();
     expect(
-      screen.getByText("École fictive exige un code à 6 chiffres à chaque connexion."),
+      screen.getByText("Son code à 6 chiffres vous est demandé à chaque connexion."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Changer le mot de passe" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Changer d’application" })).toBeInTheDocument();
@@ -63,8 +63,11 @@ describe("EcranMonCompte", () => {
     render(<EcranMonCompte moi={moi} sessions={[]} maintenant={MAINTENANT} />);
     expect(screen.getByText("Aucune : administrateur de la plateforme")).toBeInTheDocument();
     expect(
-      screen.getByText("Votre compte n’exige pas de code à la connexion."),
+      screen.getByText(
+        "Sans application, un code à 6 chiffres vous est envoyé par e-mail à chaque connexion.",
+      ),
     ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Activer une application" })).toBeInTheDocument();
     expect(screen.getByText("Aucun rôle attribué")).toBeInTheDocument();
   });
 });
