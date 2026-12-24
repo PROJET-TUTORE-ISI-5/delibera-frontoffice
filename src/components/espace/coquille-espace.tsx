@@ -1,10 +1,10 @@
-import { Building2 } from "lucide-react";
 import Link from "next/link";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
 import { AppShell, Topbar } from "@/components/ui/app-shell";
 import { BrandLogo } from "@/components/ui/brand-logo";
+import { Separator } from "@/components/ui/separator";
 import { Sidebar, SidebarContent, SidebarFooter } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { hrefsVisibles } from "@/lib/navigation";
@@ -18,26 +18,34 @@ import type { DeliberationVue } from "@/modules/deliberation/types";
 import { lireMoi } from "@/modules/securite/serveur";
 import { libelleRole } from "@/modules/securite/types";
 
+import { BoutonNotifications } from "./bouton-notifications";
 import { DialogueSessionExpiree } from "./dialogue-session-expiree";
 import { MenuUtilisateur } from "./menu-utilisateur";
 import { NavigationLaterale } from "./navigation-laterale";
 import { FournisseurModeMenu } from "./element-menu";
 import { SelecteurDeliberation } from "./selecteur-deliberation";
 import { TiroirMenu } from "./tiroir-menu";
+import { VignetteEcole } from "./vignette-ecole";
 
 /**
- * Coquille de l'espace connecté (charte §6.3) : barre supérieure bleue avec le logo, le nom de
- * l'école et l'utilisateur ; menu latéral filtré par permissions ; contenu au centre.
+ * Coquille de l'espace connecté (charte §6.3) : barre supérieure bleue avec le logo, l'école et
+ * l'utilisateur ; menu latéral filtré par permissions ; contenu au centre.
+ * Maquette Figma (composant Topbar maître, équipe « Delibera Plateform ») : l'école se regroupe
+ * avec le logo à gauche (sigle, plus lisible qu'un nom complet centré, nom complet au survol),
+ * séparée du logo par un filet vertical ; la cloche de notifications et l'utilisateur se regroupent
+ * à droite, séparés eux aussi par un filet (décision 0015 : cloche visuelle tant que M10 n'a pas
+ * de route d'API).
  * Tablette (revue « Adaptation tablette » de la maquette) : de 1 024 à 1 279 px, barre réduite à
  * ses icônes (64 px) ; sous 1 024 px, menu dans un tiroir ouvert par le bouton « Menu ».
  * Les parties qui lisent la session sont rendues sous <Suspense> (Cache Components) : la coquille
- * s'affiche tout de suite, l'utilisateur et le menu arrivent ensuite.
+ * s'affiche tout de suite, l'école, l'utilisateur et le menu arrivent ensuite.
  */
 export function CoquilleEspace({ children }: { children: React.ReactNode }) {
   return (
     <AppShell
       topbar={
         <Topbar
+          className="gap-5 px-5 shadow-(--shadow-row) sm:px-7"
           start={
             <>
               <TiroirMenu>
@@ -48,17 +56,20 @@ export function CoquilleEspace({ children }: { children: React.ReactNode }) {
               <Link href={ROUTES.accueil} aria-label="Delibera, accueil">
                 <BrandLogo name="Delibera" inverse />
               </Link>
+              <Separator orientation="vertical" className="h-6 bg-white/15" />
+              <Suspense fallback={null}>
+                <BadgeEcole />
+              </Suspense>
             </>
           }
-          center={
-            <Suspense fallback={null}>
-              <NomEcole />
-            </Suspense>
-          }
           end={
-            <Suspense fallback={<Skeleton className="h-9 w-40 bg-white/20" />}>
-              <Utilisateur />
-            </Suspense>
+            <>
+              <BoutonNotifications />
+              <Separator orientation="vertical" className="h-6 bg-white/15" />
+              <Suspense fallback={<Skeleton className="h-9 w-40 bg-white/20" />}>
+                <Utilisateur />
+              </Suspense>
+            </>
           }
         />
       }
@@ -98,20 +109,11 @@ async function GardeMotDePasse() {
   return null;
 }
 
-async function NomEcole() {
+async function BadgeEcole() {
   const moi = await lireMoi();
-  const logo = moi.ecole ? await logoEcole() : undefined;
-  return (
-    <span className="flex items-center gap-2 truncate text-sm font-medium text-white/90">
-      {logo ? (
-        // eslint-disable-next-line @next/next/no-img-element -- image servie par le relais, avec la session
-        <img src={logo} alt="" className="size-6 shrink-0 rounded-sm bg-white object-contain" />
-      ) : (
-        <Building2 className="size-4" aria-hidden />
-      )}
-      {moi.ecole?.nom ?? "Plateforme Delibera"}
-    </span>
-  );
+  if (!moi.ecole) return null;
+  const logo = await logoEcole();
+  return <VignetteEcole code={moi.ecole.code} nom={moi.ecole.nom} logo={logo} />;
 }
 
 /**
