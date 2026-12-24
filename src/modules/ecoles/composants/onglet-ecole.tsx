@@ -69,12 +69,12 @@ function Reglage({
 function comptesConcernes(nombre: number | null | undefined): string {
   const suite = "à leur prochaine connexion";
   if (nombre === null || nombre === undefined) {
-    return `Tous les comptes actifs de l’école devront saisir un code à usage unique ${suite}.`;
+    return `Tous les comptes actifs de l’école sans application devront en enregistrer une ${suite}.`;
   }
   if (nombre === 1) {
-    return "Le seul compte actif de l’école devra saisir un code à usage unique à sa prochaine connexion.";
+    return "Le seul compte actif de l’école devra utiliser une application d’authentification à sa prochaine connexion.";
   }
-  return `Les ${nombre} comptes actifs de l’école devront saisir un code à usage unique ${suite}.`;
+  return `Les ${nombre} comptes actifs de l’école devront utiliser une application d’authentification ${suite} ; ceux qui n’en ont pas l’enregistreront.`;
 }
 
 /**
@@ -285,14 +285,14 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
               </Reglage>
               <Reglage
                 titre="Sécurité"
-                aide="Un code à usage unique est demandé à chaque connexion, en plus du mot de passe."
+                aide="Un code est toujours demandé après le mot de passe : celui de l’application d’authentification, ou sinon un code reçu par e-mail. Activé, chaque compte doit utiliser une application."
               >
                 <FormField
                   control={formulaire.control}
                   name="doubleAuthentification"
                   render={({ field }) => (
                     <FormItem className="flex flex-row items-center justify-between gap-3">
-                      <FormLabel>Exiger la double authentification</FormLabel>
+                      <FormLabel>Exiger une application d’authentification</FormLabel>
                       <FormControl>
                         <Switch
                           checked={field.value}
@@ -337,7 +337,7 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
       <AlertDialog open={confirmation} onOpenChange={setConfirmation}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Exiger la double authentification ?</AlertDialogTitle>
+            <AlertDialogTitle>Exiger une application d’authentification ?</AlertDialogTitle>
             <AlertDialogDescription>
               {comptesConcernes(ecole.nombreComptesActifs)} Les sessions ouvertes ne sont pas
               fermées. Le réglage s’applique quand vous enregistrez.
@@ -346,7 +346,7 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
             <AlertDialogAction onClick={exigerDoubleAuthentification}>
-              Exiger la double authentification
+              Exiger une application
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

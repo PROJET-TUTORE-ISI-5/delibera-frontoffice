@@ -60,14 +60,16 @@ describe("OngletEcole", () => {
     parametrerEcole.mockResolvedValue({ ok: true });
     render(<OngletEcole ecole={ECOLE} />);
     await userEvent.click(
-      screen.getByRole("switch", { name: "Exiger la double authentification" }),
+      screen.getByRole("switch", { name: "Exiger une application d’authentification" }),
     );
     const dialogue = await screen.findByRole("alertdialog");
-    expect(dialogue).toHaveTextContent("Les 42 comptes actifs de l’école devront saisir un code");
-    await userEvent.click(
-      within(dialogue).getByRole("button", { name: "Exiger la double authentification" }),
+    expect(dialogue).toHaveTextContent(
+      "Les 42 comptes actifs de l’école devront utiliser une application",
     );
-    expect(screen.getByRole("switch", { name: "Exiger la double authentification" })).toBeChecked();
+    await userEvent.click(within(dialogue).getByRole("button", { name: "Exiger une application" }));
+    expect(
+      screen.getByRole("switch", { name: "Exiger une application d’authentification" }),
+    ).toBeChecked();
     await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     expect(parametrerEcole).toHaveBeenCalledWith({ doubleAuthentification: true });
   });
@@ -75,12 +77,12 @@ describe("OngletEcole", () => {
   it("laisse la double authentification inchangée si l'on renonce", async () => {
     render(<OngletEcole ecole={ECOLE} />);
     await userEvent.click(
-      screen.getByRole("switch", { name: "Exiger la double authentification" }),
+      screen.getByRole("switch", { name: "Exiger une application d’authentification" }),
     );
     const dialogue = await screen.findByRole("alertdialog");
     await userEvent.click(within(dialogue).getByRole("button", { name: "Annuler" }));
     expect(
-      screen.getByRole("switch", { name: "Exiger la double authentification" }),
+      screen.getByRole("switch", { name: "Exiger une application d’authentification" }),
     ).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Enregistrer" })).toBeDisabled();
   });
