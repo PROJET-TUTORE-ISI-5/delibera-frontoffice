@@ -19,6 +19,7 @@ import { lireMoi } from "@/modules/securite/serveur";
 import { libelleRole } from "@/modules/securite/types";
 
 import { BoutonNotifications } from "./bouton-notifications";
+import { ClocheNotifications } from "./cloche-notifications";
 import { DialogueSessionExpiree } from "./dialogue-session-expiree";
 import { MenuUtilisateur } from "./menu-utilisateur";
 import { NavigationLaterale } from "./navigation-laterale";
@@ -33,8 +34,8 @@ import { VignetteEcole } from "./vignette-ecole";
  * Maquette Figma (composant Topbar maître, équipe « Delibera Plateform ») : l'école se regroupe
  * avec le logo à gauche (sigle, plus lisible qu'un nom complet centré, nom complet au survol),
  * séparée du logo par un filet vertical ; la cloche de notifications et l'utilisateur se regroupent
- * à droite, séparés eux aussi par un filet (décision 0015 : cloche visuelle tant que M10 n'a pas
- * de route d'API).
+ * à droite, séparés eux aussi par un filet (décision 0015) ; la cloche est branchée sur M10
+ * (décision 0016).
  * Tablette (revue « Adaptation tablette » de la maquette) : de 1 024 à 1 279 px, barre réduite à
  * ses icônes (64 px) ; sous 1 024 px, menu dans un tiroir ouvert par le bouton « Menu ».
  * Les parties qui lisent la session sont rendues sous <Suspense> (Cache Components) : la coquille
@@ -64,7 +65,9 @@ export function CoquilleEspace({ children }: { children: React.ReactNode }) {
           }
           end={
             <>
-              <BoutonNotifications />
+              <Suspense fallback={<BoutonNotifications disabled />}>
+                <Cloche />
+              </Suspense>
               <Separator orientation="vertical" className="h-6 bg-white/15" />
               <Suspense fallback={<Skeleton className="h-9 w-40 bg-white/20" />}>
                 <Utilisateur />
@@ -107,6 +110,12 @@ async function GardeMotDePasse() {
   const moi = await lireMoi();
   if (moi.doitChangerMotDePasse) redirect(ROUTES.changerMotDePasse);
   return null;
+}
+
+/** Cloche branchée sur M10 pour un compte d'école ; un compte de la plateforme n'en a pas (0016). */
+async function Cloche() {
+  const moi = await lireMoi();
+  return moi.ecole ? <ClocheNotifications /> : <BoutonNotifications disabled />;
 }
 
 async function BadgeEcole() {

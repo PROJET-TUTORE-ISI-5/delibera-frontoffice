@@ -2,7 +2,7 @@
 
 - **Date** : 24/12/2026
 - **Module** : coquille de l'espace (`src/components/espace`)
-- **Statut** : acceptée
+- **Statut** : acceptée ; partie « Notifications » remplacée par la décision 0016 (cloche branchée sur M10)
 
 ## Contexte
 

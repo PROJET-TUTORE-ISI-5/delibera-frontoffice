@@ -4,17 +4,25 @@ import { Button } from "@/components/ui/button";
 
 /**
  * Bouton « Notifications » de la barre supérieure (maquette Figma, composant Topbar maître).
- * M10 (notifications) n'a pas encore de route d'API ni d'écran propre (AGENT.md §4) : le bouton
- * est affiché, conformément à la maquette, mais reste pour l'instant purement visuel (décision
- * 0015). `aNonLu` est prête à être branchée sur l'API le jour venu, sans retoucher ce composant.
+ * Purement visuel : `ClocheNotifications` le branche sur l'API (décision 0016) en lui passant le
+ * nombre de non lues et les props du déclencheur du panneau.
  */
-export function BoutonNotifications({ aNonLu = false }: { aNonLu?: boolean }) {
+export function BoutonNotifications({
+  aNonLu = false,
+  nonLues,
+  ...props
+}: React.ComponentProps<typeof Button> & { aNonLu?: boolean; nonLues?: number }) {
+  const libelle =
+    nonLues && nonLues > 0
+      ? `Notifications, ${nonLues} non lue${nonLues > 1 ? "s" : ""}`
+      : "Notifications";
   return (
     <Button
       variant="ghost"
       size="icon"
-      aria-label="Notifications"
+      aria-label={libelle}
       className="relative text-white hover:bg-white/10 active:bg-white/15"
+      {...props}
     >
       <Bell aria-hidden />
       {aNonLu ? (
