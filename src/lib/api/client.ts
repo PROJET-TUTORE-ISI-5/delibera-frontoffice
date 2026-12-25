@@ -88,8 +88,14 @@ export const api = {
   url: (chemin: `/${string}`, parametres?: Parametres) => construireUrl(chemin, parametres),
 };
 
-/** Page renvoyée par les listes paginées de l'API (Pageable de Spring Data). */
+/**
+ * Page renvoyée par les listes paginées de l'API (Page de Spring Data, sérialisée telle quelle) :
+ * compteurs à la racine, `number` commence à 0.
+ */
 export type Page<T> = {
   content: T[];
-  page: { size: number; number: number; totalElements: number; totalPages: number };
+  size: number;
+  number: number;
+  totalElements: number;
+  totalPages: number;
 };
