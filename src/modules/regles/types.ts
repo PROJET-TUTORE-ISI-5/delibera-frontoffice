@@ -144,6 +144,8 @@ export type ReglagesParametres = {
   traitementAbsence: TraitementAbsence;
   delaiReclamationJours: number;
   historiqueAnnees: number;
+  /** Crédits réputés acquis ajoutés au cumul (décision API 0040). */
+  presumerCreditsAnterieurs: boolean;
 };
 
 /** Version d'un jeu de paramètres (GET /parametres-deliberation, toutes versions comprises). */

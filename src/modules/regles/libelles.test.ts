@@ -213,6 +213,7 @@ describe("differences", () => {
       traitementAbsence: "ZERO",
       delaiReclamationJours: 5,
       historiqueAnnees: 3,
+      presumerCreditsAnterieurs: false,
     };
     expect(differences(avant, { ...avant, noteEliminatoire: 7, delaiReclamationJours: 7 })).toEqual(
       ["Note éliminatoire 6 → 7", "Délai de réclamation 5 jours → 7 jours"],

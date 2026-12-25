@@ -387,6 +387,11 @@ const REGLAGES: {
     libelle: "Profondeur de l’historique",
     texte: (v: number) => pluriel(v, "an"),
   },
+  {
+    champ: "presumerCreditsAnterieurs",
+    libelle: "Crédits réputés acquis",
+    texte: (v: boolean) => (v ? "oui" : "non"),
+  },
 ];
 
 /** Ce qui change d'une version à la suivante : « Note éliminatoire 6 → 7 ». */

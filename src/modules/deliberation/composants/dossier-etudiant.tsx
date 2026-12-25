@@ -129,7 +129,21 @@ export function DossierEtudiant({
           </div>
           <CreditGauge value={s.creditsAnnuels} max={maximum} />
           <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-            <Repere libelle="Crédits cumulés" valeur={s.creditsCumules} />
+            <Repere
+              libelle="Crédits cumulés"
+              valeur={
+                s.creditsReputes > 0 ? (
+                  <>
+                    {s.creditsCumules}{" "}
+                    <span className="text-xs font-normal text-fg-tertiary">
+                      dont {s.creditsReputes} réputés acquis
+                    </span>
+                  </>
+                ) : (
+                  s.creditsCumules
+                )
+              }
+            />
             <Repere libelle="Moyenne" valeur={note(s.moyenne)} />
             <Repere libelle="Dette" valeur={`${s.detteTotale} crédit(s)`} />
             <Repere libelle="Filière" valeur={s.filiere ?? "—"} />
