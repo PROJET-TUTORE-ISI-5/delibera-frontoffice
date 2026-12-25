@@ -26,6 +26,8 @@ const MESSAGES: Readonly<Partial<Record<string, string>>> = {
   AUCUN_PARAMETRE_ACTIF:
     "Aucun jeu de paramètres actif ne couvre ce niveau : activez-en un dans « Paramètres de délibération ».",
   JURY_INVALIDE: "Le jury n’est pas constitué : un président et au moins un membre.",
+  PRE_DELIBERATION_A_RELANCER:
+    "Les paramètres ou les règles de passage ont changé depuis la pré-délibération : relancez-la avant d’ouvrir la séance.",
   DELIBERATION_NON_MODIFIABLE: "La délibération est clôturée : elle ne se modifie plus.",
   RESSOURCE_INTROUVABLE: "Cette délibération n’existe plus.",
 };

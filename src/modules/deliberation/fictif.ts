@@ -383,6 +383,8 @@ export function lancerPreDeliberationFictive(id: number): RapportPreDeliberation
       detail: "La séance est ouverte : la pré-délibération ne se relance plus.",
     });
   }
+  // Chaque lancement reprend les versions actives (décision API 0041) : le jeu fictif ne change
+  // pas, seul le premier lancement en retient de nouvelles.
   const figee = d.parametres === null;
   const precedentes = stock().situations.get(id) ?? [];
   const version = (precedentes[0]?.version ?? 0) + 1;
