@@ -17,7 +17,7 @@ export default function PageNouvelleDeliberation() {
     <PageContainer>
       <PageHeader
         title="Nouvelle délibération"
-        description="Choisissez l’année ouverte et le niveau. Les paramètres et les règles actifs seront figés au lancement de la pré-délibération."
+        description="Choisissez l’année ouverte et le niveau. Chaque lancement de la pré-délibération reprend les paramètres et les règles actifs ; ils sont figés à l’ouverture de la séance."
       />
       <Suspense fallback={<Skeleton className="h-64 w-full max-w-xl" />}>
         <ExigerPermission permissions={["PREDELIB_LANCER"]}>

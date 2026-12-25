@@ -72,9 +72,12 @@ export type DeliberationVue = {
   cycleId: number;
   cycleLibelle: string;
   statut: StatutDeliberation;
-  /** Jeu de paramètres figé ; nul avant le premier lancement. */
+  /**
+   * Jeu de paramètres retenu au dernier lancement ; nul avant le premier. Figé seulement à
+   * l'ouverture de la séance (décision API 0041).
+   */
   parametres: { id: number; version: number } | null;
-  /** Règles figées ; vide avant le premier lancement (et dans la liste). */
+  /** Règles retenues au dernier lancement ; vide avant le premier (et dans la liste). */
   regles: RegleFigee[];
   /** Le président d'abord, puis les membres. */
   jury: MembreJuryVue[];
@@ -134,6 +137,7 @@ export type RapportPreDeliberation = {
   /** Étudiants qu'aucune règle figée ne couvre : bloqués, sans situation. */
   sansRegle: EtudiantSignale[];
   /** Paramètres et règles figés par ce lancement (le premier). */
+  /** Ce lancement retient de nouvelles versions (premier lancement, ou versions changées). */
   figee: boolean;
   reprisesRattachees: number;
   reprisesSansDette: (EtudiantSignale & { ec: string })[];

@@ -1,6 +1,6 @@
 import type { ProcesVerbalVue } from "@/modules/documents/types";
 
-import type { DeliberationVue, RegleFigee } from "./types";
+import type { DeliberationVue, RegleFigee, StatutDeliberation } from "./types";
 
 /**
  * Repères d'une délibération (lot C, décision 0033 de l'API) : seuils des règles figées, délai de
@@ -109,4 +109,9 @@ export function dernierPvSigne(
   pvs: readonly ProcesVerbalVue[] | null | undefined,
 ): ProcesVerbalVue | undefined {
   return [...(pvs ?? [])].filter((p) => p.dateSignature).sort((a, b) => b.version - a.version)[0];
+}
+
+/** Les versions sont figées dès l'ouverture de la séance (décision API 0041). */
+export function versionsFigees(statut: StatutDeliberation): boolean {
+  return statut !== "EN_PREPARATION" && statut !== "PRE_DELIBEREE";
 }

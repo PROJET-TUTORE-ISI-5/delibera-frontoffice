@@ -21,7 +21,7 @@ import { formaterDateHeure } from "@/lib/format";
 import type { ProcesVerbalVue } from "@/modules/documents/types";
 
 import { lancerPreDeliberation, ouvrirSeance } from "../actions";
-import { seuilCommun } from "../reperes";
+import { seuilCommun, versionsFigees } from "../reperes";
 import { alertes, dansVue, estCasCritique, estNonStatue, type VueDossiers } from "../dossiers";
 import { cleSituations, useSituations } from "../hooks/use-situations";
 import { cheminDeliberation, cheminDossier, estOuverteAuJury, libelleEtat } from "../libelles";
@@ -491,7 +491,10 @@ const COLONNES: DataGridColumn<SituationVue>[] = [
   },
 ];
 
-/** Repères figés : paramètres, règles et jury (la maquette affiche ici les seuils). */
+/**
+ * Repères : paramètres, règles et jury (la maquette affiche ici les seuils). Les versions suivent
+ * les versions actives jusqu'à l'ouverture de la séance, qui les fige (décision API 0041).
+ */
 function Reperes({
   deliberation: d,
   peutComposerJury,
@@ -501,22 +504,25 @@ function Reperes({
 }) {
   const president = d.jury.find((m) => m.qualite === "PRESIDENT");
   const membres = d.jury.filter((m) => m.qualite === "MEMBRE");
+  const figees = versionsFigees(d.statut);
   return (
     <dl className="grid gap-4 rounded-(--radius-card) border border-border-subtle bg-bg-surface px-5 py-4 text-sm sm:grid-cols-3">
       <div>
         <dt className="text-xs text-fg-tertiary uppercase">Règles de passage</dt>
         <dd className="font-medium text-fg-primary">
           {d.regles.length > 0
-            ? d.regles.map((r) => `${r.code} v${r.version}`).join(", ")
-            : "Figées au premier lancement"}
+            ? `${d.regles.map((r) => `${r.code} v${r.version}`).join(", ")}${figees ? "" : " · figées à la séance"}`
+            : "Retenues au lancement"}
         </dd>
       </div>
       <div>
         <dt className="text-xs text-fg-tertiary uppercase">Paramètres</dt>
         <dd className="font-medium text-fg-primary">
           {d.parametres
-            ? `Jeu figé, version ${d.parametres.version}`
-            : "Figés au premier lancement"}
+            ? figees
+              ? `Jeu figé, version ${d.parametres.version}`
+              : `Jeu retenu, version ${d.parametres.version} · figé à la séance`
+            : "Retenus au lancement"}
         </dd>
       </div>
       <div>
@@ -546,7 +552,7 @@ function RapportLancement({ rapport }: { rapport: RapportPreDeliberation }) {
     <Alert variant={signalements > 0 || rapport.incompletes > 0 ? "warning" : "success"}>
       <AlertTitle>
         {rapport.situations} situations calculées
-        {rapport.figee ? " · paramètres et règles figés" : ""}
+        {rapport.figee ? " · nouvelles versions des paramètres et des règles retenues" : ""}
       </AlertTitle>
       <AlertDescription className="flex flex-col gap-1">
         <span>{etats.map((e) => `${libelleEtat(e)} : ${rapport.parEtat[e]}`).join(" · ")}</span>
