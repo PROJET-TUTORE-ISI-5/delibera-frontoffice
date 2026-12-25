@@ -1,0 +1,196 @@
+"use client";
+
+import { BellOff } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
+
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import {
+  chargerCloche,
+  compterNonLues,
+  marquerLue,
+  marquerToutesLues,
+} from "@/modules/notifications/actions";
+import { dateRelative, lienNotification } from "@/modules/notifications/libelles";
+import type { NotificationVue } from "@/modules/notifications/types";
+
+import { BoutonNotifications } from "./bouton-notifications";
+
+/** Intervalle d'interrogation du nombre de non lues (décision 0016). */
+export const INTERVALLE_MS = 60_000;
+
+/**
+ * Cloche de la barre supérieure (décision 0016) : pastille quand une notification est non lue,
+ * panneau des 20 plus récentes à l'ouverture. Le nombre est relu toutes les 60 s et au retour sur
+ * l'onglet. Un clic marque la notification comme lue et ouvre la délibération concernée.
+ */
+export function ClocheNotifications() {
+  const router = useRouter();
+  const [ouvert, setOuvert] = useState(false);
+  const [nonLues, setNonLues] = useState(0);
+  const [notifications, setNotifications] = useState<NotificationVue[] | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [enCours, demarrer] = useTransition();
+
+  useEffect(() => {
+    let actif = true;
+    const rafraichir = () => {
+      void compterNonLues().then((resultat) => {
+        if (actif && resultat.ok) setNonLues(resultat.valeur);
+      });
+    };
+    rafraichir();
+    const minuterie = window.setInterval(rafraichir, INTERVALLE_MS);
+    const auRetour = () => {
+      if (document.visibilityState === "visible") rafraichir();
+    };
+    document.addEventListener("visibilitychange", auRetour);
+    return () => {
+      actif = false;
+      window.clearInterval(minuterie);
+      document.removeEventListener("visibilitychange", auRetour);
+    };
+  }, []);
+
+  function changerOuverture(valeur: boolean) {
+    setOuvert(valeur);
+    if (!valeur) return;
+    setErreur(null);
+    demarrer(async () => {
+      const resultat = await chargerCloche();
+      if (resultat.ok) {
+        setNotifications(resultat.valeur.notifications);
+        setNonLues(resultat.valeur.nonLues);
+      } else {
+        setErreur(resultat.message);
+      }
+    });
+  }
+
+  function ouvrir(n: NotificationVue) {
+    if (!n.lue) {
+      setNotifications(
+        (liste) => liste?.map((x) => (x.id === n.id ? { ...x, lue: true } : x)) ?? null,
+      );
+      setNonLues((nombre) => Math.max(nombre - 1, 0));
+      void marquerLue(n.id);
+    }
+    const lien = lienNotification(n);
+    if (lien) {
+      setOuvert(false);
+      router.push(lien);
+    }
+  }
+
+  function toutMarquer() {
+    demarrer(async () => {
+      const resultat = await marquerToutesLues();
+      if (resultat.ok) {
+        setNotifications((liste) => liste?.map((x) => ({ ...x, lue: true })) ?? null);
+        setNonLues(0);
+      } else {
+        setErreur(resultat.message);
+      }
+    });
+  }
+
+  return (
+    <Popover open={ouvert} onOpenChange={changerOuverture}>
+      <PopoverTrigger asChild>
+        <BoutonNotifications aNonLu={nonLues > 0} nonLues={nonLues} />
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-[min(24rem,calc(100vw-2rem))] p-0">
+        <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-4 py-3">
+          <h2 className="text-sm font-semibold text-fg-primary">Notifications</h2>
+          {nonLues > 0 ? (
+            <Button variant="ghost" size="sm" onClick={toutMarquer} disabled={enCours}>
+              Tout marquer comme lu
+            </Button>
+          ) : null}
+        </div>
+        <Contenu
+          notifications={notifications}
+          erreur={erreur}
+          chargement={enCours && notifications === null}
+          onOuvrir={ouvrir}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function Contenu({
+  notifications,
+  erreur,
+  chargement,
+  onOuvrir,
+}: {
+  notifications: NotificationVue[] | null;
+  erreur: string | null;
+  chargement: boolean;
+  onOuvrir: (n: NotificationVue) => void;
+}) {
+  if (erreur) {
+    return (
+      <p role="alert" className="px-4 py-6 text-sm text-status-danger">
+        {erreur}
+      </p>
+    );
+  }
+  if (chargement || notifications === null) {
+    return (
+      <div className="space-y-3 px-4 py-4" aria-busy="true">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+    );
+  }
+  if (notifications.length === 0) {
+    return (
+      <EmptyState
+        icon={<BellOff aria-hidden />}
+        title="Aucune notification"
+        description="Vous serez prévenu ici des jurys, des réclamations et des publications."
+        className="py-8"
+      />
+    );
+  }
+  return (
+    <ul className="max-h-96 divide-y divide-border-subtle overflow-y-auto">
+      {notifications.map((n) => (
+        <li key={n.id}>
+          <button
+            type="button"
+            onClick={() => onOuvrir(n)}
+            className={cn(
+              "hover:bg-bg-subtle focus-visible:bg-bg-subtle flex w-full gap-3 px-4 py-3 text-left focus-visible:outline-none",
+              !n.lue && "bg-brand-blue/5",
+            )}
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "mt-1.5 size-2 shrink-0 rounded-full",
+                n.lue ? "bg-transparent" : "bg-brand-blue",
+              )}
+            />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-baseline justify-between gap-2">
+                <span className={cn("truncate text-sm text-fg-primary", !n.lue && "font-semibold")}>
+                  {n.titre}
+                  {!n.lue ? <span className="sr-only"> (non lue)</span> : null}
+                </span>
+                <span className="shrink-0 text-xs text-fg-tertiary">{dateRelative(n.creeLe)}</span>
+              </span>
+              <span className="mt-0.5 block text-sm text-fg-secondary">{n.message}</span>
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}

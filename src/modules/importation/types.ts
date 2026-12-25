@@ -91,8 +91,11 @@ export type ImportVue = {
   nbAnomalies: number;
 };
 
-/** Page de Spring Data (GET /imports). */
+/** Page de Spring Data (GET /imports) : compteurs à la racine, `number` commence à 0. */
 export type PageImports = {
   content: ImportVue[];
-  page: { size: number; number: number; totalElements: number; totalPages: number };
+  size: number;
+  number: number;
+  totalElements: number;
+  totalPages: number;
 };

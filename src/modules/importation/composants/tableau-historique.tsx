@@ -48,7 +48,7 @@ export function TableauHistorique({
   donnees: PageImports;
   fuseau: string;
 }) {
-  const total = donnees.page.totalPages;
+  const total = donnees.totalPages;
   const lien = (p: number) => `${ROUTES.historiqueImports}?page=${p}`;
   return (
     <div className="flex flex-col gap-3">
@@ -60,7 +60,7 @@ export function TableauHistorique({
         emptyDescription="Les fichiers importés apparaîtront ici, avec leur rapport."
       />
       <div className="flex items-center justify-between text-xs text-fg-tertiary">
-        <span>{nombre(donnees.page.totalElements)} import(s)</span>
+        <span>{nombre(donnees.totalElements)} import(s)</span>
         <span className="flex gap-3">
           {page > 1 ? <Link href={lien(page - 1)}>Page précédente</Link> : null}
           {page < total ? <Link href={lien(page + 1)}>Page suivante</Link> : null}
