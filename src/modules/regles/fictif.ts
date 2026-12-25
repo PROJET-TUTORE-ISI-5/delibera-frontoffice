@@ -117,6 +117,7 @@ function initial(): Stockage {
     traitementAbsence: "ZERO",
     delaiReclamationJours,
     historiqueAnnees: 3,
+    presumerCreditsAnterieurs: false,
   });
   const jeu = (
     id: number,
@@ -501,6 +502,7 @@ function vueJeu(j: JeuStocke): JeuParametresVue {
     traitementAbsence: j.traitementAbsence,
     delaiReclamationJours: j.delaiReclamationJours,
     historiqueAnnees: j.historiqueAnnees,
+    presumerCreditsAnterieurs: j.presumerCreditsAnterieurs,
   };
 }
 
