@@ -102,6 +102,8 @@ export type SituationVue = {
   version: number;
   creditsAnnuels: number;
   creditsCumules: number;
+  /** Part des crédits cumulés réputée acquise (décision API 0040) ; 0 sans présomption. */
+  creditsReputes: number;
   detteTotale: number;
   moyenne: number | null;
   /** Des notes manquent. */

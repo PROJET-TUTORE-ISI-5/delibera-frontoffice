@@ -70,6 +70,7 @@ function situation(i: number, credits: number, etat: EtatDecision): SituationVue
     version: 1,
     creditsAnnuels: credits,
     creditsCumules: credits,
+    creditsReputes: 0,
     detteTotale: 0,
     moyenne: 11.5,
     incomplete: false,

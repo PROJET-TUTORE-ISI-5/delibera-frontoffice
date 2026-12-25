@@ -68,6 +68,7 @@ const JEU: ValeursParametres = {
   traitementAbsence: "ZERO",
   delaiReclamationJours: "7",
   historiqueAnnees: "3",
+  presumerCreditsAnterieurs: false,
 };
 
 beforeEach(() => {

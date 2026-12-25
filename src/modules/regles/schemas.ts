@@ -188,6 +188,7 @@ export const schemaParametres = z
     traitementAbsence: choix(TRAITEMENTS_ABSENCE, "Choisissez le traitement des absences."),
     delaiReclamationJours: entier("Saisissez un nombre entier de jours."),
     historiqueAnnees: entier("Saisissez un nombre entier d’années."),
+    presumerCreditsAnterieurs: z.boolean(),
   })
   .superRefine((v, ctx) => {
     if (v.portee === "CYCLE" && v.cycleId === "") {
@@ -225,6 +226,7 @@ export function versReglages(valeurs: z.output<typeof schemaParametres>): Reglag
     traitementAbsence: valeurs.traitementAbsence as ReglagesParametres["traitementAbsence"],
     delaiReclamationJours: Number(valeurs.delaiReclamationJours),
     historiqueAnnees: Number(valeurs.historiqueAnnees),
+    presumerCreditsAnterieurs: valeurs.presumerCreditsAnterieurs,
   };
 }
 

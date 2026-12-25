@@ -15,6 +15,7 @@ function situation(partiel: Partial<SituationVue>): SituationVue {
     version: 1,
     creditsAnnuels: 43,
     creditsCumules: 43,
+    creditsReputes: 0,
     detteTotale: 0,
     moyenne: null,
     incomplete: false,

@@ -110,6 +110,7 @@ function valeursInitiales(jeu: JeuParametresVue | undefined, anneeId?: number): 
       traitementAbsence: "",
       delaiReclamationJours: "",
       historiqueAnnees: "",
+      presumerCreditsAnterieurs: false,
     };
   }
   return {
@@ -127,6 +128,7 @@ function valeursInitiales(jeu: JeuParametresVue | undefined, anneeId?: number): 
     traitementAbsence: jeu.traitementAbsence,
     delaiReclamationJours: String(jeu.delaiReclamationJours),
     historiqueAnnees: String(jeu.historiqueAnnees),
+    presumerCreditsAnterieurs: jeu.presumerCreditsAnterieurs,
   };
 }
 
@@ -741,6 +743,25 @@ export function EditeurParametres({
                   libelle="Profondeur de l’historique"
                   unite="ans"
                   lectureSeule={lectureSeule}
+                />
+              </Reglage>
+              <Reglage
+                libelle="Crédits réputés acquis"
+                description="Sans historique importé : les niveaux d’avant l’année précédente comptent au cumul, et un redoublant garde les EC qu’il ne repasse pas. Au cumul seulement."
+              >
+                <FormField
+                  control={formulaire.control}
+                  name="presumerCreditsAnterieurs"
+                  render={({ field }) => (
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        disabled={lectureSeule}
+                        aria-label="Crédits réputés acquis"
+                      />
+                    </FormControl>
+                  )}
                 />
               </Reglage>
             </SettingsSection>

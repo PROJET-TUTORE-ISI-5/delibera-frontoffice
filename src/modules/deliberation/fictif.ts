@@ -79,6 +79,7 @@ function situationsInitiales(deliberationId: number, version = 1): SituationVue[
       version,
       creditsAnnuels: credits,
       creditsCumules: credits,
+      creditsReputes: 0,
       detteTotale: etat === "BLOQUE_POUR_DETTE" ? 6 : 0,
       moyenne: Math.round((8 + credits / 7.5) * 100) / 100,
       incomplete: i === 29,

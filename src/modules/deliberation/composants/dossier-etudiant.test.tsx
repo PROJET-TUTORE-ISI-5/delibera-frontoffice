@@ -40,6 +40,7 @@ const DOSSIER: DossierVue = {
     version: 1,
     creditsAnnuels: 42,
     creditsCumules: 42,
+    creditsReputes: 0,
     detteTotale: 0,
     moyenne: 9.6,
     incomplete: false,
@@ -139,6 +140,24 @@ describe("dossier de l'étudiant", () => {
     afficher();
     expect(screen.getByText("Options de relèvement")).toBeInTheDocument();
     expect(screen.getByText(/\+1,50 point\(s\), \+3 crédit\(s\)/)).toBeInTheDocument();
+  });
+
+  it("distingue la part des crédits cumulés réputée acquise (décision API 0040)", () => {
+    const { rerender } = afficher();
+    expect(screen.queryByText(/réputés acquis/)).not.toBeInTheDocument();
+    rerender(
+      <DossierEtudiant
+        dossier={{
+          ...DOSSIER,
+          situation: { ...DOSSIER.situation, creditsCumules: 162, creditsReputes: 120 },
+        }}
+        statut="EN_SEANCE"
+        peutStatuer
+        peutRecalculer={false}
+        fuseau="Africa/Douala"
+      />,
+    );
+    expect(screen.getByText("dont 120 réputés acquis")).toBeInTheDocument();
   });
 
   it("n'offre « Statuer » qu'au jury de cette délibération", () => {
