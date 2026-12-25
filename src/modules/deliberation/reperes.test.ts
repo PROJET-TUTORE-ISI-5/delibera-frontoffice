@@ -10,6 +10,7 @@ import {
   etatDelai,
   seuilCommun,
   texteDelai,
+  versionsFigees,
   texteSeuils,
 } from "./reperes";
 import type { DeliberationVue, RegleFigee } from "./types";
@@ -93,5 +94,14 @@ describe("PV signé", () => {
     );
     expect(dernierPvSigne([pv(1, null)])).toBeUndefined();
     expect(dernierPvSigne(null)).toBeUndefined();
+  });
+});
+
+describe("versions figées (décision API 0041)", () => {
+  it("ne fige les versions qu'à partir de l'ouverture de la séance", () => {
+    expect(versionsFigees("EN_PREPARATION")).toBe(false);
+    expect(versionsFigees("PRE_DELIBEREE")).toBe(false);
+    expect(versionsFigees("EN_SEANCE")).toBe(true);
+    expect(versionsFigees("CLOTUREE")).toBe(true);
   });
 });
