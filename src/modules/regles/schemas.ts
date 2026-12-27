@@ -189,6 +189,7 @@ export const schemaParametres = z
     delaiReclamationJours: entier("Saisissez un nombre entier de jours."),
     historiqueAnnees: entier("Saisissez un nombre entier d’années."),
     presumerCreditsAnterieurs: z.boolean(),
+    presumerTroncCommun: z.boolean(),
   })
   .superRefine((v, ctx) => {
     if (v.portee === "CYCLE" && v.cycleId === "") {
@@ -227,6 +228,7 @@ export function versReglages(valeurs: z.output<typeof schemaParametres>): Reglag
     delaiReclamationJours: Number(valeurs.delaiReclamationJours),
     historiqueAnnees: Number(valeurs.historiqueAnnees),
     presumerCreditsAnterieurs: valeurs.presumerCreditsAnterieurs,
+    presumerTroncCommun: valeurs.presumerTroncCommun,
   };
 }
 

@@ -118,6 +118,7 @@ function initial(): Stockage {
     delaiReclamationJours,
     historiqueAnnees: 3,
     presumerCreditsAnterieurs: false,
+    presumerTroncCommun: false,
   });
   const jeu = (
     id: number,
@@ -503,6 +504,7 @@ function vueJeu(j: JeuStocke): JeuParametresVue {
     delaiReclamationJours: j.delaiReclamationJours,
     historiqueAnnees: j.historiqueAnnees,
     presumerCreditsAnterieurs: j.presumerCreditsAnterieurs,
+    presumerTroncCommun: j.presumerTroncCommun,
   };
 }
 
