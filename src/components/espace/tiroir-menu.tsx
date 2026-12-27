@@ -1,6 +1,7 @@
 "use client";
 
 import { MenuIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import { FournisseurModeMenu } from "./element-menu";
  * bouton « Menu » de la barre supérieure. Il se ferme quand on suit un lien.
  */
 export function TiroirMenu({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("navigation");
   const [ouvert, setOuvert] = useState(false);
   return (
     <Sheet open={ouvert} onOpenChange={setOuvert}>
@@ -30,16 +32,16 @@ export function TiroirMenu({ children }: { children: React.ReactNode }) {
           className="text-white hover:bg-white/15 hover:text-white lg:hidden"
         >
           <MenuIcon aria-hidden />
-          Menu
+          {t("menu")}
         </Button>
       </SheetTrigger>
       <SheetContent side="left" className="w-72 gap-2 p-0 sm:max-w-72">
         <SheetHeader className="px-4 pt-4">
-          <SheetTitle>Menu</SheetTitle>
-          <SheetDescription className="sr-only">Pages de Delibera</SheetDescription>
+          <SheetTitle>{t("menu")}</SheetTitle>
+          <SheetDescription className="sr-only">{t("pagesDelibera")}</SheetDescription>
         </SheetHeader>
         <nav
-          aria-label="Menu principal"
+          aria-label={t("menuPrincipal")}
           className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 pb-4"
           onClick={(e) => {
             if ((e.target as Element).closest("a")) setOuvert(false);

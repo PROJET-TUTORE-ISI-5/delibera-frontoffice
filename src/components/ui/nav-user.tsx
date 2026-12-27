@@ -7,6 +7,15 @@ import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
+/** Libellés du menu ; français par défaut, traduits par l'application (décision 0018 du client web). */
+type NavUserLabels = { profile: string; theme: string; logout: string };
+
+const LABELS_PAR_DEFAUT: NavUserLabels = {
+  profile: "Mon profil",
+  theme: "Changer de thème",
+  logout: "Se déconnecter",
+};
+
 const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 
 /** Utilisateur connecté + menu (profil, thème, déconnexion) ; dans la barre latérale ou la barre supérieure. */
@@ -20,6 +29,7 @@ function NavUser({
   onLogout,
   compact,
   inverse,
+  labels = LABELS_PAR_DEFAUT,
   className,
 }: {
   name: string;
@@ -31,6 +41,7 @@ function NavUser({
   onLogout?: () => void;
   compact?: boolean;
   inverse?: boolean;
+  labels?: NavUserLabels;
   className?: string;
 }) {
   return (
@@ -59,12 +70,12 @@ function NavUser({
           <p className="text-xs text-fg-tertiary">{email ?? role}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {onProfile ? <DropdownMenuItem onSelect={onProfile}><UserIcon />Mon profil</DropdownMenuItem> : null}
-        {onToggleTheme ? <DropdownMenuItem onSelect={onToggleTheme}><MoonIcon />Changer de thème</DropdownMenuItem> : null}
+        {onProfile ? <DropdownMenuItem onSelect={onProfile}><UserIcon />{labels.profile}</DropdownMenuItem> : null}
+        {onToggleTheme ? <DropdownMenuItem onSelect={onToggleTheme}><MoonIcon />{labels.theme}</DropdownMenuItem> : null}
         {onLogout ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem destructive onSelect={onLogout}><LogOutIcon />Se déconnecter</DropdownMenuItem>
+            <DropdownMenuItem destructive onSelect={onLogout}><LogOutIcon />{labels.logout}</DropdownMenuItem>
           </>
         ) : null}
       </DropdownMenuContent>

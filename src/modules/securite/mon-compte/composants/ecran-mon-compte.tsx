@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import {
@@ -7,6 +8,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { ChoixLangue } from "@/components/langue/choix-langue";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { formaterDate } from "@/lib/format";
@@ -71,6 +73,7 @@ export function EcranMonCompte({
   /** Instant de l'affichage (ISO), pour « aujourd’hui » et « hier » dans les sessions. */
   maintenant: string;
 }) {
+  const t = useTranslations("langue");
   const fuseau = moi.ecole?.fuseauHoraire;
   const double = moi.doubleAuthentification;
   const nomComplet = `${moi.prenom} ${moi.nom}`;
@@ -118,6 +121,10 @@ export function EcranMonCompte({
               />
               <Ligne libelle="Compte créé" valeur={formaterDate(moi.creeLe, fuseau)} />
             </dl>
+          </Carte>
+
+          <Carte titre={t("titre")} description={t("description")}>
+            <ChoixLangue />
           </Carte>
 
           <Carte

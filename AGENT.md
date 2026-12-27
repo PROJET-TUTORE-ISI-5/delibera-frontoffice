@@ -184,7 +184,8 @@ src/modules/<module>/
 - **Noms métier en français, sans accents dans les identifiants** : `Deliberation`, `lireSituations`, `formaterNote`, `peutSurDeliberation`. Les types des DTO reprennent **exactement** les noms des records de l'API (`EcoleResponse`, `CreerEcoleRequest`).
 - Fichiers et dossiers en minuscules avec des tirets : `tableau-deliberation.tsx`, `use-situations.ts`. Composants en PascalCase : `TableauDeliberation`. Hooks : `useSituations`.
 - Segments d'URL en français, en minuscules avec des tirets : `/deliberations/[id]/dossiers/[situationId]`.
-- Commentaires, messages d'erreur, textes d'interface et messages de commit : **en français**. Citez la référence quand elle existe : « CU06 », « algorithme A6 », « BNF12 ».
+- Commentaires et messages de commit : **en français**.
+- **Textes d'interface : jamais en dur**, toujours dans `src/messages/fr.json` et `en.json` (même arbre de clés), lus avec `useTranslations` / `getTranslations` ; dates et notes avec `useFormatage` / `lireFormatage` (décision 0018). Le français reste la langue de référence. Citez la référence quand elle existe : « CU06 », « algorithme A6 », « BNF12 ».
 
 ### 7.2. Composants
 

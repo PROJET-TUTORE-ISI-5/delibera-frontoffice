@@ -1,69 +1,95 @@
 /**
  * Mise en forme à l'affichage (charte, cahier de conception §6.3) :
- * notes avec une virgule et deux décimales (8,50), chiffres tabulaires dans les tableaux,
- * dates stockées en UTC et affichées dans le fuseau de l'école.
+ * notes avec deux décimales (8,50 en français, 8.50 en anglais), chiffres tabulaires dans les
+ * tableaux, dates stockées en UTC et affichées dans le fuseau de l'école.
  * Aucun calcul de note ne se fait dans le client : l'API renvoie des valeurs déjà arrondies.
+ *
+ * La mise en forme suit la langue de l'interface (décision 0018) : `creerFormatage(langue)`, ou
+ * `useFormatage()` / `lireFormatage()` (src/i18n/formatage.ts). Les fonctions exportées seules
+ * restent en français.
  */
-
-const FORMAT_NOTE = new Intl.NumberFormat("fr-FR", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-const FORMAT_ENTIER = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+import { BALISE_INTL, LANGUE_PAR_DEFAUT, type Langue } from "@/i18n/langues";
 
 /** Fuseau par défaut tant que l'école n'est pas connue (question ouverte M2 n° 2). */
 export const FUSEAU_PAR_DEFAUT = "Africa/Douala";
 
-/** 8.5 -> « 8,50 » ; null ou valeur illisible -> « — ». */
-export function formaterNote(note: number | string | null | undefined): string {
-  if (note === null || note === undefined || note === "") return "—";
-  const n = typeof note === "number" ? note : Number(note);
-  return Number.isFinite(n) ? FORMAT_NOTE.format(n) : "—";
-}
+const VIDE = "—";
 
-/** 45 -> « 45 crédits » ; 1 -> « 1 crédit ». */
-export function formaterCredits(credits: number | null | undefined): string {
-  if (credits === null || credits === undefined) return "—";
-  return `${FORMAT_ENTIER.format(credits)} crédit${Math.abs(credits) > 1 ? "s" : ""}`;
-}
+/** Les fonctions de mise en forme d'une langue. */
+export type Formatage = ReturnType<typeof creerFormatage>;
 
-/** Date ISO (UTC) -> « 27/11/2026 » dans le fuseau de l'école. */
-export function formaterDate(iso: string | null | undefined, fuseau = FUSEAU_PAR_DEFAUT): string {
-  if (!iso) return "—";
+function dateLisible(iso: string | null | undefined): Date | undefined {
+  if (!iso) return undefined;
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("fr-FR", { timeZone: fuseau, dateStyle: "short" }).format(d);
+  return Number.isNaN(d.getTime()) ? undefined : d;
 }
 
-/** Date-heure ISO (UTC) -> « 27/11/2026 14:05 » dans le fuseau de l'école. */
-export function formaterDateHeure(
-  iso: string | null | undefined,
-  fuseau = FUSEAU_PAR_DEFAUT,
-): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("fr-FR", {
-    timeZone: fuseau,
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(d);
+export function creerFormatage(langue: Langue) {
+  const balise = BALISE_INTL[langue];
+  const formatNote = new Intl.NumberFormat(balise, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const formatEntier = new Intl.NumberFormat(balise, { maximumFractionDigits: 0 });
+  const unite = langue === "fr" ? "crédit" : "credit";
+
+  return {
+    /** 8.5 -> « 8,50 » (fr) ou « 8.50 » (en) ; null ou valeur illisible -> « — ». */
+    formaterNote(note: number | string | null | undefined): string {
+      if (note === null || note === undefined || note === "") return VIDE;
+      const n = typeof note === "number" ? note : Number(note);
+      return Number.isFinite(n) ? formatNote.format(n) : VIDE;
+    },
+
+    /** 45 -> « 45 crédits » ; 1 -> « 1 crédit » (« 45 credits » en anglais). */
+    formaterCredits(credits: number | null | undefined): string {
+      if (credits === null || credits === undefined) return VIDE;
+      return `${formatEntier.format(credits)} ${unite}${Math.abs(credits) > 1 ? "s" : ""}`;
+    },
+
+    /** Date ISO (UTC) -> « 27/11/2026 » dans le fuseau de l'école. */
+    formaterDate(iso: string | null | undefined, fuseau = FUSEAU_PAR_DEFAUT): string {
+      const d = dateLisible(iso);
+      if (!d) return VIDE;
+      return new Intl.DateTimeFormat(balise, { timeZone: fuseau, dateStyle: "short" }).format(d);
+    },
+
+    /** Date-heure ISO (UTC) -> « 27/11/2026 14:05 » dans le fuseau de l'école. */
+    formaterDateHeure(iso: string | null | undefined, fuseau = FUSEAU_PAR_DEFAUT): string {
+      const d = dateLisible(iso);
+      if (!d) return VIDE;
+      return new Intl.DateTimeFormat(balise, {
+        timeZone: fuseau,
+        dateStyle: "short",
+        timeStyle: "short",
+      })
+        .format(d)
+        .replace(", ", " ");
+    },
+
+    /** Date ISO -> « 1er septembre 2026 » / « 1 September 2026 » (périodes d'affectation). */
+    formaterDateLongue(iso: string | null | undefined, fuseau = FUSEAU_PAR_DEFAUT): string {
+      const d = dateLisible(iso);
+      if (!d) return VIDE;
+      const parties = new Intl.DateTimeFormat(balise, {
+        timeZone: fuseau,
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).formatToParts(d);
+      return parties
+        .map((p) => (langue === "fr" && p.type === "day" && p.value === "1" ? "1er" : p.value))
+        .join("");
+    },
+  };
 }
 
-/** Date ISO -> « 1er septembre 2026 » dans le fuseau de l'école (périodes d'affectation). */
-export function formaterDateLongue(
-  iso: string | null | undefined,
-  fuseau = FUSEAU_PAR_DEFAUT,
-): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  const parties = new Intl.DateTimeFormat("fr-FR", {
-    timeZone: fuseau,
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).formatToParts(d);
-  return parties.map((p) => (p.type === "day" && p.value === "1" ? "1er" : p.value)).join("");
-}
+const FRANCAIS = creerFormatage(LANGUE_PAR_DEFAUT);
+
+export const {
+  formaterNote,
+  formaterCredits,
+  formaterDate,
+  formaterDateHeure,
+  formaterDateLongue,
+} = FRANCAIS;

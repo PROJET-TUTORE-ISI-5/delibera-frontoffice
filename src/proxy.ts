@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { COOKIE_LANGUE, langueDeLaRequete } from "@/i18n/langues";
 import { config as reglages } from "@/lib/config";
 import { estRoutePublique, estRouteVisiteur, ROUTES } from "@/lib/routes";
 import {
@@ -17,7 +18,9 @@ import { renouvelerJetons } from "@/lib/session/renouvellement";
  *  - jeton d'accès expiré mais jeton de renouvellement présent : renouvellement transparent, puis
  *    la page est rendue avec les nouveaux cookies ;
  *  - visiteur sans session sur l'accueil : page d'accueil publique (/bienvenue) ;
- *  - utilisateur déjà connecté sur /connexion ou /bienvenue : retour à l'accueil.
+ *  - utilisateur déjà connecté sur /connexion ou /bienvenue : retour à l'accueil ;
+ *  - toute page rendue est réécrite en interne vers /{langue}/… (décision 0018) : la langue vient
+ *    du cookie DELIBERA_LANGUE, sinon de l'en-tête Accept-Language, sinon c'est le français.
  *
  * Ce n'est qu'un confort de navigation : l'API vérifie chaque requête (algorithme A8). Les appels
  * du navigateur passent par le relais src/app/api/[...chemin]/route.ts, exclu d'ici, qui gère sa
@@ -27,14 +30,14 @@ export async function proxy(request: NextRequest) {
   const chemin = request.nextUrl.pathname;
   const publique = estRoutePublique(chemin);
 
-  if (reglages.sessionFictive) return NextResponse.next();
+  if (reglages.sessionFictive) return poursuivre(request);
 
   const acces = request.cookies.get(COOKIE_ACCES)?.value;
   const renouvellement = request.cookies.get(COOKIE_RENOUVELLEMENT)?.value;
 
   if (acces) {
     if (estRouteVisiteur(chemin)) return rediriger(request, ROUTES.accueil);
-    return NextResponse.next();
+    return poursuivre(request);
   }
 
   if (renouvellement) {
@@ -65,14 +68,14 @@ export async function proxy(request: NextRequest) {
       );
       const reponse = estRouteVisiteur(chemin)
         ? rediriger(request, ROUTES.accueil)
-        : NextResponse.next({ request: { headers: enTetes } });
+        : poursuivre(request, enTetes);
       for (const c of nouveaux) reponse.cookies.set(c.name, c.value, c.options);
       return reponse;
     }
   }
 
   if (publique) {
-    const reponse = NextResponse.next();
+    const reponse = poursuivre(request);
     if (renouvellement) effacerSession(reponse);
     return reponse;
   }
@@ -84,6 +87,21 @@ export async function proxy(request: NextRequest) {
       : rediriger(request, ROUTES.connexion, suite);
   if (renouvellement) effacerSession(reponse);
   return reponse;
+}
+
+/**
+ * La page est rendue sous le segment [locale] : l'URL du navigateur ne change pas. `enTetes`
+ * remplace les en-têtes de la requête (cookies de session renouvelés).
+ */
+function poursuivre(request: NextRequest, enTetes?: Headers) {
+  const langue = langueDeLaRequete(
+    request.cookies.get(COOKIE_LANGUE)?.value,
+    request.headers.get("accept-language"),
+  );
+  const url = request.nextUrl.clone();
+  const chemin = url.pathname;
+  url.pathname = chemin === "/" ? `/${langue}` : `/${langue}${chemin}`;
+  return NextResponse.rewrite(url, enTetes ? { request: { headers: enTetes } } : undefined);
 }
 
 function rediriger(request: NextRequest, vers: string, suite?: string) {

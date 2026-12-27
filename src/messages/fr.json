@@ -1,0 +1,93 @@
+{
+  "commun": {
+    "reessayer": "Réessayer",
+    "chargement": "Chargement",
+    "version": "Version {version}",
+    "nonRenseigne": "—"
+  },
+  "langue": {
+    "titre": "Langue",
+    "description": "Langue de l'interface sur ce navigateur. Les documents officiels (relevés, procès-verbaux) restent en français.",
+    "choisir": "Choisir la langue"
+  },
+  "navigation": {
+    "accueil": "Delibera, accueil",
+    "menu": "Menu",
+    "menuPrincipal": "Menu principal",
+    "pagesDelibera": "Pages de Delibera",
+    "groupes": {
+      "deliberations": "Délibérations",
+      "parametrage": "Paramétrage",
+      "suivi": "Suivi",
+      "administration": "Administration",
+      "plateforme": "Plateforme"
+    },
+    "elements": {
+      "tableauDeBord": "Tableau de bord",
+      "deliberations": "Délibérations",
+      "importation": "Import des données",
+      "referentiel": "Référentiel académique",
+      "regles": "Règles de passage",
+      "parametres": "Paramètres de délibération",
+      "statistiques": "Statistiques",
+      "deliberationsPrecedentes": "Délibérations précédentes",
+      "audit": "Journal d'audit",
+      "utilisateurs": "Utilisateurs",
+      "roles": "Rôles et permissions",
+      "jurys": "Composition des jurys",
+      "tableauDeBordPlateforme": "Tableau de bord",
+      "ecoles": "Écoles clientes"
+    }
+  },
+  "notifications": {
+    "libelle": "Notifications",
+    "nonLues": "{nombre, plural, one {Notifications, # non lue} other {Notifications, # non lues}}"
+  },
+  "utilisateur": {
+    "monProfil": "Mon profil",
+    "changerTheme": "Changer de thème",
+    "seDeconnecter": "Se déconnecter"
+  },
+  "erreurs": {
+    "ecran": "Cet écran n'a pas pu être affiché. Réessayez ; si le problème persiste, signalez-le.",
+    "ecranAvecReference": "Cet écran n'a pas pu être affiché. Réessayez ; si le problème persiste, signalez-le avec la référence {reference}.",
+    "pageIntrouvable": "Page introuvable",
+    "pageIntrouvableDetail": "L'adresse demandée n'existe pas ou n'est plus disponible.",
+    "retourTableauDeBord": "Retour au tableau de bord"
+  },
+  "authentification": {
+    "pageAccueil": "Délibéra, page d'accueil",
+    "piedCourt": "Connexion sécurisée · journalisée",
+    "pied": "Connexion sécurisée · chaque connexion est journalisée"
+  },
+  "metadonnees": {
+    "description": "Plateforme de délibération des étudiants"
+  },
+  "accueil": {
+    "titre": "Tableau de bord",
+    "bonjour": "Bonjour {prenom}",
+    "espaceEcole": "Espace de délibération de {ecole}.",
+    "espacePlateforme": "Administration de la plateforme : écoles clientes et premiers administrateurs.",
+    "vosEspaces": "Vos espaces",
+    "module": "Module {module}"
+  },
+  "erreursApi": {
+    "inattendue": "Une erreur inattendue est survenue.",
+    "statuts": {
+      "400": "Certaines informations sont invalides.",
+      "401": "Votre session a expiré. Reconnectez-vous.",
+      "403": "Vous n'avez pas les droits nécessaires pour cette action.",
+      "404": "L'élément demandé est introuvable.",
+      "409": "Le dossier a été modifié par quelqu'un d'autre. Il a été rechargé : vérifiez puis recommencez.",
+      "422": "L'opération n'est pas permise dans l'état actuel.",
+      "502": "Le serveur de la plateforme est injoignable. Réessayez dans un instant."
+    },
+    "codes": {
+      "API_INJOIGNABLE": "Le serveur de la plateforme est injoignable. Réessayez dans un instant.",
+      "SESSION_EXPIREE": "Votre session a expiré. Reconnectez-vous.",
+      "MODIFICATION_CONCURRENTE": "Ces données ont été modifiées par un autre utilisateur. Rechargez-les puis recommencez.",
+      "ACCES_REFUSE": "Vous n'avez pas la permission d'effectuer cette action.",
+      "ERREUR_INTERNE": "Une erreur imprévue est survenue. Réessayez ou contactez l'administrateur."
+    }
+  }
+}

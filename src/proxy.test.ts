@@ -1,0 +1,39 @@
+import { NextRequest } from "next/server";
+import { describe, expect, it } from "vitest";
+
+import { proxy } from "./proxy";
+
+/** Requête vers une page du client web (basePath /app), avec ses cookies et en-têtes. */
+function requete(chemin: string, enTetes: Record<string, string> = {}) {
+  return new NextRequest(new URL(`/app${chemin}`, "http://localhost"), {
+    headers: enTetes,
+    nextConfig: { basePath: "/app" },
+  });
+}
+
+/** Adresse interne vers laquelle la page est réécrite (en-tête posé par Next.js). */
+function reecriture(reponse: Response) {
+  const cible = reponse.headers.get("x-middleware-rewrite");
+  return cible ? new URL(cible).pathname : undefined;
+}
+
+describe("proxy : langue de la page (décision 0018)", () => {
+  it("réécrit une page connectée vers la langue choisie, sans changer l'URL visible", async () => {
+    const reponse = await proxy(
+      requete("/deliberations", { cookie: "delibera_acces=jeton; DELIBERA_LANGUE=en" }),
+    );
+    expect(reponse.status).toBe(200);
+    expect(reecriture(reponse)).toBe("/app/en/deliberations");
+  });
+
+  it("suit la langue du navigateur sans choix enregistré", async () => {
+    const reponse = await proxy(requete("/connexion", { "accept-language": "en-GB,en;q=0.9" }));
+    expect(reecriture(reponse)).toBe("/app/en/connexion");
+  });
+
+  it("prend le français par défaut, accueil compris", async () => {
+    const reponse = await proxy(requete("/", { cookie: "delibera_acces=jeton" }));
+    // NextURL garde la barre finale de l'accueil (/app/) ; le routage l'ignore.
+    expect(reecriture(reponse)).toMatch(/^\/app\/fr\/?$/);
+  });
+});
