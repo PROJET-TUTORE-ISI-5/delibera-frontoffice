@@ -21,5 +21,10 @@ Le design system (delibera-ui) livre déjà une palette sombre : `tokens/tokens.
 ## Conséquences
 
 - Lot 1 : le réglage et son application (cette fiche).
-- Lot 2 : passe sur les écrans qui codent leurs couleurs en dur (`bg-white`, `bg-black`, `text-white`, graphiques) pour qu'ils suivent le thème.
+- Lot 2 : passe sur les écrans qui codent leurs couleurs en dur. Les voiles `bg-black/2` à `bg-black/6` (dossier étudiant, jury, import, règles) reçoivent leur équivalent `dark:bg-white/…`, comme dans le design system. Restent volontairement inchangés :
+  - le blanc de la barre supérieure, qui reste bleue dans les deux thèmes ;
+  - le fond blanc des logos d'école, pour qu'un logo sombre reste lisible ;
+  - les couleurs de la marque Google ;
+  - les composants de `src/components/ui`, qui viennent de delibera-ui.
+  Les graphiques passent déjà par les jetons (`--color-chart-2`, statuts, badges), redéfinis par `.dark`.
 - Les documents PDF (PV, relevés, listes) ne changent pas : ils restent sur fond blanc, pour l'impression.
