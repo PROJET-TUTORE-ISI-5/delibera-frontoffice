@@ -5,6 +5,7 @@ import "./globals.css";
 
 import { Fournisseurs } from "@/components/fournisseurs";
 import { Toaster } from "@/components/ui/toast";
+import { SCRIPT_THEME } from "@/lib/theme/theme";
 
 export const metadata: Metadata = {
   title: { default: "Delibera", template: "%s · Delibera" },
@@ -18,7 +19,11 @@ export const viewport: Viewport = {
 
 export default function RacineLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" className="h-full">
+    // suppressHydrationWarning : le script du thème pose la classe `dark` avant React (fiche 0018).
+    <html lang="fr" className="h-full" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_THEME }} />
+      </head>
       <body className="min-h-full">
         <Fournisseurs>{children}</Fournisseurs>
         <Toaster />

@@ -87,8 +87,8 @@ Maquettes : Figma, sections « Écrans – Gestion des utilisateurs » et « Éc
 
 ### 3.3 bis. Menu de l'utilisateur et « Mon compte » (en place, branché sur l'API)
 - Barre supérieure : logo et sigle de l'école (repli : sigle dans un carré si aucun logo) ; le nom complet de l'école est dans le menu de l'utilisateur.
-- Menu : nom, e-mail, rôle et périmètre, école ; « Mon compte » ; « Se déconnecter ».
-- « Mon compte » : informations en lecture seule (nom, e-mail, école, création du compte), rôles et périmètres, jurys ; mot de passe (date de dernière modification, « Changer le mot de passe ») ; application d'authentification (date d'enregistrement, « Changer d'application ») ; sessions ouvertes (appareil, début, dernière activité, « Fermer », « Fermer les autres sessions »).
+- Menu : nom, e-mail, rôle et périmètre, école ; « Mon compte » ; « Changer de thème » (bascule clair / sombre, fiche 0018) ; « Se déconnecter ».
+- « Mon compte » : informations en lecture seule (nom, e-mail, école, création du compte), rôles et périmètres, jurys ; mot de passe (date de dernière modification, « Changer le mot de passe ») ; application d'authentification (date d'enregistrement, « Changer d'application ») ; sessions ouvertes (appareil, début, dernière activité, « Fermer », « Fermer les autres sessions ») ; apparence (thème Clair, Sombre ou Système, retenu dans le navigateur, fiche 0018).
 - Changer le mot de passe (`Dialog`) : actuel, nouveau avec robustesse et règles, confirmation ; « Enregistrer » désactivé tant que le formulaire n'est pas valide ; rappel que les autres sessions seront fermées.
 - Changer d'application : code de l'application actuelle, puis QR code et code de la nouvelle application (mêmes composants que l'enrôlement de la première connexion). L'ancienne application reste seule valable jusqu'à la confirmation ; « Changer d'application » n'est proposé que si une application est enregistrée.
 - Un mot de passe actuel ou un code faux compte dans les 5 échecs du verrouillage (15 minutes) : l'erreur le rappelle, puis 423 affiche l'heure de fin.
