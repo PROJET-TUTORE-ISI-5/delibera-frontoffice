@@ -177,6 +177,7 @@ const JEU: ValeursParametres = {
   delaiReclamationJours: "7",
   historiqueAnnees: "3",
   presumerCreditsAnterieurs: false,
+  presumerTroncCommun: false,
 };
 
 describe("schemaParametres", () => {

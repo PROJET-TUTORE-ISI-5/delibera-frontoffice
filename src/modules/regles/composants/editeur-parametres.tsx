@@ -111,6 +111,7 @@ function valeursInitiales(jeu: JeuParametresVue | undefined, anneeId?: number): 
       delaiReclamationJours: "",
       historiqueAnnees: "",
       presumerCreditsAnterieurs: false,
+      presumerTroncCommun: false,
     };
   }
   return {
@@ -129,6 +130,7 @@ function valeursInitiales(jeu: JeuParametresVue | undefined, anneeId?: number): 
     delaiReclamationJours: String(jeu.delaiReclamationJours),
     historiqueAnnees: String(jeu.historiqueAnnees),
     presumerCreditsAnterieurs: jeu.presumerCreditsAnterieurs,
+    presumerTroncCommun: jeu.presumerTroncCommun,
   };
 }
 
@@ -759,6 +761,25 @@ export function EditeurParametres({
                         onCheckedChange={field.onChange}
                         disabled={lectureSeule}
                         aria-label="Crédits réputés acquis"
+                      />
+                    </FormControl>
+                  )}
+                />
+              </Reglage>
+              <Reglage
+                libelle="Tronc commun réputé acquis"
+                description="Au premier niveau de sa filière (par exemple ING3 pour ISI), l’étudiant est réputé avoir tous les niveaux précédents du cycle, sauf ses dettes et ses reprises. Au cumul seulement."
+              >
+                <FormField
+                  control={formulaire.control}
+                  name="presumerTroncCommun"
+                  render={({ field }) => (
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        disabled={lectureSeule}
+                        aria-label="Tronc commun réputé acquis"
                       />
                     </FormControl>
                   )}
