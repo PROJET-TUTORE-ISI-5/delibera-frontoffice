@@ -392,6 +392,11 @@ const REGLAGES: {
     libelle: "Crédits réputés acquis",
     texte: (v: boolean) => (v ? "oui" : "non"),
   },
+  {
+    champ: "presumerTroncCommun",
+    libelle: "Tronc commun réputé acquis",
+    texte: (v: boolean) => (v ? "oui" : "non"),
+  },
 ];
 
 /** Ce qui change d'une version à la suivante : « Note éliminatoire 6 → 7 ». */
