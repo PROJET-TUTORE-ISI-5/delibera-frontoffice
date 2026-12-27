@@ -19,7 +19,7 @@ import { renouvelerJetons } from "@/lib/session/renouvellement";
  *    la page est rendue avec les nouveaux cookies ;
  *  - visiteur sans session sur l'accueil : page d'accueil publique (/bienvenue) ;
  *  - utilisateur déjà connecté sur /connexion ou /bienvenue : retour à l'accueil ;
- *  - toute page rendue est réécrite en interne vers /{langue}/… (décision 0018) : la langue vient
+ *  - toute page rendue est réécrite en interne vers /{langue}/… (décision 0019) : la langue vient
  *    du cookie DELIBERA_LANGUE, sinon de l'en-tête Accept-Language, sinon c'est le français.
  *
  * Ce n'est qu'un confort de navigation : l'API vérifie chaque requête (algorithme A8). Les appels

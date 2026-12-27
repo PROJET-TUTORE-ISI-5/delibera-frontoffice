@@ -30,7 +30,7 @@ async function langueDeLaRequeteCourante(): Promise<Langue> {
   }
 }
 
-/** Configuration de next-intl pour une requête (décision 0018). */
+/** Configuration de next-intl pour une requête (décision 0019). */
 export default getRequestConfig(async () => {
   const locale = await langueDeLaRequeteCourante();
   return {

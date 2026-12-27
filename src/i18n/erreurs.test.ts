@@ -7,7 +7,7 @@ import { traduireErreur } from "./erreurs";
 
 const t = createTranslator({ locale: "en", messages: en, namespace: "erreursApi" });
 
-describe("traduireErreur (décision 0018)", () => {
+describe("traduireErreur (décision 0019)", () => {
   it("traduit à partir du code, jamais du texte de l'API", () => {
     expect(
       traduireErreur(t, { status: 409, code: "MODIFICATION_CONCURRENTE", detail: "Ces données…" }),

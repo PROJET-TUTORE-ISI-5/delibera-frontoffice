@@ -1,5 +1,5 @@
 /**
- * Langues de l'interface (décision 0018) : français par défaut, anglais en seconde langue.
+ * Langues de l'interface (décision 0019) : français par défaut, anglais en seconde langue.
  * La langue n'apparaît pas dans l'URL : le proxy la lit dans le cookie DELIBERA_LANGUE, à défaut
  * dans l'en-tête Accept-Language du navigateur, et réécrit la requête vers /{langue}/… en interne.
  */

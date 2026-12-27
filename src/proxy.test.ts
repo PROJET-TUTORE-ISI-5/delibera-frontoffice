@@ -17,7 +17,7 @@ function reecriture(reponse: Response) {
   return cible ? new URL(cible).pathname : undefined;
 }
 
-describe("proxy : langue de la page (décision 0018)", () => {
+describe("proxy : langue de la page (décision 0019)", () => {
   it("réécrit une page connectée vers la langue choisie, sans changer l'URL visible", async () => {
     const reponse = await proxy(
       requete("/deliberations", { cookie: "delibera_acces=jeton; DELIBERA_LANGUE=en" }),
