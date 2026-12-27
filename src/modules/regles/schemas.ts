@@ -47,8 +47,22 @@ export function seuilLimiteValide(
 ): boolean {
   if (operateur === "SUP_EGAL" || operateur === "SUP") return seuilLimite < valeur;
   if (operateur === "INF_EGAL" || operateur === "INF") return seuilLimite > valeur;
-  // = et ≠ : rien dans les cahiers ; l'API tranche (SPEC.md, question ouverte).
-  return true;
+  // = : le seuil limite diffère de la valeur et donne le sens de la marge ; ≠ : pas de marge (décision API 0043).
+  if (operateur === "EGAL") return seuilLimite !== valeur;
+  return false;
+}
+
+function messageSeuilLimite(
+  operateur: OperateurComparaison,
+  seuil: string,
+  valeur: string,
+): string {
+  if (operateur === "DIFFERENT")
+    return "Une condition « ≠ » n’a pas de marge, donc pas de seuil limite.";
+  if (operateur === "EGAL")
+    return `Le seuil limite (${seuil}) doit différer de la valeur de la condition (${valeur}).`;
+  const sens = operateur.startsWith("SUP") ? "inférieur" : "supérieur";
+  return `Le seuil limite (${seuil}) doit être ${sens} à la valeur de la condition (${valeur}).`;
 }
 
 export const schemaCondition = z
@@ -85,11 +99,7 @@ export const schemaCondition = z
       DECIMAL.test(c.valeur) &&
       !seuilLimiteValide(c.operateur, nombre(c.valeur), nombre(c.seuilLimite))
     ) {
-      const sens = c.operateur.startsWith("SUP") ? "inférieur" : "supérieur";
-      signaler(
-        "seuilLimite",
-        `Le seuil limite (${c.seuilLimite}) doit être ${sens} à la valeur de la condition (${c.valeur}).`,
-      );
+      signaler("seuilLimite", messageSeuilLimite(c.operateur, c.seuilLimite, c.valeur));
     }
   });
 
