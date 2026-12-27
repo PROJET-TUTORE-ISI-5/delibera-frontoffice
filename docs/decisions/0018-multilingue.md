@@ -15,7 +15,7 @@ L'interface était écrite en français directement dans les composants. La plat
 ## Décision
 
 1. **next-intl**, sans langue dans l'URL. Le proxy (`src/proxy.ts`) lit le cookie `DELIBERA_LANGUE`, à défaut l'en-tête `Accept-Language`, et réécrit chaque page en interne vers `/{langue}/…`. Les pages sont rangées sous `src/app/[locale]/` ; les adresses visibles, les liens et `ROUTES` ne changent pas. `/api` et `/sante` restent hors du segment.
-2. **Cache Components** (décision 0002) : la langue est un paramètre racine (`next/root-params`), lu par `src/i18n/request.ts`, jamais un cookie lu pendant le rendu. Le layout racine est sous `[locale]` et pose `<html lang>`.
+2. **Cache Components** (décision 0002) : la langue est un paramètre racine (`next/root-params`), lu par `src/i18n/request.ts`, jamais un cookie lu pendant le rendu. Le layout racine est sous `[locale]` et pose `<html lang>`. Next.js refuse les paramètres racine dans une Server Function ou une Route Handler : là seulement, la langue est relue dans le cookie (puis `Accept-Language`), comme le fait le proxy ; les messages renvoyés par les Server Functions sont donc déjà dans la bonne langue.
 3. **Catalogues** `src/messages/fr.json` (référence, typé : une clé absente est une erreur de compilation) et `en.json` (même arbre, vérifié par `catalogues.test.ts`). Messages ICU pour les pluriels et les variables.
 4. **Mise en forme** : `creerFormatage(langue)` dans `src/lib/format.ts`, avec `useFormatage()` et `lireFormatage()`. L'anglais suit l'usage britannique (`en-GB` : 27/11/2026, 8.50).
 5. **Erreurs de l'API** : traduites côté client à partir du `code`, jamais du texte (AGENT.md §7.3) ; sans traduction, le `detail` de l'API s'affiche.
