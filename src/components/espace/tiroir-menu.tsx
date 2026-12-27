@@ -40,7 +40,7 @@ export function TiroirMenu({ children }: { children: React.ReactNode }) {
         </SheetHeader>
         <nav
           aria-label="Menu principal"
-          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 pb-4"
+          className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 pb-4"
           onClick={(e) => {
             if ((e.target as Element).closest("a")) setOuvert(false);
           }}
