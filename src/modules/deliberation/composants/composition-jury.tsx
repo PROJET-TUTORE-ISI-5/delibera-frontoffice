@@ -225,7 +225,7 @@ export function CompositionJury({
                 {d.niveauCode} · {d.anneeCode}
               </Badge>
             </div>
-            <div className="flex flex-col gap-2 rounded-md bg-black/3 p-4 text-sm text-fg-secondary">
+            <div className="flex flex-col gap-2 rounded-md bg-black/3 p-4 text-sm text-fg-secondary dark:bg-white/5">
               <p>
                 Président : statuer, valider et clôturer la délibération, signer le PV, autoriser
                 une réouverture.
