@@ -31,6 +31,7 @@ import {
   deverrouillerCompte,
   desactiverCompte,
   reactiverCompte,
+  retirerDeLEcole,
   reinitialiserDoubleAuthentification,
   renvoyerLienActivation,
 } from "../actions";
@@ -47,6 +48,7 @@ import {
   type FiltresComptes,
 } from "../libelles";
 import {
+  INDICATEURS_COMPTE,
   STATUTS_COMPTE,
   type CompteCible,
   type CompteDetail,
@@ -66,7 +68,10 @@ import { MenuCompte, type ActionCompte } from "./menu-compte";
  * s'affiche dès qu'elle est chargée.
  */
 type Formulaire = { type: "creation" } | { type: "modification"; compteId: number } | null;
-type Sensible = { type: "desactiver" | "reinitialiser-2fa"; compte: CompteCible } | null;
+type Sensible = {
+  type: "desactiver" | "reinitialiser-2fa" | "retirer";
+  compte: CompteCible;
+} | null;
 
 /**
  * CU12 – écran « Utilisateurs » (maquettes « Utilisateurs – comptes » et suivantes) : indicateurs
@@ -146,12 +151,21 @@ export function EcranUtilisateurs({
         return;
       case "desactiver":
       case "reinitialiser-2fa":
+      case "retirer":
         return setSensible({ type: action, compte });
       case "lien":
-        return executer(() => renvoyerLienActivation(compte.id), {
-          titre: t("lienEnvoye", { email: compte.email }),
-          description: t("lienEnvoyeDetail"),
-        });
+        return executer(
+          () => renvoyerLienActivation(compte.id),
+          compte.statut === "INVITATION_ENVOYEE"
+            ? {
+                titre: t("invitationRenvoyee", { email: compte.email }),
+                description: t("invitationRenvoyeeDetail"),
+              }
+            : {
+                titre: t("lienEnvoye", { email: compte.email }),
+                description: t("lienEnvoyeDetail"),
+              },
+        );
       case "deverrouiller":
         return executer(() => deverrouillerCompte(compte.id), {
           titre: t("deverrouille", { nom }),
@@ -170,7 +184,19 @@ export function EcranUtilisateurs({
     const { compte, type } = sensible;
     const nom = `${compte.prenom} ${compte.nom}`;
     const fermer = () => setSensible(null);
-    if (type === "desactiver") {
+    if (type === "retirer") {
+      const invitation = compte.statut === "INVITATION_ENVOYEE";
+      executer(
+        () => retirerDeLEcole(compte.id),
+        invitation
+          ? { titre: t("invitationRetiree", { nom }), description: t("invitationRetireeDetail") }
+          : { titre: t("retire", { nom }), description: t("retireDetail") },
+        () => {
+          fermer();
+          if (fiche?.id === compte.id) fermerFiche();
+        },
+      );
+    } else if (type === "desactiver") {
       executer(
         () => desactiverCompte(compte.id),
         {
@@ -300,7 +326,7 @@ export function EcranUtilisateurs({
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {STATUTS_COMPTE.map((s: StatutCompte) => (
+        {INDICATEURS_COMPTE.map((s: StatutCompte) => (
           <StatCard
             key={s}
             value={compteurs[s]}
@@ -383,17 +409,29 @@ export function EcranUtilisateurs({
           enCours={enCours}
           onAnnuler={() => setSensible(null)}
           onConfirmer={confirmer}
-          {...(sensible.type === "desactiver"
-            ? {
-                titre: t("desactiverTitre", { nom: nomSensible }),
-                description: t("desactiverDetail"),
-                libelleAction: libre("securite.utilisateurs.menu.desactiver" as never),
-              }
-            : {
-                titre: t("reinitialiserTitre", { nom: nomSensible }),
-                description: t("reinitialiserDetail"),
-                libelleAction: t("reinitialiser"),
-              })}
+          {...(sensible.type === "retirer"
+            ? sensible.compte.statut === "INVITATION_ENVOYEE"
+              ? {
+                  titre: t("retirerInvitationTitre", { nom: nomSensible }),
+                  description: t("retirerInvitationDetail"),
+                  libelleAction: libre("securite.utilisateurs.menu.retirerInvitation" as never),
+                }
+              : {
+                  titre: t("retirerTitre", { nom: nomSensible }),
+                  description: t("retirerDetail"),
+                  libelleAction: libre("securite.utilisateurs.menu.retirer" as never),
+                }
+            : sensible.type === "desactiver"
+              ? {
+                  titre: t("desactiverTitre", { nom: nomSensible }),
+                  description: t("desactiverDetail"),
+                  libelleAction: libre("securite.utilisateurs.menu.desactiver" as never),
+                }
+              : {
+                  titre: t("reinitialiserTitre", { nom: nomSensible }),
+                  description: t("reinitialiserDetail"),
+                  libelleAction: t("reinitialiser"),
+                })}
         />
       ) : null}
     </>

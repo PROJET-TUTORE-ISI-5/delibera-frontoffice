@@ -77,6 +77,7 @@ export function DialogueCompte({
 }) {
   const t = useTranslations("securite.utilisateurs.dialogue");
   const tCommun = useTranslations("commun");
+  const tFiche = useTranslations("securite.utilisateurs.fiche");
   const [enCours, demarrer] = useTransition();
   const formulaire = useForm<ValeursCompte, unknown, Sortie>({
     resolver: useResolveurZod(schemaCompte),
@@ -87,6 +88,9 @@ export function DialogueCompte({
     name: "affectations",
   });
   const creation = !compte;
+  // Compte partagé avec une autre école ou invité : seuls les rôles se modifient ici (0044).
+  const identiteFigee =
+    !!compte && (compte.partage === true || compte.statut === "INVITATION_ENVOYEE");
 
   function envoyer(valeurs: Sortie) {
     demarrer(async () => {
@@ -99,12 +103,16 @@ export function DialogueCompte({
         formulaire.setError("root", { message: resultat.message });
         return;
       }
-      toast.success(
-        creation ? t("cree", { nom: `${valeurs.prenom} ${valeurs.nom}` }) : t("modifie"),
-        {
+      const nom = `${valeurs.prenom} ${valeurs.nom}`;
+      if (resultat.invitation) {
+        toast.success(t("invite", { nom }), {
+          description: t("inviteDetail", { email: valeurs.email }),
+        });
+      } else {
+        toast.success(creation ? t("cree", { nom }) : t("modifie"), {
           description: creation ? t("creeDetail", { email: valeurs.email }) : t("modifieDetail"),
-        },
-      );
+        });
+      }
       onFermer();
     });
   }
@@ -143,7 +151,12 @@ export function DialogueCompte({
                   <FormItem>
                     <FormLabel required>{t("prenom")}</FormLabel>
                     <FormControl>
-                      <Input autoComplete="off" autoFocus {...field} />
+                      <Input
+                        autoComplete="off"
+                        autoFocus={!identiteFigee}
+                        disabled={identiteFigee}
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -156,13 +169,16 @@ export function DialogueCompte({
                   <FormItem>
                     <FormLabel required>{t("nom")}</FormLabel>
                     <FormControl>
-                      <Input autoComplete="off" {...field} />
+                      <Input autoComplete="off" disabled={identiteFigee} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
+            {identiteFigee ? (
+              <p className="-mt-2 text-xs text-fg-tertiary">{tFiche("partage")}</p>
+            ) : null}
             <FormField
               control={formulaire.control}
               name="email"

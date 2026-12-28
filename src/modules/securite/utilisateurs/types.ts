@@ -8,13 +8,26 @@ import type { QualiteJury } from "@/lib/permissions";
  * par le client : l'API la déduit du jeton.
  */
 
-export type StatutCompte = "ACTIF" | "EN_ATTENTE_ACTIVATION" | "VERROUILLE" | "DESACTIVE";
+export type StatutCompte =
+  | "ACTIF"
+  | "EN_ATTENTE_ACTIVATION"
+  | "VERROUILLE"
+  | "DESACTIVE"
+  /** Compte d'une autre école invité ici, qui n'a pas encore accepté (décision 0044). */
+  | "INVITATION_ENVOYEE";
 
-export const STATUTS_COMPTE: readonly StatutCompte[] = [
+/** Statuts des quatre indicateurs en tête de page. */
+export const INDICATEURS_COMPTE: readonly StatutCompte[] = [
   "ACTIF",
   "EN_ATTENTE_ACTIVATION",
   "VERROUILLE",
   "DESACTIVE",
+];
+
+/** Statuts du filtre : ceux des indicateurs, plus les invitations en attente. */
+export const STATUTS_COMPTE: readonly StatutCompte[] = [
+  ...INDICATEURS_COMPTE,
+  "INVITATION_ENVOYEE",
 ];
 
 export type TypePerimetre = "ECOLE" | "CYCLE" | "NIVEAU";
@@ -49,6 +62,11 @@ export type CompteResume = {
   derniereConnexion: string | null;
   /** Libellés des rôles valables aujourd'hui (sans périmètre : voir la fiche). */
   roles: string[];
+  /**
+   * Compte aussi rattaché à une autre école (décision 0044) : identité en lecture seule, retrait
+   * de l'école possible.
+   */
+  partage?: boolean;
 };
 
 export type EtatDeliberation = "EN_PREPARATION" | "EN_COURS" | "CLOTUREE";
@@ -68,7 +86,8 @@ export type CompteDetail = {
   nom: string;
   email: string;
   statut: StatutCompte;
-  creeLe: string;
+  /** null pour une invitation en attente : l'école ne voit que le nom et l'adresse. */
+  creeLe: string | null;
   derniereConnexion: string | null;
   /** Échecs consécutifs depuis la dernière connexion réussie. */
   nbEchecs: number;
@@ -81,10 +100,14 @@ export type CompteDetail = {
   /** Affectations de rôles, échues comprises. */
   affectations: Affectation[];
   jurys: JuryCompte[];
+  partage?: boolean;
 };
 
 /** Ce qu'il faut d'un compte pour agir dessus depuis la liste ou depuis la fiche. */
-export type CompteCible = Pick<CompteResume, "id" | "prenom" | "nom" | "email" | "statut">;
+export type CompteCible = Pick<
+  CompteResume,
+  "id" | "prenom" | "nom" | "email" | "statut" | "partage"
+>;
 
 /** Rôle proposé dans le formulaire (GET /roles : le rôle de la plateforme n'y figure jamais). */
 export type RoleAttribuable = { id: number; code: string; libelle: string };
@@ -123,4 +146,6 @@ export type DonneesIdentite = { prenom: string; nom: string };
 
 /** Réponse d'une Server Function de cet écran. */
 export type ResultatAction =
-  { ok: true } | { ok: false; message: string; erreurs?: Record<string, string> };
+  /** `invitation` : l'adresse était celle d'un compte d'une autre école, invité (décision 0044). */
+  | { ok: true; invitation?: boolean }
+  | { ok: false; message: string; erreurs?: Record<string, string> };
