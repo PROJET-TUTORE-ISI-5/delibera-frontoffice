@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { ExigerPermission } from "@/components/espace/acces";
@@ -9,7 +10,9 @@ import { EcranRoles } from "@/modules/securite/roles/composants/ecran-roles";
 import { lirePermissions, lireRoles } from "@/modules/securite/roles/serveur";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Rôles et permissions" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("commun.pages"))("roles") };
+}
 
 /** M1 – CU16 : rôles prédéfinis (lecture seule, duplicables) et personnalisés de l'école. */
 export default function PageRoles({ searchParams }: PageProps<"/[locale]/roles">) {

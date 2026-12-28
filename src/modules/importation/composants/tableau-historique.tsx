@@ -1,40 +1,53 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { DataGrid, type DataGridColumn } from "@/components/ui/data-grid";
-import { formaterDateHeure } from "@/lib/format";
+import { useFormatage } from "@/i18n/formatage";
+import { type Texte, useTexte } from "@/i18n/texte";
+import type { Formatage } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
 
-import { nombre, STATUTS, TYPES } from "../libelles";
+import { STATUTS, TYPES } from "../libelles";
 import type { ImportVue, PageImports } from "../types";
 
-function colonnes(fuseau: string): DataGridColumn<ImportVue>[] {
+function colonnes(
+  t: ReturnType<typeof useTranslations<"importation.ecrans">>,
+  texte: Texte,
+  formaterDateHeure: Formatage["formaterDateHeure"],
+  fuseau: string,
+): DataGridColumn<ImportVue>[] {
   return [
     {
       id: "date",
-      header: "Date",
+      header: t("date"),
       accessor: (x) => x.dateImport,
       cell: (x) => formaterDateHeure(`${x.dateImport}Z`, fuseau),
       sortable: true,
     },
-    { id: "type", header: "Type", accessor: (x) => TYPES[x.type].libelle, filterable: true },
-    { id: "fichier", header: "Fichier", accessor: (x) => x.nomFichier, filterable: true },
+    {
+      id: "type",
+      header: t("type"),
+      accessor: (x) => texte(TYPES[x.type].libelle),
+      filterable: true,
+    },
+    { id: "fichier", header: t("fichier"), accessor: (x) => x.nomFichier, filterable: true },
     {
       id: "statut",
-      header: "Statut",
-      accessor: (x) => STATUTS[x.statut],
+      header: t("statut"),
+      accessor: (x) => texte(STATUTS[x.statut]),
       cell: (x) => (
         <Badge variant={x.statut === "VALIDE" ? "success-soft" : "neutral"} size="sm">
-          {STATUTS[x.statut]}
+          {texte(STATUTS[x.statut])}
         </Badge>
       ),
     },
-    { id: "lues", header: "Lignes", accessor: (x) => x.nbLignes, numeric: true },
-    { id: "importees", header: "Importées", accessor: (x) => x.nbImportees, numeric: true },
-    { id: "exclues", header: "Exclues", accessor: (x) => x.nbExclues, numeric: true },
-    { id: "anomalies", header: "En anomalie", accessor: (x) => x.nbAnomalies, numeric: true },
+    { id: "lues", header: t("lignes"), accessor: (x) => x.nbLignes, numeric: true },
+    { id: "importees", header: t("importees"), accessor: (x) => x.nbImportees, numeric: true },
+    { id: "exclues", header: t("exclues"), accessor: (x) => x.nbExclues, numeric: true },
+    { id: "anomalies", header: t("anomalie"), accessor: (x) => x.nbAnomalies, numeric: true },
   ];
 }
 
@@ -48,22 +61,25 @@ export function TableauHistorique({
   donnees: PageImports;
   fuseau: string;
 }) {
+  const t = useTranslations("importation.ecrans");
+  const texte = useTexte();
+  const { formaterDateHeure } = useFormatage();
   const total = donnees.totalPages;
   const lien = (p: number) => `${ROUTES.historiqueImports}?page=${p}`;
   return (
     <div className="flex flex-col gap-3">
       <DataGrid<ImportVue>
         data={donnees.content}
-        columns={colonnes(fuseau)}
+        columns={colonnes(t, texte, formaterDateHeure, fuseau)}
         getRowId={(x) => String(x.id)}
-        emptyTitle="Aucun import"
-        emptyDescription="Les fichiers importés apparaîtront ici, avec leur rapport."
+        emptyTitle={t("aucunImport")}
+        emptyDescription={t("fichiersImportesApparaitrontIci")}
       />
       <div className="flex items-center justify-between text-xs text-fg-tertiary">
-        <span>{nombre(donnees.totalElements)} import(s)</span>
+        <span>{t("nImports", { n: donnees.totalElements })}</span>
         <span className="flex gap-3">
-          {page > 1 ? <Link href={lien(page - 1)}>Page précédente</Link> : null}
-          {page < total ? <Link href={lien(page + 1)}>Page suivante</Link> : null}
+          {page > 1 ? <Link href={lien(page - 1)}>{t("pagePrecedente")}</Link> : null}
+          {page < total ? <Link href={lien(page + 1)}>{t("pageSuivante")}</Link> : null}
         </span>
       </div>
     </div>

@@ -44,9 +44,15 @@ export async function retirerLogo(ecoleId?: number): Promise<ResultatLogo> {
 }
 
 function message(erreur: unknown): string {
-  if (!estErreurApi(erreur)) return "Une erreur inattendue est survenue. Réessayez.";
+  if (!estErreurApi(erreur)) return "ecoles.serveur.erreurInattendueSurvenueReessayez";
   if (erreur.code && estRefusLogo(erreur.code)) {
     return erreur.probleme.detail ?? MESSAGES_LOGO[erreur.code];
   }
-  return erreur.messageUtilisateur;
+  // Clé du catalogue, traduite par l'écran ; un détail de l'API passe tel quel.
+  if (erreur.probleme.detail) return erreur.probleme.detail;
+  return STATUTS_CONNUS.includes(erreur.status)
+    ? `erreursApi.statuts.${erreur.status}`
+    : "erreursApi.inattendue";
 }
+
+const STATUTS_CONNUS = [400, 401, 403, 404, 409, 422, 502];

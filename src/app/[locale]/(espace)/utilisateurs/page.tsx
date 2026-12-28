@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -15,7 +16,9 @@ import {
   lireOptionsAffectation,
 } from "@/modules/securite/utilisateurs/serveur";
 
-export const metadata: Metadata = { title: "Utilisateurs" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("commun.pages"))("utilisateurs") };
+}
 
 /** M1 – CU12 : comptes de l'école, rôles avec périmètre et période (SPEC.md du module securite). */
 export default function PageUtilisateurs({ searchParams }: PageProps<"/[locale]/utilisateurs">) {

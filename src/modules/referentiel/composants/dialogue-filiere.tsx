@@ -1,9 +1,10 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { useMemo, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -84,9 +85,10 @@ export function DialogueFiliere({
   onFermer: () => void;
   onEnregistre: (cycleId: number) => void;
 }) {
+  const t = useTranslations("referentiel.ecrans");
   const [enCours, demarrer] = useTransition();
   const formulaire = useForm<ValeursFiliere, unknown, Sortie>({
-    resolver: zodResolver(schemaFiliere),
+    resolver: useResolveurZod(schemaFiliere),
     defaultValues: valeursInitiales(filiere, cycleId),
   });
   const creation = !filiere;
@@ -115,8 +117,8 @@ export function DialogueFiliere({
       }
       toast.success(
         creation
-          ? `Filière « ${valeurs.libelle} » créée`
-          : `Filière « ${valeurs.libelle} » enregistrée`,
+          ? t("filiereCreee", { libelle: valeurs.libelle })
+          : t("filiereEnregistree", { libelle: valeurs.libelle }),
       );
       onEnregistre(Number(valeurs.cycleId));
     });
@@ -128,11 +130,8 @@ export function DialogueFiliere({
     <Dialog open onOpenChange={(ouvert) => !ouvert && !enCours && onFermer()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{creation ? "Nouvelle filière" : "Modifier la filière"}</DialogTitle>
-          <DialogDescription>
-            Une filière couvre un ou plusieurs niveaux de son cycle (Tronc commun : Ing 1 et Ing 2 ;
-            ISI : Ing 3 à Ing 5).
-          </DialogDescription>
+          <DialogTitle>{creation ? t("nouvelleFiliere") : t("modifierFiliere")}</DialogTitle>
+          <DialogDescription>{t("descFiliere")}</DialogDescription>
         </DialogHeader>
 
         <Form {...formulaire}>
@@ -152,7 +151,7 @@ export function DialogueFiliere({
               name="cycleId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Cycle</FormLabel>
+                  <FormLabel required>{t("cycle")}</FormLabel>
                   <Select
                     value={field.value}
                     onValueChange={(valeur) => {
@@ -163,7 +162,7 @@ export function DialogueFiliere({
                   >
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Choisir le cycle" />
+                        <SelectValue placeholder={t("choisirCycle")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -174,9 +173,7 @@ export function DialogueFiliere({
                       ))}
                     </SelectContent>
                   </Select>
-                  {!creation ? (
-                    <FormDescription>Le cycle d’une filière ne change pas.</FormDescription>
-                  ) : null}
+                  {!creation ? <FormDescription>{t("cycleFiliereChange")}</FormDescription> : null}
                   <FormMessage />
                 </FormItem>
               )}
@@ -188,7 +185,7 @@ export function DialogueFiliere({
                 name="code"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Code</FormLabel>
+                    <FormLabel required>{t("code")}</FormLabel>
                     <FormControl>
                       <Input autoComplete="off" autoFocus maxLength={20} {...field} />
                     </FormControl>
@@ -201,7 +198,7 @@ export function DialogueFiliere({
                 name="libelle"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Libellé</FormLabel>
+                    <FormLabel required>{t("libelle")}</FormLabel>
                     <FormControl>
                       <Input autoComplete="off" maxLength={150} {...field} />
                     </FormControl>
@@ -218,16 +215,12 @@ export function DialogueFiliere({
                 <FormItem>
                   <FormControl>
                     <CasesACocher
-                      legende="Niveaux couverts"
+                      legende={t("niveauxCouverts")}
                       requis
                       options={options}
                       valeurs={field.value}
                       onValeursChange={field.onChange}
-                      vide={
-                        cycleSaisi
-                          ? "Ce cycle n’a pas encore de niveau."
-                          : "Choisissez d’abord le cycle."
-                      }
+                      vide={cycleSaisi ? t("cycleEncoreNiveau") : t("choisissezAbordCycle")}
                     />
                   </FormControl>
                   <FormMessage />
@@ -237,10 +230,10 @@ export function DialogueFiliere({
 
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={onFermer} disabled={enCours}>
-                Annuler
+                {t("annuler")}
               </Button>
               <Button type="submit" variant="primary" loading={enCours}>
-                {creation ? "Créer la filière" : "Enregistrer"}
+                {creation ? t("creerFiliere") : t("enregistrer")}
               </Button>
             </DialogFooter>
           </form>

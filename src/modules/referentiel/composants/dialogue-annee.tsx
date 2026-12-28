@@ -1,9 +1,10 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -45,9 +46,10 @@ export function DialogueAnnee({
   onFermer: () => void;
   onEnregistre: (id: number) => void;
 }) {
+  const t = useTranslations("referentiel.ecrans");
   const [enCours, demarrer] = useTransition();
   const formulaire = useForm<ValeursAnnee, unknown, Sortie>({
-    resolver: zodResolver(schemaAnnee),
+    resolver: useResolveurZod(schemaAnnee),
     defaultValues: { code: "", dateDebut: "", dateFin: "" },
   });
 
@@ -61,8 +63,8 @@ export function DialogueAnnee({
         formulaire.setError("root", { message: resultat.message });
         return;
       }
-      toast.success(`Année ${valeurs.code} créée`, {
-        description: "Ajoutez ses semestres et ses sessions, puis ouvrez-la.",
+      toast.success(t("anneeCreee", { code: valeurs.code }), {
+        description: t("ajoutezSesSemestresSes"),
       });
       if (resultat.id !== undefined) onEnregistre(resultat.id);
       else onFermer();
@@ -75,10 +77,8 @@ export function DialogueAnnee({
     <Dialog open onOpenChange={(ouvert) => !ouvert && !enCours && onFermer()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Nouvelle année académique</DialogTitle>
-          <DialogDescription>
-            L’année est créée en préparation. Son code et ses dates ne pourront plus être modifiés.
-          </DialogDescription>
+          <DialogTitle>{t("nouvelleAnneeAcademique")}</DialogTitle>
+          <DialogDescription>{t("anneeCreeePreparationSon")}</DialogDescription>
         </DialogHeader>
 
         <Form {...formulaire}>
@@ -98,7 +98,7 @@ export function DialogueAnnee({
               name="code"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Code</FormLabel>
+                  <FormLabel required>{t("code")}</FormLabel>
                   <FormControl>
                     <Input
                       autoComplete="off"
@@ -108,9 +108,7 @@ export function DialogueAnnee({
                       {...field}
                     />
                   </FormControl>
-                  <FormDescription>
-                    Unique dans l’école ; il sert de clé aux imports.
-                  </FormDescription>
+                  <FormDescription>{t("codeUniqueImports")}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -121,7 +119,7 @@ export function DialogueAnnee({
                 name="dateDebut"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Début</FormLabel>
+                    <FormLabel required>{t("debut")}</FormLabel>
                     <FormControl>
                       <DateField
                         value={depuisIso(field.value)}
@@ -138,7 +136,7 @@ export function DialogueAnnee({
                 name="dateFin"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Fin</FormLabel>
+                    <FormLabel required>{t("fin")}</FormLabel>
                     <FormControl>
                       <DateField
                         value={depuisIso(field.value)}
@@ -154,10 +152,10 @@ export function DialogueAnnee({
 
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={onFermer} disabled={enCours}>
-                Annuler
+                {t("annuler")}
               </Button>
               <Button type="submit" variant="primary" loading={enCours}>
-                Créer l’année
+                {t("creerAnnee")}
               </Button>
             </DialogFooter>
           </form>

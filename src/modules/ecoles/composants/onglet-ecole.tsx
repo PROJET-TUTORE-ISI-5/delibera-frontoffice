@@ -1,9 +1,10 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { type ReactNode, useMemo, useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -66,15 +67,18 @@ function Reglage({
 }
 
 /** Qui l'activation touche : nombreComptesActifs n'est fourni qu'avec PARAM_GERER. */
-function comptesConcernes(nombre: number | null | undefined): string {
-  const suite = "à leur prochaine connexion";
+function comptesConcernes(
+  t: ReturnType<typeof useTranslations<"ecoles.ecrans">>,
+  nombre: number | null | undefined,
+): string {
+  const suite = t("leurProchaineConnexion");
   if (nombre === null || nombre === undefined) {
-    return `Tous les comptes actifs de l’école sans application devront en enregistrer une ${suite}.`;
+    return t("tousComptesActifsEcole", { suite });
   }
   if (nombre === 1) {
-    return "Le seul compte actif de l’école devra utiliser une application d’authentification à sa prochaine connexion.";
+    return t("seulCompteActifEcole");
   }
-  return `Les ${nombre} comptes actifs de l’école devront utiliser une application d’authentification ${suite} ; ceux qui n’en ont pas l’enregistreront.`;
+  return t("comptesActifsEcoleDevront", { nombre, suite });
 }
 
 /**
@@ -85,6 +89,7 @@ function comptesConcernes(nombre: number | null | undefined): string {
  * Seuls les champs changés partent à l'API, pour un journal d'audit fidèle.
  */
 export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
+  const t = useTranslations("ecoles.ecrans");
   const [enCours, demarrer] = useTransition();
   const [reference, setReference] = useState<Sortie>({
     nom: ecole.nom,
@@ -95,7 +100,7 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
   const [confirmation, setConfirmation] = useState(false);
   const [logo, setLogo] = useState({ present: ecole.logo, version: 0 });
   const formulaire = useForm<ValeursReglagesEcole, unknown, Sortie>({
-    resolver: zodResolver(schemaReglagesEcole),
+    resolver: useResolveurZod(schemaReglagesEcole),
     defaultValues: reference,
   });
   const [nom, sigle] = useWatch({ control: formulaire.control, name: ["nom", "sigle"] });
@@ -125,8 +130,8 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
       }
       setReference(valeurs);
       formulaire.reset(valeurs);
-      toast.success("Paramètres de l’école enregistrés", {
-        description: "La modification est inscrite au journal d’audit.",
+      toast.success(t("parametresEcoleEnregistres"), {
+        description: t("modificationInscriteJournalAudit"),
       });
     });
   }
@@ -147,15 +152,12 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
         <form
           onSubmit={formulaire.handleSubmit(envoyer)}
           className="flex flex-col gap-6"
-          aria-label="Paramètres de l’école"
+          aria-label={t("parametresEcole")}
           noValidate
         >
           <Alert variant="info" role="note">
-            <AlertTitle>Ces réglages s’appliquent à toute l’école {reference.sigle}</AlertTitle>
-            <AlertDescription>
-              Le code ({ecole.code}) est fixé par l’administrateur de la plateforme. Chaque
-              modification est inscrite au journal d’audit.
-            </AlertDescription>
+            <AlertTitle>{t("cesReglagesAppliquentToute", { sigle: reference.sigle })}</AlertTitle>
+            <AlertDescription>{t("codeFixePlateforme", { code: ecole.code })}</AlertDescription>
           </Alert>
 
           {erreurGenerale ? (
@@ -167,11 +169,8 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
             <Card>
               <CardHeader>
-                <CardTitle>Identité</CardTitle>
-                <CardDescription>
-                  Le nom, le sigle et le logo figurent dans la barre supérieure, en tête des PV et
-                  dans les e-mails.
-                </CardDescription>
+                <CardTitle>{t("identite")}</CardTitle>
+                <CardDescription>{t("nomSigleLogoFigurent")}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
                 <FormField
@@ -179,7 +178,7 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
                   name="nom"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel required>Nom de l’école</FormLabel>
+                      <FormLabel required>{t("nomEcole")}</FormLabel>
                       <FormControl>
                         <Input autoComplete="off" maxLength={150} {...field} />
                       </FormControl>
@@ -193,23 +192,23 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
                     name="sigle"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel required>Sigle</FormLabel>
+                        <FormLabel required>{t("sigle")}</FormLabel>
                         <FormControl>
                           <Input autoComplete="off" maxLength={12} {...field} />
                         </FormControl>
-                        <FormDescription>De 2 à 12 caractères.</FormDescription>
+                        <FormDescription>{t("t212Caracteres")}</FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
                   <Field disabled>
-                    <FieldLabel htmlFor="ecole-code">Code</FieldLabel>
+                    <FieldLabel htmlFor="ecole-code">{t("code")}</FieldLabel>
                     <Input id="ecole-code" value={ecole.code} disabled readOnly />
-                    <FieldDescription>Fixé par l’administrateur de la plateforme.</FieldDescription>
+                    <FieldDescription>{t("fixeAdministrateurPlateforme")}</FieldDescription>
                   </Field>
                 </div>
                 <Field>
-                  <FieldLabel htmlFor="ecole-logo">Logo</FieldLabel>
+                  <FieldLabel htmlFor="ecole-logo">{t("logo")}</FieldLabel>
                   <ChampLogo
                     id="ecole-logo"
                     logo={ecole.logo}
@@ -222,8 +221,8 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
 
             <Card>
               <CardHeader>
-                <CardTitle>Aperçu</CardTitle>
-                <CardDescription>Tel que vos utilisateurs le verront.</CardDescription>
+                <CardTitle>{t("apercu")}</CardTitle>
+                <CardDescription>{t("telVosUtilisateursVerront")}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4" aria-hidden>
                 <div className="flex items-center justify-between gap-3 rounded-(--radius-row) bg-brand-blue px-3 py-2">
@@ -248,7 +247,7 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
                     className="size-10"
                   />
                   <span className="text-sm font-semibold text-fg-primary">{nomApercu}</span>
-                  <span className="text-xs text-fg-tertiary">Procès-verbal de délibération</span>
+                  <span className="text-xs text-fg-tertiary">{t("procesVerbalDeliberation")}</span>
                 </div>
               </CardContent>
             </Card>
@@ -256,25 +255,22 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
 
           <Card>
             <CardHeader>
-              <CardTitle>Réglages</CardTitle>
+              <CardTitle>{t("reglages")}</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col divide-y divide-border-divider">
-              <Reglage
-                titre="Fuseau horaire"
-                aide="Il s’applique aux horodatages, au journal d’audit et aux PV de l’école."
-              >
+              <Reglage titre={t("fuseauHoraire")} aide={t("ilAppliqueHorodatagesJournal")}>
                 <FormField
                   control={formulaire.control}
                   name="fuseauHoraire"
                   render={({ field, fieldState }) => (
                     <FormItem>
-                      <FormLabel className="sr-only">Fuseau horaire</FormLabel>
+                      <FormLabel className="sr-only">{t("fuseauHoraire")}</FormLabel>
                       <FormControl>
                         <Combobox
                           options={fuseaux}
                           value={field.value}
                           onValueChange={field.onChange}
-                          searchPlaceholder="Rechercher un fuseau…"
+                          searchPlaceholder={t("rechercherFuseau")}
                           aria-invalid={fieldState.invalid}
                         />
                       </FormControl>
@@ -283,16 +279,13 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
                   )}
                 />
               </Reglage>
-              <Reglage
-                titre="Sécurité"
-                aide="Un code est toujours demandé après le mot de passe : celui de l’application d’authentification, ou sinon un code reçu par e-mail. Activé, chaque compte doit utiliser une application."
-              >
+              <Reglage titre={t("securite")} aide={t("codeToujoursDemandeApres")}>
                 <FormField
                   control={formulaire.control}
                   name="doubleAuthentification"
                   render={({ field }) => (
                     <FormItem className="flex flex-row items-center justify-between gap-3">
-                      <FormLabel>Exiger une application d’authentification</FormLabel>
+                      <FormLabel>{t("exigerApplicationAuthentification")}</FormLabel>
                       <FormControl>
                         <Switch
                           checked={field.value}
@@ -307,12 +300,9 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
                   )}
                 />
               </Reglage>
-              <Reglage
-                titre="Documents"
-                aide="Modèles de PV et de relevés de l’école ; ils arrivent avec la gestion des documents (M8)."
-              >
+              <Reglage titre={t("documents")} aide={t("modelesPvRelevesEcole")}>
                 <Button type="button" variant="secondary" disabled className="sm:self-end">
-                  Voir les modèles
+                  {t("voirModeles")}
                 </Button>
               </Reglage>
             </CardContent>
@@ -325,10 +315,10 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
               onClick={() => formulaire.reset(reference)}
               disabled={!modifie || enCours}
             >
-              Annuler
+              {t("annuler")}
             </Button>
             <Button type="submit" variant="primary" loading={enCours} disabled={!modifie}>
-              Enregistrer
+              {t("enregistrer")}
             </Button>
           </div>
         </form>
@@ -337,16 +327,15 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
       <AlertDialog open={confirmation} onOpenChange={setConfirmation}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Exiger une application d’authentification ?</AlertDialogTitle>
+            <AlertDialogTitle>{t("exigerApplicationAuthentification2")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {comptesConcernes(ecole.nombreComptesActifs)} Les sessions ouvertes ne sont pas
-              fermées. Le réglage s’applique quand vous enregistrez.
+              {comptesConcernes(t, ecole.nombreComptesActifs)} {t("sessionsNonFermees")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel>{t("annuler")}</AlertDialogCancel>
             <AlertDialogAction onClick={exigerDoubleAuthentification}>
-              Exiger une application
+              {t("exigerApplication")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { ExigerPermission } from "@/components/espace/acces";
@@ -10,7 +11,9 @@ import { lireEtat } from "@/modules/audit/filtres";
 import { lireActions, lireEntree, lireJournal } from "@/modules/audit/serveur";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Journal d'audit" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("commun.pages"))("audit") };
+}
 
 /**
  * M9 – CU11 : journal d'audit en lecture seule (SPEC.md du module audit) : celui de l'école, ou celui

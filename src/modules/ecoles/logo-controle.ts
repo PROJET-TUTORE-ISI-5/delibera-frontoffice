@@ -11,9 +11,9 @@ export type TypeLogo = "image/png" | "image/svg+xml";
 export type CodeRefusLogo = "LOGO_FORMAT_INVALIDE" | "LOGO_TROP_VOLUMINEUX" | "LOGO_NON_CARRE";
 
 export const MESSAGES_LOGO: Record<CodeRefusLogo, string> = {
-  LOGO_FORMAT_INVALIDE: "Le logo doit être un fichier PNG ou SVG valide.",
-  LOGO_TROP_VOLUMINEUX: "Le logo fait 1 Mo au plus.",
-  LOGO_NON_CARRE: "Le logo doit être carré (largeur égale à la hauteur).",
+  LOGO_FORMAT_INVALIDE: "ecoles.logo.logoDoitEtreFichier",
+  LOGO_TROP_VOLUMINEUX: "ecoles.logo.logoFait1Mo",
+  LOGO_NON_CARRE: "ecoles.logo.logoDoitEtreCarre",
 };
 
 const SIGNATURE_PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];

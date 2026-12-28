@@ -88,7 +88,7 @@ describe("EcranProcesVerbaux", () => {
       "href",
       "/app/api/v1/deliberations/3/listes?etat=ADMIS&format=xlsx",
     );
-    expect(screen.getByText("2 étudiant(s), dont 1 après rattrapage")).toBeVisible();
+    expect(screen.getByText("2 étudiants, dont 1 après rattrapage")).toBeVisible();
   });
 
   it("n'offre la signature qu'au président, avec confirmation", async () => {

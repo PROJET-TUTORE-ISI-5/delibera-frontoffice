@@ -3,11 +3,14 @@
 import { BarChart3, Download } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useMemo, useTransition } from "react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
+import { useTranslations } from "next-intl";
+
+import { traduireConfig, useTexte } from "@/i18n/texte";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { DECISION_STATES, DecisionBadge } from "@/components/ui/badge";
+import { DecisionBadge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -44,7 +47,7 @@ import type {
   StatistiquesRattrapage,
   VueStatistiques,
 } from "../types";
-import { NOMBRE, pourcent } from "./format-statistiques";
+import { useFormatsStatistiques } from "./format-statistiques";
 import { VueJury } from "./vue-jury";
 import { VueRattrapage } from "./vue-rattrapage";
 
@@ -57,9 +60,9 @@ export type DonneesStatistiques =
   | { vue: "jury"; stats: StatistiquesJury | null };
 
 const ONGLETS: { vue: VueStatistiques; libelle: string }[] = [
-  { vue: "ensemble", libelle: "Vue d’ensemble" },
-  { vue: "rattrapage", libelle: "UE et rattrapage" },
-  { vue: "jury", libelle: "Décisions du jury" },
+  { vue: "ensemble", libelle: "documents.ecrans.onglets.ensemble" },
+  { vue: "rattrapage", libelle: "documents.ecrans.onglets.rattrapage" },
+  { vue: "jury", libelle: "documents.ecrans.onglets.jury" },
 ];
 
 /** Aucun résultat à montrer dans la sélection. */
@@ -77,16 +80,16 @@ function estVide(donnees: DonneesStatistiques): boolean {
 
 /** Séries du graphique par niveau : les admis après rattrapage comptent parmi les admis. */
 const SERIES = {
-  admis: { label: "Admis", color: "var(--color-status-success)" },
-  sousCondition: { label: "Sous condition", color: "var(--color-status-warning)" },
-  bloque: { label: "Bloqué pour dette", color: "var(--color-badge-violet)" },
-  ajourne: { label: "Ajourné", color: "var(--color-status-danger)" },
-  aDeliberer: { label: "À délibérer", color: "var(--color-chart-2)" },
+  admis: { label: "ui.decisions.ADMIS", color: "var(--color-status-success)" },
+  sousCondition: { label: "ui.decisions.SOUS_CONDITION", color: "var(--color-status-warning)" },
+  bloque: { label: "ui.decisions.BLOQUE_POUR_DETTE", color: "var(--color-badge-violet)" },
+  ajourne: { label: "ui.decisions.AJOURNE", color: "var(--color-status-danger)" },
+  aDeliberer: { label: "ui.decisions.A_DELIBERER", color: "var(--color-chart-2)" },
 } satisfies ChartConfig;
 type Serie = keyof typeof SERIES;
 
 const SERIE_TAUX = {
-  taux: { label: "Taux d'admission", color: "var(--color-brand-blue)" },
+  taux: { label: "documents.ecrans.series.taux", color: "var(--color-brand-blue)" },
 } satisfies ChartConfig;
 
 /** Ordre de la répartition, comme sur la maquette ; « à délibérer » seulement s'il en reste. */
@@ -128,6 +131,8 @@ export function EcranStatistiques({
   filieres: Option[];
   fuseau: string;
 }) {
+  const t = useTranslations("documents.ecrans");
+  const texte = useTexte();
   const router = useRouter();
   const chemin = usePathname();
   const [enCours, naviguer] = useTransition();
@@ -143,11 +148,11 @@ export function EcranStatistiques({
   return (
     <div className="flex flex-col gap-6" aria-busy={enCours}>
       <Tabs value={donnees.vue}>
-        <TabsList variant="underline" aria-label="Vues des statistiques">
+        <TabsList variant="underline" aria-label={t("vuesStatistiques")}>
           {ONGLETS.map((o) => (
             <TabsTrigger key={o.vue} value={o.vue} asChild>
               <Link href={`${chemin}${versRecherche(filtres, o.vue)}`} scroll={false}>
-                {o.libelle}
+                {texte(o.libelle)}
               </Link>
             </TabsTrigger>
           ))}
@@ -156,22 +161,22 @@ export function EcranStatistiques({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <FilterBar>
           <SelectMenu
-            label="Année"
-            allLabel="Toutes"
+            label={t("annee")}
+            allLabel={t("toutes")}
             value={filtres.anneeId ? String(filtres.anneeId) : ""}
             onValueChange={choix("anneeId")}
             options={options(annees)}
           />
           <SelectMenu
-            label="Niveau"
-            allLabel="Tous"
+            label={t("niveau")}
+            allLabel={t("tous")}
             value={filtres.niveauId ? String(filtres.niveauId) : ""}
             onValueChange={choix("niveauId")}
             options={options(niveaux)}
           />
           <SelectMenu
-            label="Filière"
-            allLabel="Toutes"
+            label={t("filiere")}
+            allLabel={t("toutes")}
             value={filtres.filiereId ? String(filtres.filiereId) : ""}
             onValueChange={choix("filiereId")}
             options={options(filieres)}
@@ -190,16 +195,13 @@ export function EcranStatistiques({
       </div>
       {donnees.stats === null ? (
         <Alert variant="warning">
-          <AlertDescription>
-            Aucune délibération de cette sélection ne vous est ouverte en statistiques
-            (STATS_CONSULTER sur le niveau, ou présidence du jury).
-          </AlertDescription>
+          <AlertDescription>{t("aucuneDeliberationSelectionVous")}</AlertDescription>
         </Alert>
       ) : estVide(donnees) ? (
         <EmptyState
           icon={<BarChart3 />}
-          title="Aucun résultat dans cette sélection"
-          description="Les statistiques portent sur les délibérations pré-délibérées. Changez de filtre ou lancez une pré-délibération."
+          title={t("aucunResultatDansSelection")}
+          description={t("statistiquesPortentDeliberationsPre")}
         />
       ) : donnees.vue === "ensemble" ? (
         <VueEnsemble stats={donnees.stats} />
@@ -213,6 +215,11 @@ export function EcranStatistiques({
 }
 
 function VueEnsemble({ stats }: { stats: Statistiques }) {
+  const t = useTranslations("documents.ecrans");
+  const texte = useTexte();
+  const { NOMBRE, pourcent } = useFormatsStatistiques();
+  const configSeries = useMemo(() => traduireConfig(texte, SERIES), [texte]);
+  const configTaux = useMemo(() => traduireConfig(texte, SERIE_TAUX), [texte]);
   const s = stats.synthese;
   const annees = parAnnee(stats.parNiveau);
   const plusieursAnnees = annees.length > 1;
@@ -235,46 +242,44 @@ function VueEnsemble({ stats }: { stats: Statistiques }) {
     <>
       {stats.provisoire ? (
         <Alert variant="info">
-          <AlertDescription>
-            Chiffres provisoires : au moins une délibération de la sélection n’est pas clôturée.
-          </AlertDescription>
+          <AlertDescription>{t("chiffresProvisoiresMoinsDeliberation")}</AlertDescription>
         </Alert>
       ) : null}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           tone="brand"
           value={NOMBRE.format(s.deliberes)}
-          label="Étudiants délibérés"
-          hint={`${niveaux} niveau${niveaux > 1 ? "x" : ""} · ${annees.length} année${annees.length > 1 ? "s" : ""}${aDeliberer > 0 ? ` · ${aDeliberer} à délibérer` : ""}`}
+          label={t("etudiantsDeliberes")}
+          hint={t("hintDeliberes", { niveaux, annees: annees.length, aDeliberer })}
         />
         <StatCard
           tone="success"
           value={pourcent(s.tauxAdmission)}
-          label="Taux d’admission"
-          hint={`${NOMBRE.format(s.admis)} admis dont ${NOMBRE.format(apresRattrapage)} après rattrapage`}
+          label={t("tauxAdmission")}
+          hint={t("admisDont", { admis: s.admis, apres: apresRattrapage })}
         />
         <StatCard
           tone="warning"
           value={NOMBRE.format(sousCondition)}
-          label="Sous condition"
-          hint={`${pourcent(part(sousCondition, s.deliberes))} des délibérés`}
+          label={t("sousCondition")}
+          hint={t("deliberes2", { pourcent: pourcent(part(sousCondition, s.deliberes)) })}
         />
         <StatCard
           tone="danger"
           value={NOMBRE.format(ajournes + bloques)}
-          label="Ajournés ou bloqués"
-          hint={`${NOMBRE.format(ajournes)} ajournés · ${NOMBRE.format(bloques)} bloqués pour dette`}
+          label={t("ajournesOuBloques")}
+          hint={t("ajournesBloques", { ajournes, bloques })}
         />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
         <Card>
           <CardHeader>
-            <CardTitle>Décisions par niveau</CardTitle>
-            <CardDescription>Nombre d’étudiants par résultat retenu</CardDescription>
+            <CardTitle>{t("decisionsNiveau")}</CardTitle>
+            <CardDescription>{t("nombreEtudiantsResultatRetenu")}</CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={SERIES} className="aspect-auto h-72 w-full" aria-hidden>
+            <ChartContainer config={configSeries} className="aspect-auto h-72 w-full" aria-hidden>
               <BarChart data={barres} margin={{ left: -8, right: 8 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="libelle" tickLine={false} axisLine={false} />
@@ -296,13 +301,13 @@ function VueEnsemble({ stats }: { stats: Statistiques }) {
               </BarChart>
             </ChartContainer>
             <table className="sr-only">
-              <caption>Décisions par niveau</caption>
+              <caption>{t("decisionsNiveau")}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Niveau</th>
+                  <th scope="col">{t("niveau")}</th>
                   {series.map((k) => (
                     <th key={k} scope="col">
-                      {SERIES[k].label}
+                      {configSeries[k].label}
                     </th>
                   ))}
                 </tr>
@@ -323,13 +328,11 @@ function VueEnsemble({ stats }: { stats: Statistiques }) {
 
         <Card>
           <CardHeader>
-            <CardTitle>Répartition des décisions</CardTitle>
-            <CardDescription>
-              {NOMBRE.format(s.effectif)} étudiants dans la sélection
-            </CardDescription>
+            <CardTitle>{t("repartitionDecisions")}</CardTitle>
+            <CardDescription>{t("etudiantsSelection", { n: s.effectif })}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <ul className="flex flex-col gap-4" aria-label="Répartition des décisions">
+            <ul className="flex flex-col gap-4" aria-label={t("repartitionDecisions")}>
               {REPARTITION.filter((r) => r.etat !== "A_DELIBERER" || aDeliberer > 0).map(
                 ({ etat, ton }) => {
                   const n = nombre(s, etat);
@@ -346,7 +349,9 @@ function VueEnsemble({ stats }: { stats: Statistiques }) {
                       <Progress
                         value={p ?? 0}
                         tone={ton}
-                        aria-label={`Part des ${DECISION_STATES[etat].label.toLowerCase()}`}
+                        aria-label={t("partDes", {
+                          decision: texte(`ui.decisions.${etat}`).toLowerCase(),
+                        })}
                       />
                     </li>
                   );
@@ -355,8 +360,7 @@ function VueEnsemble({ stats }: { stats: Statistiques }) {
             </ul>
             {apresRattrapage > 0 ? (
               <p className="text-xs text-fg-tertiary">
-                Les {NOMBRE.format(apresRattrapage)} admis après rattrapage comptent dans le taux
-                d’admission.
+                {t("admisApresComptent", { n: apresRattrapage })}
               </p>
             ) : null}
           </CardContent>
@@ -366,13 +370,13 @@ function VueEnsemble({ stats }: { stats: Statistiques }) {
       <div className="grid gap-6 xl:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Taux d’admission par année</CardTitle>
-            <CardDescription>Part des délibérés admis, filtres appliqués</CardDescription>
+            <CardTitle>{t("tauxAdmissionAnnee")}</CardTitle>
+            <CardDescription>{t("partDeliberesAdmisFiltres")}</CardDescription>
           </CardHeader>
           <CardContent>
             {plusieursAnnees ? (
               <>
-                <ChartContainer config={SERIE_TAUX} className="aspect-auto h-64 w-full" aria-hidden>
+                <ChartContainer config={configTaux} className="aspect-auto h-64 w-full" aria-hidden>
                   <LineChart
                     data={annees.map((a) => ({ annee: a.annee, taux: a.tauxAdmission }))}
                     margin={{ left: -8, right: 16, top: 8 }}
@@ -398,7 +402,7 @@ function VueEnsemble({ stats }: { stats: Statistiques }) {
                   </LineChart>
                 </ChartContainer>
                 <table className="sr-only">
-                  <caption>Taux d’admission par année</caption>
+                  <caption>{t("tauxAdmissionAnnee")}</caption>
                   <tbody>
                     {annees.map((a) => (
                       <tr key={a.annee}>
@@ -411,9 +415,10 @@ function VueEnsemble({ stats }: { stats: Statistiques }) {
               </>
             ) : (
               <p className="text-sm text-fg-tertiary">
-                La sélection ne couvre qu’une année ({annees[0]?.annee}) : taux d’admission de{" "}
-                {pourcent(annees[0]?.tauxAdmission ?? null)}. Retirez le filtre d’année pour
-                comparer les années.
+                {t("uneSeuleAnnee", {
+                  annee: annees[0]?.annee ?? "",
+                  taux: pourcent(annees[0]?.tauxAdmission ?? null),
+                })}
               </p>
             )}
           </CardContent>
@@ -421,23 +426,23 @@ function VueEnsemble({ stats }: { stats: Statistiques }) {
 
         <Card>
           <CardHeader>
-            <CardTitle>Synthèse par filière</CardTitle>
-            <CardDescription>Délibérés et taux d’admission</CardDescription>
+            <CardTitle>{t("syntheseFiliere")}</CardTitle>
+            <CardDescription>{t("deliberesTauxAdmission")}</CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Filière</TableHead>
-                  <TableHead>Niveaux</TableHead>
-                  <TableHead className="text-right">Délibérés</TableHead>
-                  <TableHead>Taux d’admission</TableHead>
+                  <TableHead>{t("filiere")}</TableHead>
+                  <TableHead>{t("niveaux")}</TableHead>
+                  <TableHead className="text-right">{t("deliberes")}</TableHead>
+                  <TableHead>{t("tauxAdmission")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filieres.map((f) => (
                   <TableRow key={f.filiere ?? ""}>
-                    <TableCell className="font-medium">{f.filiere ?? "Sans filière"}</TableCell>
+                    <TableCell className="font-medium">{f.filiere ?? t("sansFiliere")}</TableCell>
                     <TableCell className="text-fg-tertiary">{f.niveaux.join(", ")}</TableCell>
                     <TableCell className="text-right tabular-nums">
                       {NOMBRE.format(f.deliberes)}

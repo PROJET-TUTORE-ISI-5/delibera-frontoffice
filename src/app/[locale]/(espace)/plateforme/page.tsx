@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { ExigerPermission } from "@/components/espace/acces";
@@ -7,7 +8,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TableauDeBordPlateforme } from "@/modules/ecoles/composants/tableau-de-bord-plateforme";
 import { lireUtilisationPlateforme } from "@/modules/ecoles/serveur";
 
-export const metadata: Metadata = { title: "Tableau de bord de la plateforme" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("ecoles.pages"))("titres.plateforme") };
+}
 
 /**
  * M2 – CU15 : tableau de bord de la console (SPEC.md du module ecoles). Réservé à

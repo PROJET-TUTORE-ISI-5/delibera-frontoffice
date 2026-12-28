@@ -4,6 +4,8 @@ import { Plus, X } from "lucide-react";
 import { useMemo } from "react";
 import { useFieldArray, useWatch, type UseFormReturn } from "react-hook-form";
 import type { z } from "zod";
+import { useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,6 +54,8 @@ export function ConditionsRegle({
   ues: readonly ComboboxOption[];
   lectureSeule: boolean;
 }) {
+  const texte = useTexte();
+  const t = useTranslations("regles.ecrans");
   const conditions = useFieldArray({ control: formulaire.control, name: "conditions" });
   const valeurs = useWatch({ control: formulaire.control, name: "conditions" });
   const erreurListe =
@@ -62,11 +66,8 @@ export function ConditionsRegle({
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <CardTitle>Conditions</CardTitle>
-          <CardDescription>
-            Une condition dérogeable avec un seuil limite ouvre une marge de décision au jury ; sans
-            seuil limite, elle n’en ouvre aucune.
-          </CardDescription>
+          <CardTitle>{t("conditions")}</CardTitle>
+          <CardDescription>{t("conditionsDetail")}</CardDescription>
         </div>
         <FormField
           control={formulaire.control}
@@ -74,7 +75,7 @@ export function ConditionsRegle({
           render={({ field }) => (
             <div className="flex items-center gap-3">
               <span id="libelle-combinaison" className="text-sm text-fg-secondary">
-                Combiner par
+                {t("combiner")}
               </span>
               <ToggleGroup
                 type="single"
@@ -86,7 +87,7 @@ export function ConditionsRegle({
               >
                 {OPERATEURS_LOGIQUES.map((o) => (
                   <ToggleGroupItem key={o} value={o}>
-                    {COMBINAISON[o]}
+                    {texte(COMBINAISON[o])}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
@@ -97,12 +98,12 @@ export function ConditionsRegle({
       <CardContent className="flex flex-col gap-3">
         <div className={`hidden px-3 text-xs text-fg-tertiary ${GRILLE}`} aria-hidden>
           <span>#</span>
-          <span>Variable</span>
-          <span>Porte sur</span>
-          <span>Opérateur</span>
-          <span>Valeur</span>
-          <span>Dérogeable</span>
-          <span>Seuil limite</span>
+          <span>{t("variable")}</span>
+          <span>{t("porte")}</span>
+          <span>{t("operateur")}</span>
+          <span>{t("valeur")}</span>
+          <span>{t("derogeable")}</span>
+          <span>{t("seuilLimite")}</span>
           <span />
         </div>
 
@@ -136,7 +137,7 @@ export function ConditionsRegle({
             onClick={() => conditions.append(nouvelleCondition())}
           >
             <Plus />
-            Ajouter une condition
+            {t("ajouterCondition")}
           </Button>
         )}
       </CardContent>
@@ -163,6 +164,8 @@ function LigneCondition({
   lectureSeule: boolean;
   onRetirer?: () => void;
 }) {
+  const texte = useTexte();
+  const t = useTranslations("regles.ecrans");
   const numero = index + 1;
   const nom = <C extends string>(champ: C) => `conditions.${index}.${champ}` as const;
   const erreurs = formulaire.formState.errors.conditions?.[index];
@@ -209,14 +212,14 @@ function LigneCondition({
               disabled={lectureSeule}
             >
               <FormControl>
-                <SelectTrigger aria-label={`Variable de la condition ${numero}`}>
-                  <SelectValue placeholder="Choisir la variable" />
+                <SelectTrigger aria-label={t("variableCondition", { numero })}>
+                  <SelectValue placeholder={t("choisirVariable")} />
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
                 {VARIABLES_REGLE.map((v) => (
                   <SelectItem key={v} value={v}>
-                    {VARIABLE[v].libelle}
+                    {texte(VARIABLE[v].libelle)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -234,8 +237,8 @@ function LigneCondition({
             <FormItem>
               <Select value={field.value} onValueChange={field.onChange} disabled={lectureSeule}>
                 <FormControl>
-                  <SelectTrigger aria-label={`Niveau visé par la condition ${numero}`}>
-                    <SelectValue placeholder="Choisir le niveau" />
+                  <SelectTrigger aria-label={t("niveauViseCondition", { numero })}>
+                    <SelectValue placeholder={t("choisirNiveau")} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -261,9 +264,9 @@ function LigneCondition({
                   options={optionsUe}
                   value={field.value}
                   onValueChange={field.onChange}
-                  placeholder="Choisir une UE"
-                  searchPlaceholder="Rechercher une UE…"
-                  emptyText="Aucune UE : complétez le catalogue."
+                  placeholder={t("choisirUe")}
+                  searchPlaceholder={t("rechercherUe")}
+                  emptyText={t("aucuneUeCompletezCatalogue")}
                   aria-invalid={fieldState.invalid}
                   disabled={lectureSeule}
                 />
@@ -273,7 +276,7 @@ function LigneCondition({
           )}
         />
       ) : (
-        <Input disabled value="" placeholder="—" aria-label={`Porte sur (sans objet)`} />
+        <Input disabled value="" placeholder="—" aria-label={t("porteSansObjet")} />
       )}
 
       <FormField
@@ -287,14 +290,14 @@ function LigneCondition({
               disabled={lectureSeule || variable === "UE_VALIDEE"}
             >
               <FormControl>
-                <SelectTrigger aria-label={`Opérateur de la condition ${numero}`}>
+                <SelectTrigger aria-label={t("operateurCondition", { numero })}>
                   <SelectValue placeholder="…" />
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
                 {OPERATEURS_COMPARAISON.map((o) => (
                   <SelectItem key={o} value={o}>
-                    {OPERATEUR[o].libelle}
+                    {texte(OPERATEUR[o].libelle)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -312,13 +315,13 @@ function LigneCondition({
             {variable === "UE_VALIDEE" ? (
               <Select value={field.value} onValueChange={field.onChange} disabled={lectureSeule}>
                 <FormControl>
-                  <SelectTrigger aria-label={`Valeur de la condition ${numero}`}>
+                  <SelectTrigger aria-label={t("valeurCondition", { numero })}>
                     <SelectValue placeholder="…" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value="1">Oui</SelectItem>
-                  <SelectItem value="0">Non</SelectItem>
+                  <SelectItem value="1">{t("oui")}</SelectItem>
+                  <SelectItem value="0">{t("non")}</SelectItem>
                 </SelectContent>
               </Select>
             ) : (
@@ -328,7 +331,7 @@ function LigneCondition({
                   inputMode="decimal"
                   autoComplete="off"
                   disabled={lectureSeule}
-                  aria-label={`Valeur de la condition ${numero}`}
+                  aria-label={t("valeurCondition", { numero })}
                   rightItem={variable === "MOYENNE_ANNUELLE" ? "/ 20" : undefined}
                 />
               </FormControl>
@@ -351,11 +354,11 @@ function LigneCondition({
                   if (!coche) formulaire.setValue(nom("seuilLimite"), "", { shouldValidate: true });
                 }}
                 disabled={lectureSeule}
-                aria-label={`Condition ${numero} dérogeable`}
+                aria-label={t("conditionDerogeable", { numero })}
               />
             </FormControl>
             <span className="text-sm text-fg-secondary" aria-hidden>
-              {field.value ? "Oui" : "Non"}
+              {field.value ? t("oui") : t("non")}
             </span>
           </FormItem>
         )}
@@ -373,7 +376,7 @@ function LigneCondition({
                 autoComplete="off"
                 placeholder={derogeable ? "" : "—"}
                 disabled={lectureSeule || !derogeable}
-                aria-label={`Seuil limite de la condition ${numero}`}
+                aria-label={t("seuilLimiteCondition", { numero })}
               />
             </FormControl>
             <FormMessage />
@@ -387,7 +390,7 @@ function LigneCondition({
           variant="ghost-muted"
           size="icon"
           onClick={onRetirer}
-          aria-label={`Retirer la condition ${numero}`}
+          aria-label={t("retirerCondition", { numero })}
         >
           <X />
         </Button>

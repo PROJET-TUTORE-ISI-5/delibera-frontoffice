@@ -3,6 +3,9 @@
 import { Pencil, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
+import { useFormatage } from "@/i18n/formatage";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +22,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { List, ListItem } from "@/components/ui/list-item";
 import { PageHeader } from "@/components/ui/page-header";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
-import { formaterDate, formaterDateHeure } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
 
 import {
@@ -36,14 +38,16 @@ import { DialogueModificationEcole } from "./dialogue-modification-ecole";
 import { DialogueReactivation } from "./dialogue-reactivation";
 import { DialogueSuspension } from "./dialogue-suspension";
 
-const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
-
 /**
  * CU15 – Fiche d'une école (maquette « Console – fiche d'une école ») : bandeau de suspension,
  * informations, administrateur initial, utilisation et historique. Des volumes seulement : ni
  * note, ni décision, ni identité d'étudiant (BNF13).
  */
 export function FicheEcole({ fiche }: { fiche: Fiche }) {
+  const texte = useTexte();
+  const { formaterDate, formaterDateHeure } = useFormatage();
+  const t = useTranslations("ecoles.ecrans");
+  const langue = useLocale();
   const { ecole, administrateur, utilisation, historique } = fiche;
   const [dialogue, setDialogue] = useState<"modifier" | "suspendre" | "reactiver" | null>(null);
   const fermer = () => setDialogue(null);
@@ -62,13 +66,13 @@ export function FicheEcole({ fiche }: { fiche: Fiche }) {
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href={ROUTES.plateforme}>Plateforme</Link>
+                  <Link href={ROUTES.plateforme}>{t("plateforme")}</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href={ROUTES.ecoles}>Écoles clientes</Link>
+                  <Link href={ROUTES.ecoles}>{t("ecolesClientes")}</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
@@ -82,7 +86,7 @@ export function FicheEcole({ fiche }: { fiche: Fiche }) {
           <span className="inline-flex flex-wrap items-center gap-2">
             {ecole.nom}
             <Badge variant={STATUT_ECOLE[ecole.statut].variante}>
-              {STATUT_ECOLE[ecole.statut].libelle}
+              {texte(STATUT_ECOLE[ecole.statut].libelle)}
             </Badge>
           </span>
         }
@@ -91,16 +95,16 @@ export function FicheEcole({ fiche }: { fiche: Fiche }) {
           <>
             <Button variant="secondary" onClick={() => setDialogue("modifier")}>
               <Pencil aria-hidden />
-              Modifier
+              {t("modifier")}
             </Button>
             {ecole.statut === "ACTIVE" ? (
               <Button variant="destructive" onClick={() => setDialogue("suspendre")}>
-                Suspendre l’école
+                {t("suspendreEcole")}
               </Button>
             ) : (
               <Button variant="primary" onClick={() => setDialogue("reactiver")}>
                 <RefreshCw aria-hidden />
-                Réactiver l’école
+                {t("reactiverEcole")}
               </Button>
             )}
           </>
@@ -111,14 +115,14 @@ export function FicheEcole({ fiche }: { fiche: Fiche }) {
         <Alert variant="warning" role="note">
           <AlertTitle>
             {suspension
-              ? `Suspendue depuis le ${formaterDate(suspension.date, fuseau)}`
-              : "École suspendue"}
+              ? t("suspendueDepuis", { date: formaterDate(suspension.date, fuseau) })
+              : t("ecoleSuspendue2")}
           </AlertTitle>
           <AlertDescription>
-            {suspension?.motif ? `Motif : ${suspension.motif} ` : null}
+            {suspension?.motif ? t("motif3", { motif: suspension.motif }) : null}
             {utilisation.comptes.total > 0
-              ? `Ses ${pluriel(utilisation.comptes.total, "compte")} ne peuvent plus se connecter ; ses données sont conservées.`
-              : "Ses données sont conservées."}
+              ? t("comptesBloques", { n: utilisation.comptes.total })
+              : t("sesDonneesConservees")}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -127,27 +131,24 @@ export function FicheEcole({ fiche }: { fiche: Fiche }) {
         <div className="flex flex-col gap-6">
           <Card>
             <CardHeader>
-              <CardTitle>Informations</CardTitle>
-              <CardDescription>
-                Fixées à la création ; l’administrateur de l’école modifie ensuite le nom, le sigle,
-                le fuseau et la double authentification.
-              </CardDescription>
+              <CardTitle>{t("informations")}</CardTitle>
+              <CardDescription>{t("informationsDetail")}</CardDescription>
             </CardHeader>
             <CardContent>
               <List>
                 <ListItem
-                  label="Code"
-                  description="Unique sur la plateforme, non modifiable"
+                  label={t("code")}
+                  description={t("uniquePlateformeNonModifiable")}
                   value={ecole.code}
                 />
-                <ListItem label="Sigle" value={ecole.sigle} />
-                <ListItem label="Nom" value={ecole.nom} />
+                <ListItem label={t("sigle")} value={ecole.sigle} />
+                <ListItem label={t("nom")} value={ecole.nom} />
                 <li className="py-3">
                   <label
                     htmlFor="fiche-logo"
                     className="mb-2 block text-sm font-medium text-fg-primary"
                   >
-                    Logo
+                    {t("logo")}
                   </label>
                   <ChampLogo
                     id="fiche-logo"
@@ -156,20 +157,23 @@ export function FicheEcole({ fiche }: { fiche: Fiche }) {
                     sigle={ecole.sigle}
                   />
                 </li>
-                <ListItem label="Fuseau horaire" value={ecole.fuseauHoraire} />
+                <ListItem label={t("fuseauHoraire")} value={ecole.fuseauHoraire} />
                 <ListItem
-                  label="Double authentification"
-                  value={ecole.doubleAuthentification ? "Exigée" : "Non exigée"}
+                  label={t("doubleAuthentification")}
+                  value={ecole.doubleAuthentification ? t("exigee") : t("nonExigee")}
                 />
-                <ListItem label="Date d’adhésion" value={formaterDate(ecole.dateAdhesion, "UTC")} />
+                <ListItem
+                  label={t("dateAdhesion")}
+                  value={formaterDate(ecole.dateAdhesion, "UTC")}
+                />
               </List>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Administrateur de l’école</CardTitle>
-              <CardDescription>Premier compte, créé avec l’école.</CardDescription>
+              <CardTitle>{t("administrateurEcole")}</CardTitle>
+              <CardDescription>{t("premierCompteCreeAvec")}</CardDescription>
             </CardHeader>
             <CardContent>
               {administrateur ? (
@@ -177,25 +181,25 @@ export function FicheEcole({ fiche }: { fiche: Fiche }) {
                   <ListItem
                     label={`${administrateur.prenom} ${administrateur.nom}`}
                     description={administrateur.email}
-                    value={STATUT_COMPTE[administrateur.statut] ?? administrateur.statut}
+                    value={texte(STATUT_COMPTE[administrateur.statut] ?? administrateur.statut)}
                   />
                   <ListItem
-                    label="Dernière connexion"
+                    label={t("derniereConnexion")}
                     value={
                       administrateur.derniereConnexion
                         ? formaterDateHeure(administrateur.derniereConnexion, fuseau)
-                        : "Jamais"
+                        : t("jamais")
                     }
                   />
                   <ListItem
-                    label="Application d’authentification"
+                    label={t("applicationAuthentification")}
                     value={
-                      administrateur.applicationEnregistree ? "Enregistrée" : "Non enregistrée"
+                      administrateur.applicationEnregistree ? t("enregistree") : t("nonEnregistree")
                     }
                   />
                 </List>
               ) : (
-                <p className="text-sm text-fg-tertiary">Aucun compte pour cette école.</p>
+                <p className="text-sm text-fg-tertiary">{t("aucunCompteEcole")}</p>
               )}
             </CardContent>
           </Card>
@@ -204,31 +208,35 @@ export function FicheEcole({ fiche }: { fiche: Fiche }) {
         <div className="flex flex-col gap-6">
           <Card>
             <CardHeader>
-              <CardTitle>Utilisation</CardTitle>
-              <CardDescription>Volumes seulement, sans donnée académique.</CardDescription>
+              <CardTitle>{t("utilisation")}</CardTitle>
+              <CardDescription>{t("volumesSeulementSansDonnee")}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <List>
                 <ListItem
-                  label="Comptes"
-                  description={detailComptes(utilisation.comptes)}
+                  label={t("comptes")}
+                  description={texte(detailComptes(utilisation.comptes))}
                   value={utilisation.comptes.total}
                 />
                 <ListItem
-                  label="Connexions réussies"
-                  description="sur les 30 derniers jours"
+                  label={t("connexionsReussies")}
+                  description={t("t30DerniersJours")}
                   value={utilisation.connexions30Jours}
                 />
-                <ListItem label="Délibérations" description="tous statuts" value={deliberations} />
                 <ListItem
-                  label="Documents stockés"
-                  description="PV, listes et relevés"
-                  value={formaterVolume(utilisation.volumeDocumentsOctets)}
+                  label={t("deliberations")}
+                  description={t("tousStatuts")}
+                  value={deliberations}
+                />
+                <ListItem
+                  label={t("documentsStockes")}
+                  description={t("pvListesReleves")}
+                  value={formaterVolume(utilisation.volumeDocumentsOctets, langue)}
                 />
               </List>
               {utilisation.sourcesEnAttente.length > 0 ? (
                 <p className="text-xs text-fg-tertiary">
-                  Pas encore disponibles, comptés à 0 : {utilisation.sourcesEnAttente.join(", ")}.
+                  {t("sourcesEnAttente", { sources: utilisation.sourcesEnAttente.join(", ") })}
                 </p>
               ) : null}
             </CardContent>
@@ -236,29 +244,29 @@ export function FicheEcole({ fiche }: { fiche: Fiche }) {
 
           <Card>
             <CardHeader>
-              <CardTitle>Historique de l’école</CardTitle>
-              <CardDescription>Actions de la plateforme, de la plus récente.</CardDescription>
+              <CardTitle>{t("historiqueEcole")}</CardTitle>
+              <CardDescription>{t("actionsPlateformePlusRecente")}</CardDescription>
             </CardHeader>
             <CardContent>
               {historique.length > 0 ? (
-                <Timeline aria-label="Historique de l’école">
+                <Timeline aria-label={t("historiqueEcole")}>
                   {historique.map((h, i) => {
                     const { libelle, ton } = actionEcole(h.action);
                     return (
                       <TimelineItem
                         key={`${h.action}-${h.date}-${i}`}
                         tone={ton}
-                        title={libelle}
+                        title={texte(libelle)}
                         time={formaterDate(h.date, fuseau)}
                       >
                         {h.resume ? <p>{h.resume}</p> : null}
-                        {h.motif ? <p>Motif : {h.motif}</p> : null}
+                        {h.motif ? <p>{t("motif2", { motif: h.motif })}</p> : null}
                       </TimelineItem>
                     );
                   })}
                 </Timeline>
               ) : (
-                <p className="text-sm text-fg-tertiary">Aucune action enregistrée.</p>
+                <p className="text-sm text-fg-tertiary">{t("aucuneActionEnregistree")}</p>
               )}
             </CardContent>
           </Card>

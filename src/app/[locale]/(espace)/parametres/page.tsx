@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -15,22 +16,25 @@ import { lireAnnees } from "@/modules/referentiel/serveur";
 import { EcranParametres } from "@/modules/regles/composants/ecran-parametres";
 import { lireJeuxParametres } from "@/modules/regles/serveur";
 
-export const metadata: Metadata = { title: "Paramètres de délibération" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("regles.pages"))("titres.parametres") };
+}
 
 /** M4 – CU13 : jeux de paramètres de délibération (SPEC.md du module regles), PARAM_GERER. */
-export default function PageParametres() {
+export default async function PageParametres() {
+  const t = await getTranslations("regles.pages");
   return (
     <PageContainer>
       <PageHeader
-        title="Règles et paramètres"
-        description="Règles de passage d’un niveau au suivant et paramètres de délibération."
+        title={t("reglesEtParametres")}
+        description={t("description")}
         actions={
           <Link
             href={ROUTES.nouveauJeuParametres}
             className={buttonVariants({ variant: "primary" })}
           >
             <Plus />
-            Nouveau jeu de paramètres
+            {t("nouveauJeu")}
           </Link>
         }
       />

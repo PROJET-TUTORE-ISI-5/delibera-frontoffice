@@ -1,9 +1,11 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
+import { useTranslations } from "next-intl";
+import { traduireEntree, useTexte } from "@/i18n/texte";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -37,19 +39,18 @@ const TEXTES: Record<
   { nouveau: string; modifier: string; description: string; cree: string; enregistre: string }
 > = {
   ues: {
-    nouveau: "Nouvelle UE",
-    modifier: "Modifier l’UE",
-    description:
-      "Unité d’enseignement du catalogue de l’école, programmée ensuite dans les maquettes.",
-    cree: "créée",
-    enregistre: "enregistrée",
+    nouveau: "referentiel.ecrans.textesCatalogue.ues.nouveau",
+    modifier: "referentiel.ecrans.textesCatalogue.ues.modifier",
+    description: "referentiel.ecrans.textesCatalogue.ues.description",
+    cree: "referentiel.ecrans.textesCatalogue.ues.cree",
+    enregistre: "referentiel.ecrans.textesCatalogue.ues.enregistre",
   },
   ecs: {
-    nouveau: "Nouvel EC",
-    modifier: "Modifier l’EC",
-    description: "Élément constitutif du catalogue de l’école, rattaché aux UE dans les maquettes.",
-    cree: "créé",
-    enregistre: "enregistré",
+    nouveau: "referentiel.ecrans.textesCatalogue.ecs.nouveau",
+    modifier: "referentiel.ecrans.textesCatalogue.ecs.modifier",
+    description: "referentiel.ecrans.textesCatalogue.ecs.description",
+    cree: "referentiel.ecrans.textesCatalogue.ecs.cree",
+    enregistre: "referentiel.ecrans.textesCatalogue.ecs.enregistre",
   },
 };
 
@@ -64,11 +65,13 @@ export function DialogueElementCatalogue({
   element?: ElementCatalogueVue;
   onFermer: () => void;
 }) {
+  const texte = useTexte();
+  const t = useTranslations("referentiel.ecrans");
   const [enCours, demarrer] = useTransition();
   const creation = !element;
-  const textes = TEXTES[catalogue];
+  const textes = traduireEntree(texte, TEXTES[catalogue]);
   const formulaire = useForm<ValeursCodeLibelle, unknown, Sortie>({
-    resolver: zodResolver(schemaCodeLibelle),
+    resolver: useResolveurZod(schemaCodeLibelle),
     defaultValues: { code: element?.code ?? "", libelle: element?.libelle ?? "" },
   });
 
@@ -114,7 +117,7 @@ export function DialogueElementCatalogue({
               name="code"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Code</FormLabel>
+                  <FormLabel required>{t("code")}</FormLabel>
                   <FormControl>
                     <Input autoComplete="off" autoFocus maxLength={20} {...field} />
                   </FormControl>
@@ -127,7 +130,7 @@ export function DialogueElementCatalogue({
               name="libelle"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Libellé</FormLabel>
+                  <FormLabel required>{t("libelle")}</FormLabel>
                   <FormControl>
                     <Input autoComplete="off" maxLength={150} {...field} />
                   </FormControl>
@@ -138,10 +141,10 @@ export function DialogueElementCatalogue({
 
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={onFermer} disabled={enCours}>
-                Annuler
+                {t("annuler")}
               </Button>
               <Button type="submit" variant="primary" loading={enCours}>
-                {creation ? "Créer" : "Enregistrer"}
+                {creation ? t("creer") : t("enregistrer")}
               </Button>
             </DialogFooter>
           </form>

@@ -20,3 +20,21 @@ export function useTexte(): Texte {
 export function useTraducteurLibre(): TraducteurLibre {
   return useTranslations() as unknown as TraducteurLibre;
 }
+
+/** Traduit chaque texte d'une entrée de table (`{ titre: "module.cle", … }`) en gardant sa forme. */
+export function traduireEntree<T extends Record<string, string>>(texte: Texte, entree: T): T {
+  return Object.fromEntries(Object.entries(entree).map(([k, v]) => [k, texte(v)])) as T;
+}
+
+/** Configuration de graphique (ChartConfig) dont les libellés sont des clés : libellés traduits. */
+export function traduireConfig<T extends Record<string, { label?: string; color?: string }>>(
+  texte: Texte,
+  config: T,
+): T {
+  return Object.fromEntries(
+    Object.entries(config).map(([cle, serie]) => [
+      cle,
+      serie.label === undefined ? serie : { ...serie, label: texte(serie.label) },
+    ]),
+  ) as T;
+}

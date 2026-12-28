@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { appelerApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
+import { traduireResultat } from "@/i18n/serveur";
 import { config } from "@/lib/config";
 import { ROUTES } from "@/lib/routes";
 
@@ -79,18 +80,18 @@ import {
  * La session fictive lève les mêmes erreurs que l'API (fictif.ts), traitées de la même façon.
  */
 
-const MESSAGE_CODE_CYCLE = "Ce code est déjà utilisé par un autre cycle de l’école.";
-const MESSAGE_CODE_NIVEAU = "Ce code est déjà utilisé par un autre niveau de l’école.";
-const MESSAGE_DEJA_PRECEDE = "Ce niveau suit déjà un autre niveau : un niveau n’a qu’un précédent.";
-const MESSAGE_BOUCLE = "Ce choix ferait revenir la chaîne des niveaux suivants sur elle-même.";
-const MESSAGE_INVALIDE = "Certaines informations sont invalides.";
+const MESSAGE_CODE_CYCLE = "referentiel.serveur.codeDejaUtiliseAutre";
+const MESSAGE_CODE_NIVEAU = "referentiel.serveur.codeDejaUtiliseAutre2";
+const MESSAGE_DEJA_PRECEDE = "referentiel.serveur.niveauSuitDejaAutre";
+const MESSAGE_BOUCLE = "referentiel.serveur.choixFeraitRevenirChaine";
+const MESSAGE_INVALIDE = "referentiel.serveur.certainesInformationsInvalides";
 const INTROUVABLE: ResultatReferentiel = {
   ok: false,
-  message: "Ce cycle ou ce niveau n’existe plus. La page a été rechargée.",
+  message: "referentiel.serveur.cycleOuNiveauExiste",
 };
 const DISPARU: ResultatReferentiel = {
   ok: false,
-  message: "Cet élément n’existe plus. La page a été rechargée.",
+  message: "referentiel.serveur.cetElementExistePlus",
 };
 
 function surChamp(champ: string, message: string): ResultatReferentiel {
@@ -114,89 +115,95 @@ const TRADUCTIONS: Traductions = {
   // Années, semestres, sessions
   CODE_ANNEE_DEJA_UTILISE: {
     champ: "code",
-    message: "Ce code est déjà utilisé par une autre année de l’école.",
+    message: "referentiel.serveur.codeDejaUtiliseAutre3",
   },
-  DATES_INVALIDES: { champ: "dateFin", message: "La date de fin doit suivre la date de début." },
+  DATES_INVALIDES: { champ: "dateFin", message: "referentiel.serveur.dateFinDoitSuivre" },
   TRANSITION_ANNEE_INVALIDE: {
-    message: "Ce changement de statut n’est plus possible. La page a été rechargée.",
+    message: "referentiel.serveur.changementStatutPlusPossible",
     detail: true,
   },
   ANNEE_NON_MODIFIABLE: {
-    message: "Cette année est clôturée ou archivée : elle ne change plus.",
+    message: "referentiel.serveur.anneeClotureeOuArchivee",
     detail: true,
   },
   RANG_SEMESTRE_DEJA_UTILISE: {
     champ: "rang",
-    message: "Ce rang est déjà pris par un autre semestre de l’année.",
+    message: "referentiel.serveur.rangDejaPrisAutre",
   },
-  RANG_INVALIDE: { champ: "rang", message: "Le rang commence à 1." },
-  SESSION_DEJA_DEFINIE: { champ: "type", message: "L’année a déjà une session de ce type." },
+  RANG_INVALIDE: { champ: "rang", message: "referentiel.serveur.rangCommence1" },
+  SESSION_DEJA_DEFINIE: { champ: "type", message: "referentiel.serveur.anneeDejaSessionType" },
   // Filières, spécialités, classes
   CODE_FILIERE_DEJA_UTILISE: {
     champ: "code",
-    message: "Ce code est déjà utilisé par une autre filière de l’école.",
+    message: "referentiel.serveur.codeDejaUtiliseAutre4",
   },
   CODE_SPECIALITE_DEJA_UTILISE: {
     champ: "code",
-    message: "Ce code est déjà utilisé par une autre spécialité de l’école.",
+    message: "referentiel.serveur.codeDejaUtiliseAutre5",
   },
-  NIVEAUX_OBLIGATOIRES: { champ: "niveauIds", message: "Choisissez au moins un niveau couvert." },
+  NIVEAUX_OBLIGATOIRES: {
+    champ: "niveauIds",
+    message: "referentiel.serveur.choisissezMoinsNiveauCouvert",
+  },
   NIVEAU_HORS_CYCLE: {
     champ: "niveauIds",
-    message: "Un niveau choisi n’appartient pas au cycle de la filière.",
+    message: "referentiel.serveur.niveauChoisiAppartientCycle",
     detail: true,
   },
   NIVEAU_UTILISE: {
     champ: "niveauIds",
-    message: "Une classe ou une maquette relie encore la filière à un niveau retiré.",
+    message: "referentiel.serveur.classeOuMaquetteRelie",
     detail: true,
   },
   LIBELLE_CLASSE_DEJA_UTILISE: {
     champ: "libelle",
-    message: "L’année a déjà une classe de ce libellé.",
+    message: "referentiel.serveur.anneeDejaClasseLibelle",
   },
   FILIERE_NE_COUVRE_PAS_NIVEAU: {
     champ: "filiereId",
-    message: "La filière ne couvre pas ce niveau.",
+    message: "referentiel.serveur.filiereCouvreNiveau",
     detail: true,
   },
   SPECIALITE_HORS_FILIERE: {
     champ: "specialiteId",
-    message: "La spécialité n’appartient pas à la filière.",
+    message: "referentiel.serveur.specialiteAppartientFiliere",
     detail: true,
   },
   // Catalogue
   CODE_UE_DEJA_UTILISE: {
     champ: "code",
-    message: "Ce code est déjà utilisé par une autre UE de l’école.",
+    message: "referentiel.serveur.codeDejaUtiliseAutre6",
   },
   CODE_EC_DEJA_UTILISE: {
     champ: "code",
-    message: "Ce code est déjà utilisé par un autre EC de l’école.",
+    message: "referentiel.serveur.codeDejaUtiliseAutre7",
   },
   // Maquettes
   MAQUETTE_DEJA_DEFINIE: {
     champ: "ueId",
-    message: "Cette UE est déjà programmée à ce niveau et à ce semestre.",
+    message: "referentiel.serveur.ueDejaProgrammeeNiveau",
   },
-  FILIERES_OBLIGATOIRES: { champ: "filiereIds", message: "Choisissez au moins une filière." },
-  ENSEIGNEMENTS_OBLIGATOIRES: { message: "Ajoutez au moins un enseignement." },
-  EC_EN_DOUBLE: { message: "Le même EC figure deux fois dans l’UE.", detail: true },
-  CREDITS_INVALIDES: { message: "Les crédits d’un enseignement sont positifs.", detail: true },
+  FILIERES_OBLIGATOIRES: {
+    champ: "filiereIds",
+    message: "referentiel.serveur.choisissezMoinsFiliere",
+  },
+  ENSEIGNEMENTS_OBLIGATOIRES: { message: "referentiel.serveur.ajoutezMoinsEnseignement" },
+  EC_EN_DOUBLE: { message: "referentiel.serveur.memeEcFigureDeux", detail: true },
+  CREDITS_INVALIDES: { message: "referentiel.serveur.creditsEnseignementPositifs", detail: true },
   TYPES_EVALUATION_OBLIGATOIRES: {
-    message: "Chaque enseignement a au moins un type d’évaluation.",
+    message: "referentiel.serveur.chaqueEnseignementMoinsType",
     detail: true,
   },
   LIBELLE_EVALUATION_EN_DOUBLE: {
-    message: "Deux types d’évaluation d’un enseignement ont le même libellé.",
+    message: "referentiel.serveur.deuxTypesEvaluationEnseignement",
     detail: true,
   },
   POURCENTAGE_INVALIDE: {
-    message: "Un pourcentage est compris entre 0 (exclu) et 100.",
+    message: "referentiel.serveur.pourcentageComprisEntre0",
     detail: true,
   },
   POURCENTAGES_INVALIDES: {
-    message: "Les pourcentages CC, TP et SN d’un enseignement doivent totaliser 100.",
+    message: "referentiel.serveur.pourcentagesCcTpSn",
     detail: true,
   },
 };
@@ -220,7 +227,7 @@ function echec(
   introuvable: ResultatReferentiel = DISPARU,
 ): ResultatReferentiel {
   if (!estErreurApi(erreur)) {
-    return { ok: false, message: "Une erreur inattendue est survenue. Réessayez." };
+    return { ok: false, message: "referentiel.serveur.erreurInattendueSurvenueReessayez" };
   }
   const traduction = erreur.code
     ? (surcharges[erreur.code] ?? TRADUCTIONS[erreur.code])
@@ -236,7 +243,11 @@ function echec(
   if (erreur.status === 400) {
     return { ok: false, message: MESSAGE_INVALIDE, erreurs: erreur.erreursParChamp };
   }
-  return { ok: false, message: erreur.messageUtilisateur, erreurs: erreur.erreursParChamp };
+  return {
+    ok: false,
+    message: erreur.probleme.detail ?? `erreursApi.statuts.${erreur.status}`,
+    erreurs: erreur.erreursParChamp,
+  };
 }
 
 const RESULTATS_FICTIFS: Record<EchecFictif, ResultatReferentiel> = {
@@ -283,7 +294,7 @@ async function executer(
 // --- Lot A : cycles et niveaux ---
 
 /** Création (id null) ou modification d'un cycle. */
-export async function enregistrerCycle(
+async function enregistrerCycleBrut(
   id: number | null,
   valeurs: ValeursCycle,
 ): Promise<ResultatReferentiel> {
@@ -312,7 +323,7 @@ export async function enregistrerCycle(
 }
 
 /** Création (id null) ou modification d'un niveau, niveau suivant compris. */
-export async function enregistrerNiveau(
+async function enregistrerNiveauBrut(
   id: number | null,
   valeurs: ValeursNiveau,
 ): Promise<ResultatReferentiel> {
@@ -343,7 +354,7 @@ export async function enregistrerNiveau(
 // --- Lot B : années, semestres, sessions ---
 
 /** Création d'une année (statut EN_PREPARATION). Code et dates ne changent plus ensuite. */
-export async function creerAnnee(valeurs: ValeursAnnee): Promise<ResultatReferentiel> {
+async function creerAnneeBrut(valeurs: ValeursAnnee): Promise<ResultatReferentiel> {
   const lecture = schemaAnnee.safeParse(valeurs);
   if (!lecture.success) return invalide(lecture.error.issues);
   const donnees = lecture.data;
@@ -357,7 +368,7 @@ export async function creerAnnee(valeurs: ValeursAnnee): Promise<ResultatReferen
 const transitionAnnee = z.enum(TRANSITIONS_ANNEE);
 
 /** Ouverture, clôture ou archivage d'une année (POST /annees-academiques/{id}/<transition>). */
-export async function changerStatutAnnee(
+async function changerStatutAnneeBrut(
   anneeId: number,
   transition: TransitionAnnee,
 ): Promise<ResultatReferentiel> {
@@ -371,7 +382,7 @@ export async function changerStatutAnnee(
   );
 }
 
-export async function ajouterSemestre(
+async function ajouterSemestreBrut(
   anneeId: number,
   valeurs: ValeursSemestre,
 ): Promise<ResultatReferentiel> {
@@ -389,7 +400,7 @@ export async function ajouterSemestre(
   );
 }
 
-export async function ajouterSession(
+async function ajouterSessionBrut(
   anneeId: number,
   valeurs: ValeursSession,
 ): Promise<ResultatReferentiel> {
@@ -414,7 +425,7 @@ export async function ajouterSession(
  * PUT /filieres/{id} (code, libellé), puis PUT /filieres/{id}/niveaux. Les deux remplacent : en cas
  * de refus des niveaux, un nouvel envoi du même formulaire est sans risque.
  */
-export async function enregistrerFiliere(
+async function enregistrerFiliereBrut(
   id: number | null,
   valeurs: ValeursFiliere,
 ): Promise<ResultatReferentiel> {
@@ -443,7 +454,7 @@ export async function enregistrerFiliere(
 }
 
 /** Création (id null) ou modification (code, libellé) d'une spécialité. */
-export async function enregistrerSpecialite(
+async function enregistrerSpecialiteBrut(
   id: number | null,
   valeurs: ValeursSpecialite,
 ): Promise<ResultatReferentiel> {
@@ -474,7 +485,7 @@ export async function enregistrerSpecialite(
 // --- Lot B : classes ---
 
 /** Création (id null) ou modification d'une classe ; l'API ignore l'année à la modification. */
-export async function enregistrerClasse(
+async function enregistrerClasseBrut(
   id: number | null,
   valeurs: ValeursClasse,
 ): Promise<ResultatReferentiel> {
@@ -495,7 +506,7 @@ export async function enregistrerClasse(
 const catalogue = z.enum(CATALOGUES);
 
 /** Création (id null) ou modification d'une UE (/ues) ou d'un EC (/ecs). */
-export async function enregistrerElementCatalogue(
+async function enregistrerElementCatalogueBrut(
   type: Catalogue,
   id: number | null,
   valeurs: ValeursCodeLibelle,
@@ -519,7 +530,7 @@ export async function enregistrerElementCatalogue(
  * Programmation (id null) ou remplacement d'une UE de la maquette, envoyée entière. Les crédits ne
  * sont jamais envoyés : l'API les calcule.
  */
-export async function enregistrerMaquette(
+async function enregistrerMaquetteBrut(
   id: number | null,
   valeurs: ValeursMaquette,
 ): Promise<ResultatReferentiel> {
@@ -536,11 +547,85 @@ export async function enregistrerMaquette(
 }
 
 /** Suppression d'une UE de la maquette (refusée si l'année est clôturée ou archivée). */
-export async function supprimerMaquette(id: number): Promise<ResultatReferentiel> {
+async function supprimerMaquetteBrut(id: number): Promise<ResultatReferentiel> {
   if (!identifiant.safeParse(id).success) return DISPARU;
   return executer(() =>
     config.sessionFictive
       ? supprimerMaquetteFictive(id)
       : appelerApi<void>(`/maquettes/${id}`, { methode: "DELETE" }),
   );
+}
+
+// --- Points d'entrée : résultats traduits dans la langue de l'interface (décision 0019) ---
+
+export async function enregistrerCycle(
+  ...args: Parameters<typeof enregistrerCycleBrut>
+): Promise<ResultatReferentiel> {
+  return traduireResultat(await enregistrerCycleBrut(...args));
+}
+
+export async function enregistrerNiveau(
+  ...args: Parameters<typeof enregistrerNiveauBrut>
+): Promise<ResultatReferentiel> {
+  return traduireResultat(await enregistrerNiveauBrut(...args));
+}
+
+export async function creerAnnee(
+  ...args: Parameters<typeof creerAnneeBrut>
+): Promise<ResultatReferentiel> {
+  return traduireResultat(await creerAnneeBrut(...args));
+}
+
+export async function changerStatutAnnee(
+  ...args: Parameters<typeof changerStatutAnneeBrut>
+): Promise<ResultatReferentiel> {
+  return traduireResultat(await changerStatutAnneeBrut(...args));
+}
+
+export async function ajouterSemestre(
+  ...args: Parameters<typeof ajouterSemestreBrut>
+): Promise<ResultatReferentiel> {
+  return traduireResultat(await ajouterSemestreBrut(...args));
+}
+
+export async function ajouterSession(
+  ...args: Parameters<typeof ajouterSessionBrut>
+): Promise<ResultatReferentiel> {
+  return traduireResultat(await ajouterSessionBrut(...args));
+}
+
+export async function enregistrerFiliere(
+  ...args: Parameters<typeof enregistrerFiliereBrut>
+): Promise<ResultatReferentiel> {
+  return traduireResultat(await enregistrerFiliereBrut(...args));
+}
+
+export async function enregistrerSpecialite(
+  ...args: Parameters<typeof enregistrerSpecialiteBrut>
+): Promise<ResultatReferentiel> {
+  return traduireResultat(await enregistrerSpecialiteBrut(...args));
+}
+
+export async function enregistrerClasse(
+  ...args: Parameters<typeof enregistrerClasseBrut>
+): Promise<ResultatReferentiel> {
+  return traduireResultat(await enregistrerClasseBrut(...args));
+}
+
+export async function enregistrerElementCatalogue(
+  ...args: Parameters<typeof enregistrerElementCatalogueBrut>
+): Promise<ResultatReferentiel> {
+  return traduireResultat(await enregistrerElementCatalogueBrut(...args));
+}
+
+export async function enregistrerMaquette(
+  ...args: Parameters<typeof enregistrerMaquetteBrut>
+): Promise<ResultatReferentiel> {
+  return traduireResultat(await enregistrerMaquetteBrut(...args));
+}
+
+export async function supprimerMaquette(
+  ...args: Parameters<typeof supprimerMaquetteBrut>
+): Promise<ResultatReferentiel> {
+  return traduireResultat(await supprimerMaquetteBrut(...args));
 }

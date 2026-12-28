@@ -3,6 +3,8 @@
 import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -36,12 +38,13 @@ export function ApercuLogo({
   version?: number;
   className?: string;
 }) {
+  const t = useTranslations("ecoles.ecrans");
   if (logo) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- image servie par le relais, avec la session
       <img
         src={urlLogo(ecoleId, version)}
-        alt={`Logo de ${sigle}`}
+        alt={t("logo2", { sigle })}
         className={cn(
           "size-12 shrink-0 rounded-(--radius-row) border border-border-subtle bg-white object-contain",
           className,
@@ -80,6 +83,8 @@ export function ChampLogo({
   sigle: string;
   onChange?: (logo: boolean, version: number) => void;
 }) {
+  const texte = useTexte();
+  const t = useTranslations("ecoles.ecrans");
   const router = useRouter();
   const [logo, setLogo] = useState(initial);
   const [version, setVersion] = useState(0);
@@ -102,12 +107,12 @@ export function ChampLogo({
     demarrer(async () => {
       const resultat = await deposerLogo(fichier, ecoleId);
       if (!resultat.ok) {
-        setErreur(resultat.message);
+        setErreur(texte(resultat.message));
         return;
       }
       appliquer(true);
-      toast.success(logo ? "Logo remplacé" : "Logo déposé", {
-        description: "Il figure dans la barre supérieure, les documents et les e-mails.",
+      toast.success(logo ? t("logoRemplace") : t("logoDepose"), {
+        description: t("ilFigureDansBarre"),
       });
     });
   }
@@ -117,11 +122,11 @@ export function ChampLogo({
     demarrer(async () => {
       const resultat = await retirerLogo(ecoleId);
       if (!resultat.ok) {
-        setErreur(resultat.message);
+        setErreur(texte(resultat.message));
         return;
       }
       appliquer(false);
-      toast.success("Logo retiré", { description: "Le sigle le remplace." });
+      toast.success(t("logoRetire"), { description: t("sigleRemplace") });
     });
   }
 
@@ -131,9 +136,9 @@ export function ChampLogo({
         <ApercuLogo logo={logo} sigle={sigle} ecoleId={ecoleId} version={version} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-xs text-fg-tertiary">
           <span className="text-sm font-medium text-fg-primary">
-            {logo ? "Logo déposé" : "Aucun logo : le sigle est affiché"}
+            {logo ? t("logoDepose") : t("aucunLogoSigleAffiche")}
           </span>
-          PNG ou SVG carré, 1 Mo au plus.
+          {t("pngOuSvgCarre")}
         </div>
         {logo ? (
           <Button
@@ -144,7 +149,7 @@ export function ChampLogo({
             disabled={enCours}
           >
             <Trash2 />
-            Retirer
+            {t("retirer")}
           </Button>
         ) : null}
       </div>
@@ -155,33 +160,24 @@ export function ChampLogo({
         value={[]}
         onChange={deposer}
         disabled={enCours}
-        title={
-          enCours
-            ? "Envoi du logo…"
-            : logo
-              ? "Glissez un autre logo ici ou cliquez pour le remplacer"
-              : "Glissez le logo ici ou cliquez pour parcourir"
-        }
-        hint="Le fichier est contrôlé, puis enregistré aussitôt."
+        title={enCours ? t("envoiLogo") : logo ? t("glissezAutreLogoIci") : t("glissezLogoIciOu")}
+        hint={t("hintLogo")}
       />
       {erreur ? (
         <Alert variant="danger" role="alert">
-          <AlertDescription>{erreur} Le logo actuel reste en place.</AlertDescription>
+          <AlertDescription>{t("logoActuelRestePlace", { erreur })}</AlertDescription>
         </Alert>
       ) : null}
 
       <AlertDialog open={confirmation} onOpenChange={setConfirmation}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Retirer le logo ?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Le sigle {sigle} le remplace dans la barre supérieure, les nouveaux documents et les
-              e-mails. Les documents déjà générés gardent leur logo.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("retirerLogo")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("retirerLogoDetail", { sigle })}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={retirer}>Retirer le logo</AlertDialogAction>
+            <AlertDialogCancel>{t("annuler")}</AlertDialogCancel>
+            <AlertDialogAction onClick={retirer}>{t("retirerLogo2")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { AccesRefuse, ExigerPermission } from "@/components/espace/acces";
@@ -10,20 +11,20 @@ import { OngletEcole } from "@/modules/ecoles/composants/onglet-ecole";
 import { lireEcoleCourante } from "@/modules/ecoles/serveur";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Paramètres de l’école" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("ecoles.pages"))("titres.parametres") };
+}
 
 /**
  * M2 – Onglet « École » de « Règles et paramètres » (SPEC.md du module ecoles) : l'administrateur
  * d'école (PARAM_GERER) règle son école. Le compte de la plateforme n'a pas d'école : l'API lui
  * répondrait 403.
  */
-export default function PageParametresEcole() {
+export default async function PageParametresEcole() {
+  const t = await getTranslations("ecoles.pages");
   return (
     <PageContainer>
-      <PageHeader
-        title="Paramètres de l’école"
-        description="Identité, fuseau horaire et sécurité de votre école."
-      />
+      <PageHeader title={t("titres.parametres")} description={t("descParametres")} />
       <Suspense fallback={null}>
         <OngletsParametres actif="ecole" />
       </Suspense>

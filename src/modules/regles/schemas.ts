@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { cleMessage } from "@/i18n/cles";
+
 import {
   COMBINAISONS_CC,
   MODES_MOYENNE,
@@ -57,12 +59,15 @@ function messageSeuilLimite(
   seuil: string,
   valeur: string,
 ): string {
-  if (operateur === "DIFFERENT")
-    return "Une condition « ≠ » n’a pas de marge, donc pas de seuil limite.";
+  if (operateur === "DIFFERENT") return "regles.validation.conditionMargeDoncSeuil";
   if (operateur === "EGAL")
-    return `Le seuil limite (${seuil}) doit différer de la valeur de la condition (${valeur}).`;
-  const sens = operateur.startsWith("SUP") ? "inférieur" : "supérieur";
-  return `Le seuil limite (${seuil}) doit être ${sens} à la valeur de la condition (${valeur}).`;
+    return cleMessage("regles.validation.seuilDoitDifferer", { seuil, valeur });
+  return cleMessage(
+    operateur.startsWith("SUP")
+      ? "regles.validation.seuilDoitEtreInferieur"
+      : "regles.validation.seuilDoitEtreSuperieur",
+    { seuil, valeur },
+  );
 }
 
 export const schemaCondition = z
@@ -78,22 +83,25 @@ export const schemaCondition = z
   .superRefine((c, ctx) => {
     const signaler = (champ: string, message: string) =>
       ctx.addIssue({ code: "custom", path: [champ], message });
-    if (c.variable === "") signaler("variable", "Choisissez la variable.");
+    if (c.variable === "") signaler("variable", "regles.validation.choisissezVariable");
     if (c.variable === "DETTE_NIVEAU" && c.niveauId === "") {
-      signaler("niveauId", "Condition incomplète : choisissez le niveau visé.");
+      signaler("niveauId", "regles.validation.conditionIncompleteChoisissezNiveau");
     }
     if (c.variable === "UE_VALIDEE" && c.ueId === "") {
-      signaler("ueId", "Condition incomplète : choisissez l’UE concernée.");
+      signaler("ueId", "regles.validation.conditionIncompleteChoisissezUe");
     }
-    if (c.operateur === "") signaler("operateur", "Choisissez l’opérateur.");
+    if (c.operateur === "") signaler("operateur", "regles.validation.choisissezOperateur");
     if (!DECIMAL.test(c.valeur)) {
-      signaler("valeur", c.valeur === "" ? "Saisissez la valeur." : "Saisissez un nombre.");
+      signaler(
+        "valeur",
+        c.valeur === "" ? "regles.validation.saisissezValeur" : "regles.validation.saisissezNombre",
+      );
     }
     if (c.seuilLimite === "") return;
     if (!c.derogeable) {
-      signaler("seuilLimite", "Un seuil limite ne vaut que pour une condition dérogeable.");
+      signaler("seuilLimite", "regles.validation.seuilLimiteVautCondition");
     } else if (!DECIMAL.test(c.seuilLimite)) {
-      signaler("seuilLimite", "Saisissez un nombre.");
+      signaler("seuilLimite", "regles.validation.saisissezNombre");
     } else if (
       c.operateur !== "" &&
       DECIMAL.test(c.valeur) &&
@@ -107,18 +115,18 @@ export const schemaRegle = z.object({
   code: z
     .string()
     .trim()
-    .regex(/^[A-Za-z0-9_-]{2,30}$/, { error: "De 2 à 30 lettres, chiffres, - ou _." }),
+    .regex(/^[A-Za-z0-9_-]{2,30}$/, { error: "regles.validation.t230LettresChiffres" }),
   libelle: z
     .string()
     .trim()
-    .min(1, { error: "Saisissez le libellé." })
-    .max(150, { error: "Le libellé compte au plus 150 caractères." }),
-  niveauId: identifiant("Choisissez le niveau de départ."),
+    .min(1, { error: "regles.validation.saisissezLibelle" })
+    .max(150, { error: "regles.validation.libelleComptePlus150" }),
+  niveauId: identifiant("regles.validation.choisissezNiveauDepart"),
   filiereId: identifiantFacultatif,
   specialiteId: identifiantFacultatif,
-  dateEffet: z.string().regex(DATE_ISO, { error: "Choisissez la date d’effet." }),
-  combinaison: z.enum(OPERATEURS_LOGIQUES, { error: "Choisissez ET ou OU." }),
-  conditions: z.array(schemaCondition).min(1, { error: "Ajoutez au moins une condition." }),
+  dateEffet: z.string().regex(DATE_ISO, { error: "regles.validation.choisissezDateEffet" }),
+  combinaison: z.enum(OPERATEURS_LOGIQUES, { error: "regles.validation.choisissezOuOu" }),
+  conditions: z.array(schemaCondition).min(1, { error: "regles.validation.ajoutezMoinsCondition" }),
 });
 
 export type ValeursCondition = z.input<typeof schemaCondition>;
@@ -168,12 +176,15 @@ export function versRegleRequete(valeurs: z.output<typeof schemaRegle>): Enregis
 
 // --- Jeu de paramètres (CU13) ---
 
-const note = (libelle: string) =>
+const note = (libelle: "noteValidation" | "noteEliminatoire") =>
   z
     .string()
     .trim()
-    .regex(DECIMAL, { error: `Saisissez la ${libelle} (10 ou 9,5).`, abort: true })
-    .refine((v) => nombre(v) <= 20, { error: "Une note est comprise entre 0 et 20." });
+    .regex(DECIMAL, {
+      error: cleMessage("regles.validation.saisissezNote", { libelle }),
+      abort: true,
+    })
+    .refine((v) => nombre(v) <= 20, { error: "regles.validation.noteCompriseEntre0" });
 
 const entier = (message: string) => z.string().trim().regex(ENTIER, { error: message });
 
@@ -182,31 +193,45 @@ const choix = <T extends readonly [string, ...string[]]>(valeurs: T, message: st
 
 export const schemaParametres = z
   .object({
-    anneeId: identifiant("Choisissez l’année académique."),
-    portee: choix(PORTEES_PARAMETRES, "Choisissez le type de portée."),
+    anneeId: identifiant("regles.validation.choisissezAnneeAcademique"),
+    portee: choix(PORTEES_PARAMETRES, "regles.validation.choisissezTypePortee"),
     cycleId: identifiantFacultatif,
     niveauId: identifiantFacultatif,
-    creditsAnnee: entier("Saisissez un nombre entier de crédits.").refine((v) => Number(v) > 0, {
-      error: "Les crédits d’une année sont positifs.",
-    }),
-    noteValidation: note("note de validation"),
-    noteEliminatoire: note("note éliminatoire"),
+    creditsAnnee: entier("regles.validation.saisissezNombreEntierCredits").refine(
+      (v) => Number(v) > 0,
+      {
+        error: "regles.validation.creditsAnneePositifs",
+      },
+    ),
+    noteValidation: note("noteValidation"),
+    noteEliminatoire: note("noteEliminatoire"),
     capitalisationEC: z.boolean(),
-    modeRattrapage: choix(MODES_RATTRAPAGE, "Choisissez le mode de rattrapage."),
-    modeMoyenne: choix(MODES_MOYENNE, "Choisissez le mode de moyenne."),
-    combinaisonCC: choix(COMBINAISONS_CC, "Choisissez la combinaison des contrôles continus."),
-    traitementAbsence: choix(TRAITEMENTS_ABSENCE, "Choisissez le traitement des absences."),
-    delaiReclamationJours: entier("Saisissez un nombre entier de jours."),
-    historiqueAnnees: entier("Saisissez un nombre entier d’années."),
+    modeRattrapage: choix(MODES_RATTRAPAGE, "regles.validation.choisissezModeRattrapage"),
+    modeMoyenne: choix(MODES_MOYENNE, "regles.validation.choisissezModeMoyenne"),
+    combinaisonCC: choix(
+      COMBINAISONS_CC,
+      "regles.validation.choisissezCombinaisonControlesContinus",
+    ),
+    traitementAbsence: choix(TRAITEMENTS_ABSENCE, "regles.validation.choisissezTraitementAbsences"),
+    delaiReclamationJours: entier("regles.validation.saisissezNombreEntierJours"),
+    historiqueAnnees: entier("regles.validation.saisissezNombreEntierAnnees"),
     presumerCreditsAnterieurs: z.boolean(),
     presumerTroncCommun: z.boolean(),
   })
   .superRefine((v, ctx) => {
     if (v.portee === "CYCLE" && v.cycleId === "") {
-      ctx.addIssue({ code: "custom", path: ["cycleId"], message: "Choisissez le cycle." });
+      ctx.addIssue({
+        code: "custom",
+        path: ["cycleId"],
+        message: "regles.validation.choisissezCycle",
+      });
     }
     if (v.portee === "NIVEAU" && v.niveauId === "") {
-      ctx.addIssue({ code: "custom", path: ["niveauId"], message: "Choisissez le niveau." });
+      ctx.addIssue({
+        code: "custom",
+        path: ["niveauId"],
+        message: "regles.validation.choisissezNiveau",
+      });
     }
     if (
       DECIMAL.test(v.noteValidation) &&
@@ -216,7 +241,10 @@ export const schemaParametres = z
       ctx.addIssue({
         code: "custom",
         path: ["noteEliminatoire"],
-        message: `La note éliminatoire (${v.noteEliminatoire}) doit être inférieure à la note de validation (${v.noteValidation}).`,
+        message: cleMessage("regles.validation.eliminatoireInferieure", {
+          eliminatoire: v.noteEliminatoire,
+          validation: v.noteValidation,
+        }),
       });
     }
   });

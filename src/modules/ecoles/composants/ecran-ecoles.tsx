@@ -3,6 +3,9 @@
 import { MoreHorizontal, Plus, ShieldCheck, ShieldOff } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
+import { useFormatage } from "@/i18n/formatage";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,7 +20,6 @@ import { FilterBar, FilterSearch } from "@/components/ui/filter";
 import { PageHeader } from "@/components/ui/page-header";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formaterDate } from "@/lib/format";
 import { routeFicheEcole } from "@/lib/routes";
 
 import {
@@ -34,9 +36,9 @@ import { DialogueReactivation } from "./dialogue-reactivation";
 import { DialogueSuspension } from "./dialogue-suspension";
 
 const FILTRES: { valeur: FiltreStatut; libelle: string }[] = [
-  { valeur: "TOUTES", libelle: "Toutes" },
-  { valeur: "ACTIVE", libelle: "Actives" },
-  { valeur: "SUSPENDUE", libelle: "Suspendues" },
+  { valeur: "TOUTES", libelle: "ecoles.ecrans.filtres.TOUTES" },
+  { valeur: "ACTIVE", libelle: "ecoles.ecrans.filtres.ACTIVE" },
+  { valeur: "SUSPENDUE", libelle: "ecoles.ecrans.filtres.SUSPENDUE" },
 ];
 
 /**
@@ -45,6 +47,9 @@ const FILTRES: { valeur: FiltreStatut; libelle: string }[] = [
  * Des volumes seulement (BNF13).
  */
 export function EcranEcoles({ ecoles }: { ecoles: Ecole[] }) {
+  const texte = useTexte();
+  const { formaterDate } = useFormatage();
+  const t = useTranslations("ecoles.ecrans");
   const [statut, setStatut] = useState<FiltreStatut>("TOUTES");
   const [recherche, setRecherche] = useState("");
   const [creation, setCreation] = useState(false);
@@ -60,7 +65,7 @@ export function EcranEcoles({ ecoles }: { ecoles: Ecole[] }) {
   const colonnes: DataGridColumn<Ecole>[] = [
     {
       id: "ecole",
-      header: "École",
+      header: t("ecole"),
       accessor: (e) => `${e.sigle} ${e.nom}`,
       cell: (e) => (
         <div className="flex min-w-0 items-center gap-3">
@@ -79,39 +84,41 @@ export function EcranEcoles({ ecoles }: { ecoles: Ecole[] }) {
     },
     {
       id: "statut",
-      header: "Statut",
-      accessor: (e) => STATUT_ECOLE[e.statut].libelle,
+      header: t("statut"),
+      accessor: (e) => texte(STATUT_ECOLE[e.statut].libelle),
       cell: (e) => (
-        <Badge variant={STATUT_ECOLE[e.statut].variante}>{STATUT_ECOLE[e.statut].libelle}</Badge>
+        <Badge variant={STATUT_ECOLE[e.statut].variante}>
+          {texte(STATUT_ECOLE[e.statut].libelle)}
+        </Badge>
       ),
     },
     {
       id: "adhesion",
-      header: "Adhésion",
+      header: t("adhesion"),
       accessor: (e) => e.dateAdhesion,
       // Date sans heure, déjà dans le fuseau de l'école : aucun décalage.
       cell: (e) => formaterDate(e.dateAdhesion, "UTC"),
     },
     {
       id: "double-authentification",
-      header: "Double authentification",
+      header: t("doubleAuthentification"),
       accessor: (e) => (e.doubleAuthentification ? 1 : 0),
       cell: (e) =>
         e.doubleAuthentification ? (
           <span className="inline-flex items-center gap-1 text-fg-secondary">
             <ShieldCheck className="size-3.5 text-status-success" aria-hidden />
-            Exigée
+            {t("exigee")}
           </span>
         ) : (
           <span className="inline-flex items-center gap-1 text-fg-tertiary">
             <ShieldOff className="size-3.5" aria-hidden />
-            Non exigée
+            {t("nonExigee")}
           </span>
         ),
     },
     {
       id: "comptes",
-      header: "Comptes",
+      header: t("comptes"),
       accessor: (e) => e.comptes?.total ?? -1,
       numeric: true,
       cell: (e) =>
@@ -120,37 +127,41 @@ export function EcranEcoles({ ecoles }: { ecoles: Ecole[] }) {
             <TooltipTrigger asChild>
               <span className="cursor-help tabular-nums">{e.comptes.total}</span>
             </TooltipTrigger>
-            <TooltipContent>{detailComptes(e.comptes)}</TooltipContent>
+            <TooltipContent>{texte(detailComptes(e.comptes))}</TooltipContent>
           </Tooltip>
         ) : (
-          <span className="text-fg-tertiary" aria-label="Nombre de comptes indisponible">
+          <span className="text-fg-tertiary" aria-label={t("nombreComptesIndisponible")}>
             —
           </span>
         ),
     },
     {
       id: "actions",
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only">{t("actions")}</span>,
       accessor: () => null,
       sortable: false,
       cell: (e) => (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost-muted" size="xs" aria-label={`Actions sur l’école ${e.sigle}`}>
+            <Button
+              variant="ghost-muted"
+              size="xs"
+              aria-label={t("actionsEcole", { sigle: e.sigle })}
+            >
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem asChild>
-              <Link href={routeFicheEcole(e.id)}>Voir la fiche</Link>
+              <Link href={routeFicheEcole(e.id)}>{t("voirFiche")}</Link>
             </DropdownMenuItem>
             {e.statut === "ACTIVE" ? (
               <DropdownMenuItem destructive onSelect={() => setASuspendre(e)}>
-                Suspendre l’école
+                {t("suspendreEcole")}
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem onSelect={() => setAReactiver(e)}>
-                Réactiver l’école
+                {t("reactiverEcole")}
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>
@@ -162,12 +173,12 @@ export function EcranEcoles({ ecoles }: { ecoles: Ecole[] }) {
   return (
     <>
       <PageHeader
-        title="Écoles clientes"
-        description="Chaque école est un client autonome de la plateforme : ses utilisateurs ne voient que ses données"
+        title={t("ecolesClientes")}
+        description={t("chaqueEcoleClientAutonome")}
         actions={
           <Button variant="primary" onClick={() => setCreation(true)}>
             <Plus />
-            Nouvelle école
+            {t("nouvelleEcole")}
           </Button>
         }
       />
@@ -178,18 +189,18 @@ export function EcranEcoles({ ecoles }: { ecoles: Ecole[] }) {
           variant="outline"
           value={statut}
           onValueChange={(v) => v && setStatut(v as FiltreStatut)}
-          aria-label="Statut des écoles"
+          aria-label={t("statutEcoles")}
         >
           {FILTRES.map((f) => (
             <ToggleGroupItem key={f.valeur} value={f.valeur}>
-              {f.libelle} ({nombres[f.valeur]})
+              {texte(f.libelle)} ({nombres[f.valeur]})
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
         <FilterSearch
           value={recherche}
           onValueChange={setRecherche}
-          placeholder="Code, sigle ou nom…"
+          placeholder={t("codeSigleOuNom")}
         />
       </FilterBar>
 
@@ -197,11 +208,9 @@ export function EcranEcoles({ ecoles }: { ecoles: Ecole[] }) {
         data={visibles}
         columns={colonnes}
         getRowId={(e) => String(e.id)}
-        emptyTitle={ecoles.length === 0 ? "Aucune école cliente" : "Aucune école"}
+        emptyTitle={ecoles.length === 0 ? t("aucuneEcoleCliente") : t("aucuneEcole")}
         emptyDescription={
-          ecoles.length === 0
-            ? "Créez la première école et son administrateur."
-            : "Aucune école ne correspond à ces filtres."
+          ecoles.length === 0 ? t("creezPremiereEcoleSon") : t("aucuneEcoleCorrespondCes")
         }
       />
 
