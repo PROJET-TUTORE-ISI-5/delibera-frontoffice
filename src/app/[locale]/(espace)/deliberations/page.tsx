@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -15,7 +16,9 @@ import { ListeDeliberations } from "@/modules/deliberation/composants/liste-deli
 import { lireDeliberations } from "@/modules/deliberation/serveur";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Délibérations" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("deliberation.pages"))("titres.deliberations") };
+}
 
 /** M7 – CU04 : délibérations visibles (périmètre et jurys de l'utilisateur, filtrés par l'API). */
 export default function PageDeliberations() {
@@ -34,17 +37,18 @@ export default function PageDeliberations() {
 }
 
 async function Contenu() {
+  const t = await getTranslations("deliberation.pages");
   const [moi, deliberations] = await Promise.all([lireMoi(), lireDeliberations()]);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Délibérations"
-        description="Une délibération par année et par niveau : pré-délibération, séance du jury, clôture."
+        title={t("titres.deliberations")}
+        description={t("descListe")}
         actions={
           aUneDesPermissions(moi, ["PREDELIB_LANCER"]) ? (
             <Link href={ROUTES.nouvelleDeliberation} className={buttonVariants()}>
               <Plus />
-              Nouvelle délibération
+              {t("titres.nouvelle")}
             </Link>
           ) : undefined
         }

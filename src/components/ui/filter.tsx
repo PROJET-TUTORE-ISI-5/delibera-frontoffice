@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { SearchIcon, XIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -13,7 +14,9 @@ const FilterBar = withRef(function FilterBar({ className, ...props }: React.Comp
   return <div data-slot="filter-bar" role="search" className={cn("flex flex-wrap items-center gap-2", className)} {...props} />;
 });
 
-function FilterSearch({ value, onValueChange, placeholder = "Matricule ou nom…", className }: { value: string; onValueChange: (v: string) => void; placeholder?: string; className?: string }) {
+function FilterSearch({ value, onValueChange, placeholder, className }: { value: string; onValueChange: (v: string) => void; placeholder?: string; className?: string }) {
+  const t = useTranslations("ui");
+  placeholder ??= t("rechercheMatricule");
   return (
     <Input
       className={cn("w-56", className)}
@@ -36,6 +39,7 @@ function FilterSearch({ value, onValueChange, placeholder = "Matricule ou nom…
 type ActiveFilter = { id: string; label: React.ReactNode };
 
 function ActiveFilters({ filters, onRemove, onClear, className }: { filters: ActiveFilter[]; onRemove: (id: string) => void; onClear?: () => void; className?: string }) {
+  const t = useTranslations("ui");
   if (!filters.length) return null;
   return (
     <div data-slot="active-filters" className={cn("flex flex-wrap items-center gap-1.5", className)}>
@@ -43,7 +47,7 @@ function ActiveFilters({ filters, onRemove, onClear, className }: { filters: Act
         <Chip key={f.id} variant="brand" onRemove={() => onRemove(f.id)}>{f.label}</Chip>
       ))}
       {onClear ? (
-        <button type="button" onClick={onClear} className="cursor-pointer px-1 text-xs text-fg-tertiary hover:text-fg-primary">Tout effacer</button>
+        <button type="button" onClick={onClear} className="cursor-pointer px-1 text-xs text-fg-tertiary hover:text-fg-primary">{t("toutEffacer")}</button>
       ) : null}
     </div>
   );

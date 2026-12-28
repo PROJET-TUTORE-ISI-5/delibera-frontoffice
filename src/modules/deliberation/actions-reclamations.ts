@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { messageErreurApi, texteServeur } from "@/i18n/serveur";
 import { appelerApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
@@ -27,16 +28,22 @@ type Echec = { ok: false; message: string; code?: string; champ?: "motif" };
 /** Codes dont le détail de l'API est le meilleur message. */
 const DETAIL = new Set(["RECLAMATION_INVALIDE", "TRANSITION_INTERDITE"]);
 
-function echec(erreur: unknown): Echec {
+async function echec(erreur: unknown): Promise<Echec> {
   if (!estErreurApi(erreur)) {
-    return { ok: false, message: "Une erreur inattendue est survenue. Réessayez." };
+    return { ok: false, message: await texteServeur("deliberation.serveur.inattendue") };
   }
   const code = erreur.code;
   if (code === "MOTIF_OBLIGATOIRE") {
-    return { ok: false, code, champ: "motif", message: "Ce champ est obligatoire." };
+    return {
+      ok: false,
+      code,
+      champ: "motif",
+      message: await texteServeur("deliberation.serveur.champObligatoire"),
+    };
   }
   const message =
-    (code && DETAIL.has(code) ? erreur.probleme.detail : undefined) ?? erreur.messageUtilisateur;
+    (code && DETAIL.has(code) ? erreur.probleme.detail : undefined) ??
+    (await messageErreurApi(erreur, erreur.messageUtilisateur));
   return { ok: false, message, code };
 }
 
@@ -50,7 +57,8 @@ function revalider() {
 export async function chargerEcsContestables(
   situationId: number,
 ): Promise<ResultatAction<ECContestable[]>> {
-  if (!id.safeParse(situationId).success) return { ok: false, message: "Dossier inconnu." };
+  if (!id.safeParse(situationId).success)
+    return { ok: false, message: await texteServeur("deliberation.serveur.dossierInconnu") };
   try {
     const dossier = config.sessionFictive
       ? dossierFictif(situationId)
@@ -71,10 +79,13 @@ export async function enregistrerReclamation(
   donnees: { inscriptionAnnuelleId: number; resultatEcId?: number; objet: string; motif: string },
 ): Promise<ResultatAction<ReclamationVue> | Echec> {
   if (!id.safeParse(donnees.inscriptionAnnuelleId).success) {
-    return { ok: false, message: "Choisissez l’étudiant." };
+    return { ok: false, message: await texteServeur("deliberation.serveur.choisirEtudiant") };
   }
   if (!donnees.objet.trim() || !donnees.motif.trim()) {
-    return { ok: false, message: "L’objet et le motif sont obligatoires." };
+    return {
+      ok: false,
+      message: await texteServeur("deliberation.serveur.objetMotifObligatoires"),
+    };
   }
   const corps = {
     inscriptionAnnuelleId: donnees.inscriptionAnnuelleId,
@@ -100,7 +111,12 @@ export async function demanderReouverture(
   reclamationId: number,
   motif: string,
 ): Promise<ResultatAction<ReclamationVue> | Echec> {
-  if (!motif.trim()) return { ok: false, champ: "motif", message: "Le motif est obligatoire." };
+  if (!motif.trim())
+    return {
+      ok: false,
+      champ: "motif",
+      message: await texteServeur("deliberation.serveur.motifObligatoire"),
+    };
   try {
     const valeur = config.sessionFictive
       ? demanderReouvertureFictive(reclamationId, motif)
@@ -120,7 +136,12 @@ export async function autoriserReouverture(
   reclamationId: number,
   motif: string,
 ): Promise<ResultatAction<ReclamationVue> | Echec> {
-  if (!motif.trim()) return { ok: false, champ: "motif", message: "Le motif est obligatoire." };
+  if (!motif.trim())
+    return {
+      ok: false,
+      champ: "motif",
+      message: await texteServeur("deliberation.serveur.motifObligatoire"),
+    };
   try {
     const valeur = config.sessionFictive
       ? autoriserReouvertureFictive(deliberationId, reclamationId, motif)
@@ -140,7 +161,12 @@ export async function cloturerReclamation(
   statut: "ACCEPTEE" | "REJETEE",
   issue: string,
 ): Promise<ResultatAction<ReclamationVue> | Echec> {
-  if (!issue.trim()) return { ok: false, champ: "motif", message: "L’issue est obligatoire." };
+  if (!issue.trim())
+    return {
+      ok: false,
+      champ: "motif",
+      message: await texteServeur("deliberation.serveur.issueObligatoire"),
+    };
   try {
     const valeur = config.sessionFictive
       ? cloturerReclamationFictive(reclamationId, statut, issue)

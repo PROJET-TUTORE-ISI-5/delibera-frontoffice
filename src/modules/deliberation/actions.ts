@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { messageErreurApi, texteServeur } from "@/i18n/serveur";
 import { appelerApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
@@ -21,25 +22,24 @@ import type { DeliberationVue, RapportPreDeliberation, ResultatAction } from "./
  */
 
 const MESSAGES: Readonly<Partial<Record<string, string>>> = {
-  ANNEE_NON_OUVERTE: "L’année choisie n’est pas ouverte.",
-  DELIBERATION_EXISTANTE: "Une délibération existe déjà pour cette année et ce niveau.",
-  AUCUN_PARAMETRE_ACTIF:
-    "Aucun jeu de paramètres actif ne couvre ce niveau : activez-en un dans « Paramètres de délibération ».",
-  JURY_INVALIDE: "Le jury n’est pas constitué : un président et au moins un membre.",
-  PRE_DELIBERATION_A_RELANCER:
-    "Les paramètres ou les règles de passage ont changé depuis la pré-délibération : relancez-la avant d’ouvrir la séance.",
-  DELIBERATION_NON_MODIFIABLE: "La délibération est clôturée : elle ne se modifie plus.",
-  RESSOURCE_INTROUVABLE: "Cette délibération n’existe plus.",
+  ANNEE_NON_OUVERTE: "deliberation.serveur.anneeNonOuverte",
+  DELIBERATION_EXISTANTE: "deliberation.serveur.deliberationExistante",
+  AUCUN_PARAMETRE_ACTIF: await texteServeur("deliberation.serveur.aucunParametreActif"),
+  JURY_INVALIDE: "deliberation.serveur.juryInvalide",
+  PRE_DELIBERATION_A_RELANCER: await texteServeur("deliberation.serveur.preDeliberationARelancer"),
+  DELIBERATION_NON_MODIFIABLE: "deliberation.serveur.clotureeNonModifiable",
+  RESSOURCE_INTROUVABLE: "deliberation.serveur.deliberationIntrouvable",
 };
 
-function echec(erreur: unknown): Extract<ResultatAction, { ok: false }> {
+async function echec(erreur: unknown): Promise<Extract<ResultatAction, { ok: false }>> {
   if (!estErreurApi(erreur)) {
-    return { ok: false, message: "Une erreur inattendue est survenue. Réessayez." };
+    return { ok: false, message: await texteServeur("deliberation.serveur.inattendue") };
   }
-  const message =
-    (erreur.code && MESSAGES[erreur.code]) ??
-    (erreur.code === "TRANSITION_INTERDITE" ? erreur.probleme.detail : undefined) ??
-    erreur.messageUtilisateur;
+  const cle = erreur.code ? MESSAGES[erreur.code] : undefined;
+  const message = cle
+    ? await texteServeur(cle)
+    : ((erreur.code === "TRANSITION_INTERDITE" ? erreur.probleme.detail : undefined) ??
+      (await messageErreurApi(erreur, erreur.messageUtilisateur)));
   return { ok: false, message, code: erreur.code ?? undefined };
 }
 
@@ -50,7 +50,7 @@ export async function creerDeliberation(
   niveauId: number,
 ): Promise<ResultatAction<DeliberationVue>> {
   if (!identifiant.safeParse(anneeId).success || !identifiant.safeParse(niveauId).success) {
-    return { ok: false, message: "Choisissez l’année et le niveau." };
+    return { ok: false, message: await texteServeur("deliberation.serveur.choisirAnneeNiveau") };
   }
   try {
     const valeur = config.sessionFictive
@@ -69,7 +69,8 @@ export async function creerDeliberation(
 export async function lancerPreDeliberation(
   id: number,
 ): Promise<ResultatAction<RapportPreDeliberation>> {
-  if (!identifiant.safeParse(id).success) return { ok: false, message: "Délibération inconnue." };
+  if (!identifiant.safeParse(id).success)
+    return { ok: false, message: await texteServeur("deliberation.serveur.deliberationInconnue") };
   try {
     const valeur = config.sessionFictive
       ? lancerPreDeliberationFictive(id)
@@ -84,7 +85,8 @@ export async function lancerPreDeliberation(
 }
 
 export async function ouvrirSeance(id: number): Promise<ResultatAction<DeliberationVue>> {
-  if (!identifiant.safeParse(id).success) return { ok: false, message: "Délibération inconnue." };
+  if (!identifiant.safeParse(id).success)
+    return { ok: false, message: await texteServeur("deliberation.serveur.deliberationInconnue") };
   try {
     const valeur = config.sessionFictive
       ? ouvrirSeanceFictive(id)

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { messageErreurApi, texteServeur } from "@/i18n/serveur";
 import { appelerApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
@@ -25,32 +26,33 @@ type Traduction = { message?: string; champ?: "motif" | "ues" | "note"; detail?:
 
 const TRADUCTIONS: Readonly<Partial<Record<string, Traduction>>> = {
   MODIFICATION_CONCURRENTE: {
-    message:
-      "Le dossier a été modifié par quelqu’un d’autre : il a été rechargé. Vérifiez-le, puis recommencez.",
+    message: "deliberation.serveur.modificationConcurrente",
   },
-  MOTIF_OBLIGATOIRE: { message: "Le motif est obligatoire.", champ: "motif" },
+  MOTIF_OBLIGATOIRE: { message: "deliberation.serveur.motifObligatoire", champ: "motif" },
   UE_EXIGEES_INCOHERENTES: {
-    message: "Sous condition : choisissez au moins une UE non validée.",
+    message: "deliberation.serveur.ueExigees",
     champ: "ues",
   },
   DECISION_INVALIDE: { detail: true },
   RELEVEMENT_INVALIDE: {
-    message: "La nouvelle note doit dépasser la note actuelle, sans aller au-delà de 20.",
+    message: "deliberation.serveur.relevementInvalide",
     champ: "note",
   },
   TRANSITION_INTERDITE: { detail: true },
   DELIBERATION_NON_MODIFIABLE: {
-    message: "La délibération est clôturée : le dossier est en lecture seule.",
+    message: "deliberation.serveur.dossierLectureSeule",
   },
-  RESSOURCE_INTROUVABLE: { message: "Ce dossier n’existe plus." },
+  RESSOURCE_INTROUVABLE: { message: "deliberation.serveur.dossierIntrouvable" },
 };
 
-function echec(erreur: unknown): Extract<ResultatDossier<never>, { ok: false }> {
+async function echec(erreur: unknown): Promise<Extract<ResultatDossier<never>, { ok: false }>> {
   if (!estErreurApi(erreur)) {
-    return { ok: false, message: "Une erreur inattendue est survenue. Réessayez." };
+    return { ok: false, message: await texteServeur("deliberation.serveur.inattendue") };
   }
   const t = erreur.code ? TRADUCTIONS[erreur.code] : undefined;
-  const message = (t?.detail ? erreur.probleme.detail : t?.message) ?? erreur.messageUtilisateur;
+  const message =
+    (t?.detail ? erreur.probleme.detail : t?.message ? await texteServeur(t.message) : undefined) ??
+    (await messageErreurApi(erreur, erreur.messageUtilisateur));
   return { ok: false, message, code: erreur.code, champ: t?.champ };
 }
 
@@ -63,7 +65,7 @@ const schemaDecision = z.object({
     "AJOURNE",
     "BLOQUE_POUR_DETTE",
   ]),
-  motif: z.string().trim().min(1, "Le motif est obligatoire."),
+  motif: z.string().trim().min(1, "deliberation.serveur.motifObligatoire"),
   maquetteUeIds: z.array(id),
   verrou: z.number().int().nonnegative(),
 });
@@ -80,11 +82,19 @@ export async function statuer(
   if (!id.safeParse(propositionId).success || !verifie.success) {
     const motifAbsent = verifie.error?.issues.some((i) => i.path[0] === "motif");
     return motifAbsent
-      ? { ok: false, message: "Le motif est obligatoire.", champ: "motif" }
-      : { ok: false, message: "Décision invalide." };
+      ? {
+          ok: false,
+          message: await texteServeur("deliberation.serveur.motifObligatoire"),
+          champ: "motif",
+        }
+      : { ok: false, message: await texteServeur("deliberation.serveur.decisionInvalide") };
   }
   if (verifie.data.etat === "SOUS_CONDITION" && verifie.data.maquetteUeIds.length === 0) {
-    return { ok: false, message: TRADUCTIONS.UE_EXIGEES_INCOHERENTES!.message!, champ: "ues" };
+    return {
+      ok: false,
+      message: await texteServeur(TRADUCTIONS.UE_EXIGEES_INCOHERENTES!.message!),
+      champ: "ues",
+    };
   }
   try {
     const valeur = config.sessionFictive
@@ -106,9 +116,14 @@ export async function confirmerEnLot(
   motif: string,
 ): Promise<ResultatDossier<number>> {
   if (!id.safeParse(deliberationId).success || propositionIds.length === 0) {
-    return { ok: false, message: "Choisissez au moins une proposition." };
+    return { ok: false, message: await texteServeur("deliberation.serveur.choisirProposition") };
   }
-  if (!motif.trim()) return { ok: false, message: "Le motif est obligatoire.", champ: "motif" };
+  if (!motif.trim())
+    return {
+      ok: false,
+      message: await texteServeur("deliberation.serveur.motifObligatoire"),
+      champ: "motif",
+    };
   try {
     const valeur = config.sessionFictive
       ? confirmerEnLotFictif(deliberationId, propositionIds, motif)
@@ -129,12 +144,21 @@ export async function relever(
   resultatEcId: number,
   donnees: { nouvelleNote: number; motif: string; verrou: number },
 ): Promise<ResultatDossier<DossierVue>> {
-  if (!id.safeParse(resultatEcId).success) return { ok: false, message: "EC inconnu." };
+  if (!id.safeParse(resultatEcId).success)
+    return { ok: false, message: await texteServeur("deliberation.serveur.ecInconnu") };
   if (!Number.isFinite(donnees.nouvelleNote) || donnees.nouvelleNote > 20) {
-    return { ok: false, message: TRADUCTIONS.RELEVEMENT_INVALIDE!.message!, champ: "note" };
+    return {
+      ok: false,
+      message: await texteServeur(TRADUCTIONS.RELEVEMENT_INVALIDE!.message!),
+      champ: "note",
+    };
   }
   if (!donnees.motif.trim()) {
-    return { ok: false, message: "Le motif est obligatoire.", champ: "motif" };
+    return {
+      ok: false,
+      message: await texteServeur("deliberation.serveur.motifObligatoire"),
+      champ: "motif",
+    };
   }
   const corps = { ...donnees, motif: donnees.motif.trim() };
   try {
@@ -155,9 +179,14 @@ export async function recalculer(
   situationId: number,
   donnees: { motif: string; verrou: number },
 ): Promise<ResultatDossier<DossierVue>> {
-  if (!id.safeParse(situationId).success) return { ok: false, message: "Dossier inconnu." };
+  if (!id.safeParse(situationId).success)
+    return { ok: false, message: await texteServeur("deliberation.serveur.dossierInconnu") };
   if (!donnees.motif.trim()) {
-    return { ok: false, message: "Le motif est obligatoire.", champ: "motif" };
+    return {
+      ok: false,
+      message: await texteServeur("deliberation.serveur.motifObligatoire"),
+      champ: "motif",
+    };
   }
   const corps = { ...donnees, motif: donnees.motif.trim() };
   try {

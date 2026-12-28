@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
@@ -20,20 +22,23 @@ export function BandeauCoupure({
   onReessayer: () => void;
   onModifier: () => void;
 }) {
+  const t = useTranslations("deliberation.ecrans");
   return (
     <Alert variant="danger" aria-live="assertive">
       <AlertTitle>
         Connexion perdue ·{" "}
-        {enCours ? "nouvelle tentative en cours…" : `nouvelle tentative dans ${coupure.restant} s`}
+        {enCours
+          ? "nouvelle tentative en cours…"
+          : t("nouvelleTentativeDans", { restant: coupure.restant })}
       </AlertTitle>
       <AlertDescription className="flex flex-col gap-3">
         <span>{texte}</span>
         <span className="flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" onClick={onReessayer} disabled={enCours}>
-            Réessayer maintenant
+            {t("reessayerMaintenant")}
           </Button>
           <Button size="sm" variant="ghost" onClick={onModifier} disabled={enCours}>
-            Modifier la saisie
+            {t("modifierSaisie")}
           </Button>
         </span>
       </AlertDescription>

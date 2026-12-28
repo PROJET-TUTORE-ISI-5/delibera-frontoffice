@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { texte } from "@/test/langue";
+
 import {
   aEnvoyer,
   badgeLigne,
@@ -63,7 +65,10 @@ describe("saisie d'une note de rattrapage", () => {
     expect(lireSaisie(" 9.25 ")).toEqual({ type: "note", valeur: 9.25, statut: "PRESENT" });
     expect(lireSaisie("abs")).toEqual({ type: "note", valeur: null, statut: "ABSENT" });
     expect(lireSaisie("")).toEqual({ type: "vide" });
-    expect(lireSaisie("21")).toEqual({ type: "erreur", message: "Note hors 0 à 20" });
+    expect(lireSaisie("21")).toEqual({
+      type: "erreur",
+      message: "deliberation.rattrapage.horsBornes",
+    });
     expect(lireSaisie("-1").type).toBe("erreur");
     expect(lireSaisie("12,345").type).toBe("erreur");
     expect(lireSaisie("douze").type).toBe("erreur");
@@ -117,11 +122,16 @@ describe("tableau du rattrapage", () => {
   });
 
   it("donne le badge de la ligne, saisie en cours comprise", () => {
-    expect(badgeLigne(A_SAISIR, undefined).libelle).toBe("À saisir");
-    expect(badgeLigne(A_SAISIR, "21")).toEqual({ libelle: "Note hors 0 à 20", variant: "red" });
-    expect(badgeLigne(A_SAISIR, "12").libelle).toBe("Non enregistrée");
-    expect(badgeLigne(SIGNALEE, undefined).libelle).toBe("EC déjà validé");
-    expect(badgeLigne(ABSENTE, undefined).libelle).toBe("Absent");
-    expect(badgeLigne({ ...SIGNALEE, etat: "CONFIRMEE" }, undefined).libelle).toBe("Confirmée");
+    expect(texte(badgeLigne(A_SAISIR, undefined).libelle)).toBe("À saisir");
+    expect(badgeLigne(A_SAISIR, "21")).toEqual({
+      libelle: "deliberation.rattrapage.horsBornes",
+      variant: "red",
+    });
+    expect(texte(badgeLigne(A_SAISIR, "12").libelle)).toBe("Non enregistrée");
+    expect(texte(badgeLigne(SIGNALEE, undefined).libelle)).toBe("EC déjà validé");
+    expect(texte(badgeLigne(ABSENTE, undefined).libelle)).toBe("Absent");
+    expect(texte(badgeLigne({ ...SIGNALEE, etat: "CONFIRMEE" }, undefined).libelle)).toBe(
+      "Confirmée",
+    );
   });
 });

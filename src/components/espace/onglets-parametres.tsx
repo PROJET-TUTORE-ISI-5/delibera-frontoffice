@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { aUneDesPermissions, type CodePermission } from "@/lib/permissions";
@@ -9,24 +10,21 @@ export type OngletParametres = "regles" | "parametres" | "ecole";
 
 const ONGLETS: {
   valeur: OngletParametres;
-  libelle: string;
   href: string;
   permissions: readonly CodePermission[];
 }[] = [
   {
     valeur: "regles",
-    libelle: "Règles de passage",
     href: ROUTES.regles,
     permissions: ["REGLE_GERER", "DOSSIER_CONSULTER"],
   },
   {
     valeur: "parametres",
-    libelle: "Paramètres de délibération",
     href: ROUTES.parametres,
     permissions: ["PARAM_GERER"],
   },
   // M2 : l'administrateur d'école règle son école (SPEC.md du module ecoles).
-  { valeur: "ecole", libelle: "École", href: ROUTES.parametresEcole, permissions: ["PARAM_GERER"] },
+  { valeur: "ecole", href: ROUTES.parametresEcole, permissions: ["PARAM_GERER"] },
 ];
 
 /**
@@ -35,7 +33,7 @@ const ONGLETS: {
  * rôle s'affichent ; l'API refuse de toute façon le reste. À placer sous <Suspense>.
  */
 export async function OngletsParametres({ actif }: { actif: OngletParametres }) {
-  const moi = await lireMoi();
+  const [moi, t] = await Promise.all([lireMoi(), getTranslations("parametres.onglets")]);
   const visibles = ONGLETS.filter(
     (o) =>
       o.valeur === actif ||
@@ -44,10 +42,10 @@ export async function OngletsParametres({ actif }: { actif: OngletParametres }) 
   if (visibles.length < 2) return null;
   return (
     <Tabs value={actif}>
-      <TabsList variant="underline" aria-label="Règles et paramètres">
+      <TabsList variant="underline" aria-label={t("liste")}>
         {visibles.map((o) => (
           <TabsTrigger key={o.valeur} value={o.valeur} asChild>
-            <Link href={o.href}>{o.libelle}</Link>
+            <Link href={o.href}>{t(o.valeur)}</Link>
           </TabsTrigger>
         ))}
       </TabsList>

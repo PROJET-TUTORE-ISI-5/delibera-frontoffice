@@ -3,6 +3,9 @@
 import { Gavel, Send } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
+import { useTexte, useTraducteurLibre } from "@/i18n/texte";
+import { useFormatage } from "@/i18n/formatage";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -16,7 +19,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
-import { formaterDate, formaterDateHeure } from "@/lib/format";
 
 import { chargerSynthese, publierResultats, validerDeliberation } from "../actions-cloture";
 import { cheminDossier, cheminReclamations, estOuverteAuJury, libelleEtat } from "../libelles";
@@ -50,11 +52,14 @@ export function BandeauCloture({
   /** Dernière version signée du PV (route des PV, décision 0033 de l'API). */
   pvSigne?: ProcesVerbalVue;
 }) {
+  const tl = useTraducteurLibre();
+  const { formaterDate, formaterDateHeure } = useFormatage();
+  const t = useTranslations("deliberation.ecrans");
   const lien = lienReclamations ? (
     <>
       {" "}
       <Link href={cheminReclamations(d.id)} className="font-medium underline">
-        Voir les réclamations
+        {t("voirReclamations")}
       </Link>
     </>
   ) : null;
@@ -63,13 +68,12 @@ export function BandeauCloture({
       <Alert variant="warning">
         <AlertTitle>
           {d.reouverture
-            ? `Délibération rouverte sur la réclamation ${d.reouverture.numero}`
-            : "Délibération rouverte sur réclamation"}
+            ? t("deliberationRouverteReclamation", { numero: d.reouverture.numero })
+            : t("deliberationRouverteReclamation2")}
         </AlertTitle>
         <AlertDescription>
           {d.reouverture ? <ReouvertureDetail reouverture={d.reouverture} fuseau={fuseau} /> : null}
-          Le jury corrige les dossiers concernés (décision, relèvement ou recalcul), puis le
-          président valide et clôture de nouveau ; les résultats seront à publier à nouveau.
+          {t("rouvertureCorrection")}
           {lien}
         </AlertDescription>
       </Alert>
@@ -80,29 +84,33 @@ export function BandeauCloture({
     const delai = etatDelai(d, aujourdhuiDans(fuseau));
     return (
       <Alert variant="success">
-        <AlertTitle>Résultats publiés le {formaterDate(d.datePublication, fuseau)}</AlertTitle>
+        <AlertTitle>
+          {t("resultatsPublies", { date: formaterDate(d.datePublication, fuseau) })}
+        </AlertTitle>
         <AlertDescription className="flex flex-col gap-1">
           {delai ? (
             <span>
               {delai.ouvert
-                ? `Fin du délai de réclamation : ${dateCourte(delai.fin)}${
-                    delai.jours !== null ? ` (${delai.jours} jours)` : ""
-                  }. Toute correction passe par une réclamation et une réouverture autorisée par le président.`
-                : `${texteDelai(delai)}.`}
+                ? t("finDelai", {
+                    date: dateCourte(delai.fin),
+                    jours: delai.jours === null ? "aucun" : String(delai.jours),
+                  })
+                : `${texteDelai(tl, delai)}.`}
               {lien}
             </span>
           ) : (
             <span>
-              Le délai de réclamation est ouvert. Toute correction passe par une réclamation et une
-              réouverture autorisée par le président.
+              {t("delaiReclamationOuvertToute")}
               {lien}
             </span>
           )}
           {pvSigne?.dateSignature ? (
             <span>
-              PV version {pvSigne.version} signé le{" "}
-              {formaterDateHeure(`${pvSigne.dateSignature}Z`, fuseau)}
-              {pvSigne.signePar ? ` par ${pvSigne.signePar}` : ""}.
+              {t("pvSigne", {
+                version: pvSigne.version,
+                date: formaterDateHeure(`${pvSigne.dateSignature}Z`, fuseau),
+                par: pvSigne.signePar ?? "aucun",
+              })}
             </span>
           ) : null}
         </AlertDescription>
@@ -112,17 +120,21 @@ export function BandeauCloture({
   return (
     <Alert variant="info">
       <AlertTitle>
-        Délibération clôturée
-        {d.dateCloture ? ` le ${formaterDateHeure(`${d.dateCloture}Z`, fuseau)}` : ""}
+        {t("deliberationCloturee")}
+        {d.dateCloture
+          ? t("clotureeLe", { date: formaterDateHeure(`${d.dateCloture}Z`, fuseau) })
+          : ""}
       </AlertTitle>
       <AlertDescription>
-        Les décisions sont figées. Les résultats ne sont pas encore publiés.
+        {t("decisionsFigeesResultatsEncore")}
         {pvSigne?.dateSignature ? (
           <>
             {" "}
-            PV version {pvSigne.version} signé le{" "}
-            {formaterDateHeure(`${pvSigne.dateSignature}Z`, fuseau)}
-            {pvSigne.signePar ? ` par ${pvSigne.signePar}` : ""}.
+            {t("pvSigne", {
+              version: pvSigne.version,
+              date: formaterDateHeure(`${pvSigne.dateSignature}Z`, fuseau),
+              par: pvSigne.signePar ?? "aucun",
+            })}
           </>
         ) : null}
       </AlertDescription>
@@ -141,11 +153,16 @@ export function ReouvertureDetail({
   reouverture: ReouvertureVue;
   fuseau: string;
 }) {
+  const { formaterDateHeure } = useFormatage();
+  const t = useTranslations("deliberation.ecrans");
   return (
     <span className="block">
-      Rouverte le {formaterDateHeure(`${r.dateReouverture}Z`, fuseau)} pour {r.matricule} · {r.nom}{" "}
-      {r.prenom}
-      {r.motif ? ` : ${r.motif}` : ""}.
+      {t("rouverteLe", {
+        date: formaterDateHeure(`${r.dateReouverture}Z`, fuseau),
+        matricule: r.matricule,
+        nom: `${r.nom} ${r.prenom}`,
+        motif: r.motif || "aucun",
+      })}
     </span>
   );
 }
@@ -167,6 +184,8 @@ export function ActionsCloture({
   /** Filtre le tableau de bord sur les dossiers à délibérer. */
   onVoirEnAttente: () => void;
 }) {
+  const texte = useTexte();
+  const t = useTranslations("deliberation.ecrans");
   const [synthese, setSynthese] = useState<SyntheseDeliberation>();
   const [erreur, setErreur] = useState<string>();
   const [chargement, demarrerChargement] = useTransition();
@@ -178,7 +197,7 @@ export function ActionsCloture({
     demarrerChargement(async () => {
       const resultat = await chargerSynthese(d.id);
       if (resultat.ok) setSynthese(resultat.valeur);
-      else toast.error("Synthèse indisponible", { description: resultat.message });
+      else toast.error(t("syntheseIndisponible"), { description: resultat.message });
     });
   }
 
@@ -195,8 +214,10 @@ export function ActionsCloture({
         return;
       }
       setSynthese(undefined);
-      toast.success("Délibération clôturée", {
-        description: `${resultat.valeur.acquisEnregistres} acquis enregistrés.`,
+      toast.success(t("deliberationCloturee"), {
+        description: t("acquisEnregistresN", {
+          acquisEnregistres: resultat.valeur.acquisEnregistres,
+        }),
       });
       onTermine();
     });
@@ -206,11 +227,11 @@ export function ActionsCloture({
     demarrerPublication(async () => {
       const resultat = await publierResultats(d.id);
       if (!resultat.ok) {
-        toast.error("Publication refusée", { description: resultat.message });
+        toast.error(t("publicationRefusee"), { description: resultat.message });
         return;
       }
-      toast.success("Résultats publiés", {
-        description: "Le délai de réclamation est ouvert.",
+      toast.success(t("resultatsPublies2"), {
+        description: t("delaiReclamationOuvert"),
       });
       onTermine();
     });
@@ -223,20 +244,20 @@ export function ActionsCloture({
       {peutValider && estOuverteAuJury(d.statut) ? (
         <Button variant="primary" onClick={ouvrir} loading={chargement}>
           <Gavel />
-          Valider et clôturer
+          {t("validerCloturer")}
         </Button>
       ) : null}
       {peutPublier && d.statut === "CLOTUREE" && !d.datePublication ? (
         <ConfirmButton
           variant="primary"
-          title={`Publier les résultats de ${d.niveauCode} ?`}
-          description="Les étudiants pourront consulter leur résultat et déposer une réclamation pendant le délai fixé par les paramètres de délibération. La publication est définitive."
-          confirmLabel="Publier les résultats"
+          title={t("publierResultatsDe", { niveauCode: d.niveauCode })}
+          description={t("etudiantsPourrontConsulterLeur")}
+          confirmLabel={t("publierResultats")}
           onConfirm={publier}
           loading={publication}
         >
           <Send />
-          Publier les résultats
+          {t("publierResultats")}
         </ConfirmButton>
       ) : null}
 
@@ -245,15 +266,15 @@ export function ActionsCloture({
           {synthese && !synthese.validable ? (
             <>
               <DialogHeader>
-                <DialogTitle>La délibération ne peut pas être clôturée</DialogTitle>
+                <DialogTitle>{t("deliberationPeutEtreCloturee")}</DialogTitle>
                 <DialogDescription>
                   {synthese.enAttente.length > 0
-                    ? `${synthese.enAttente.length} dossier(s) à délibérer n’ont pas encore de décision du jury. `
+                    ? t("dossierDelibererOntEncore", { length: synthese.enAttente.length })
                     : ""}
                   {synthese.sansSituation.length > 0
-                    ? `${synthese.sansSituation.length} inscrit(s) n’ont pas de situation : relancez la pré-délibération ou vérifiez les règles. `
+                    ? t("inscritOntSituationRelancez", { length: synthese.sansSituation.length })
                     : ""}
-                  Tous doivent être traités avant la clôture.
+                  {t("tousTraitesAvantCloture")}
                 </DialogDescription>
               </DialogHeader>
               <ul className="flex flex-col divide-y divide-border-divider text-sm">
@@ -273,20 +294,22 @@ export function ActionsCloture({
                         href={cheminDossier(d.id, e.situationId)}
                         className="text-brand-blue hover:underline"
                       >
-                        Statuer
+                        {t("statuer")}
                       </Link>
                     ) : (
-                      <span className="text-xs text-fg-tertiary">Sans situation</span>
+                      <span className="text-xs text-fg-tertiary">{t("sansSituation")}</span>
                     )}
                   </li>
                 ))}
               </ul>
               {enAttente.length > 5 ? (
-                <p className="text-xs text-fg-tertiary">… et {enAttente.length - 5} autre(s).</p>
+                <p className="text-xs text-fg-tertiary">
+                  {t("autre", { length: enAttente.length - 5 })}
+                </p>
               ) : null}
               <DialogFooter>
                 <Button variant="secondary" onClick={() => setSynthese(undefined)}>
-                  Fermer
+                  {t("fermer")}
                 </Button>
                 {synthese.enAttente.length > 0 ? (
                   <Button
@@ -296,7 +319,7 @@ export function ActionsCloture({
                       onVoirEnAttente();
                     }}
                   >
-                    Voir les {synthese.enAttente.length} dossier(s)
+                    {t("voirDossiers", { n: synthese.enAttente.length })}
                   </Button>
                 ) : null}
               </DialogFooter>
@@ -304,36 +327,45 @@ export function ActionsCloture({
           ) : synthese ? (
             <>
               <DialogHeader>
-                <DialogTitle>Valider et clôturer la délibération ?</DialogTitle>
+                <DialogTitle>{t("validerCloturerDeliberation")}</DialogTitle>
                 <DialogDescription>
-                  {d.niveauCode} · {d.anneeCode} · les {synthese.situations} dossier(s) ont un
-                  résultat.
+                  {t("dossiersOntResultat", {
+                    niveau: d.niveauCode,
+                    annee: d.anneeCode,
+                    n: synthese.situations,
+                  })}
                 </DialogDescription>
               </DialogHeader>
               <section className="flex flex-col gap-1 text-sm">
-                <h3 className="font-semibold text-fg-primary">Synthèse</h3>
+                <h3 className="font-semibold text-fg-primary">{t("synthese")}</h3>
                 <dl className="flex flex-col divide-y divide-border-divider">
                   {ETATS_DECISION.filter((e) => (synthese.parResultat[e] ?? 0) > 0).map((e) => (
-                    <Ligne key={e} libelle={libelleEtat(e)} valeur={synthese.parResultat[e]} />
+                    <Ligne
+                      key={e}
+                      libelle={texte(libelleEtat(e))}
+                      valeur={synthese.parResultat[e]}
+                    />
                   ))}
-                  <Ligne libelle="Décisions du jury" valeur={synthese.decisionsJury} />
-                  <Ligne libelle="Relèvements de note" valeur={synthese.relevements} />
+                  <Ligne libelle={t("decisionsJury")} valeur={synthese.decisionsJury} />
+                  <Ligne libelle={t("relevementsNote")} valeur={synthese.relevements} />
                 </dl>
               </section>
               <section className="flex flex-col gap-1 text-sm">
-                <h3 className="font-semibold text-fg-primary">À la clôture</h3>
+                <h3 className="font-semibold text-fg-primary">{t("cloture")}</h3>
                 <ul className="flex flex-col gap-1.5 text-fg-secondary">
                   <li>
-                    <span className="font-medium text-fg-primary">Décisions figées</span> : toute
-                    modification exigera une réouverture autorisée par le président.
+                    <span className="font-medium text-fg-primary">{t("decisionsFigees")}</span>
+                    {t("decisionsFigeesDetail")}
                   </li>
                   <li>
-                    <span className="font-medium text-fg-primary">Acquis enregistrés</span> : les EC
-                    validés deviennent des acquis pour les années suivantes.
+                    <span className="font-medium text-fg-primary">{t("acquisEnregistres")}</span>
+                    {t("acquisDetail")}
                   </li>
                   <li>
-                    <span className="font-medium text-fg-primary">Propositions sans décision</span>{" "}
-                    : elles valent décision du jury.
+                    <span className="font-medium text-fg-primary">
+                      {t("propositionsSansDecision")}
+                    </span>
+                    {t("sansDecisionDetail")}
                   </li>
                 </ul>
               </section>
@@ -344,11 +376,11 @@ export function ActionsCloture({
               ) : null}
               <DialogFooter>
                 <Button variant="secondary" onClick={() => setSynthese(undefined)}>
-                  Annuler
+                  {t("annuler")}
                 </Button>
                 <Button variant="primary" onClick={valider} loading={validation}>
                   <Gavel />
-                  Valider et clôturer
+                  {t("validerCloturer")}
                 </Button>
               </DialogFooter>
             </>

@@ -1,6 +1,6 @@
 import { createTranslator } from "next-intl";
 
-import type { TraducteurLibre } from "@/i18n/cles";
+import { traduireMessage, type TraducteurLibre } from "@/i18n/cles";
 import type { Langue } from "@/i18n/langues";
 import { creerFormatage } from "@/lib/format";
 import en from "@/messages/en.json";
@@ -15,6 +15,11 @@ export function traducteur(langue: Langue = "fr"): TraducteurLibre {
     locale: langue,
     messages: langue === "fr" ? fr : en,
   }) as unknown as TraducteurLibre;
+}
+
+/** Traduit une clé portée par une table ou une fonction pure (comme `useTexte`). */
+export function texte(cle: string, langue: Langue = "fr"): string {
+  return traduireMessage(traducteur(langue), cle);
 }
 
 export function formatage(langue: Langue = "fr") {

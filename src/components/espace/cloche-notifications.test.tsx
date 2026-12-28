@@ -26,7 +26,13 @@ const NON_LUE: NotificationVue = {
   lue: false,
   creeLe: "2027-12-15T09:00:00",
 };
-const LUE: NotificationVue = { ...NON_LUE, id: 1, titre: "Désignation dans un jury", lue: true };
+const LUE: NotificationVue = {
+  ...NON_LUE,
+  id: 1,
+  type: "JURY_DESIGNATION",
+  titre: "Désignation dans un jury",
+  lue: true,
+};
 
 describe("ClocheNotifications", () => {
   beforeEach(() => {

@@ -14,6 +14,8 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
 
 import {
   Command,
@@ -63,6 +65,8 @@ export function SelecteurDeliberation({
   entrees: readonly EntreeSelecteur[];
   droits: DroitsSelecteur;
 }) {
+  const traduire = useTexte();
+  const t = useTranslations("deliberation.ecrans");
   const chemin = usePathname();
   const router = useRouter();
   const [ouvert, setOuvert] = useState(false);
@@ -73,17 +77,17 @@ export function SelecteurDeliberation({
   const liens = courante ? liensDeliberation(courante, droits) : [];
 
   return (
-    <SidebarGroup label="Délibération" className={CLASSE_GROUPE_MENU}>
+    <SidebarGroup label={t("deliberation")} className={CLASSE_GROUPE_MENU}>
       <div className="flex flex-col gap-2 px-2 pb-2 barre-reduite:px-0">
         <Popover open={ouvert} onOpenChange={setOuvert}>
-          <AvecInfobulle texte={courante ? libelle(courante) : "Choisir une délibération"}>
+          <AvecInfobulle texte={courante ? libelle(courante) : t("choisirDeliberation")}>
             <PopoverTrigger asChild>
               <button
                 type="button"
                 role="combobox"
                 aria-expanded={ouvert}
                 aria-controls={idListe}
-                aria-label="Choisir une délibération"
+                aria-label={t("choisirDeliberation")}
                 aria-busy={chargement}
                 disabled={entrees.length === 0}
                 className="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-surface px-2.5 text-left text-sm shadow-xs outline-none focus-visible:border-transparent focus-visible:shadow-(--shadow-focus) disabled:cursor-not-allowed disabled:text-fg-tertiary barre-reduite:size-10 barre-reduite:justify-center barre-reduite:px-0"
@@ -95,8 +99,8 @@ export function SelecteurDeliberation({
                   {courante
                     ? `${courante.niveauCode} · ${courante.anneeCode}`
                     : entrees.length === 0
-                      ? "Aucune délibération"
-                      : "Choisir une délibération"}
+                      ? t("aucuneDeliberation")
+                      : t("choisirDeliberation")}
                 </span>
                 <ChevronsUpDownIcon
                   className="size-4 shrink-0 text-fg-tertiary barre-reduite:hidden"
@@ -107,9 +111,9 @@ export function SelecteurDeliberation({
           </AvecInfobulle>
           <PopoverContent id={idListe} className="w-72 p-0" align="start">
             <Command>
-              <CommandInput placeholder="Rechercher une délibération" />
+              <CommandInput placeholder={t("rechercherDeliberation")} />
               <CommandList>
-                <CommandEmpty>Aucune délibération ne correspond.</CommandEmpty>
+                <CommandEmpty>{t("aucuneDeliberationCorrespond")}</CommandEmpty>
                 {parAnnee(entrees).map((g) => (
                   <CommandGroup key={g.annee} heading={g.annee}>
                     {g.entrees.map((e) => (
@@ -126,11 +130,11 @@ export function SelecteurDeliberation({
                         <div className="min-w-0 flex-1">
                           <p className="truncate">{libelle(e)}</p>
                           <p className="truncate text-xs text-fg-tertiary">
-                            {STATUTS[e.statut].libelle}
+                            {traduire(STATUTS[e.statut].libelle)}
                             {e.president
-                              ? " · vous présidez le jury"
+                              ? t("vousPresidezJury")
                               : e.membre
-                                ? " · vous siégez au jury"
+                                ? t("vousSiegezJury")
                                 : ""}
                           </p>
                         </div>
@@ -147,14 +151,13 @@ export function SelecteurDeliberation({
                 ))}
               </CommandList>
               <p className="border-t border-border-subtle px-3 py-2 text-xs text-fg-tertiary">
-                Une délibération couvre la session normale et le rattrapage. Les délibérations
-                clôturées sont aussi dans{" "}
+                {t("selecteurAide")}{" "}
                 <Link
                   href={ROUTES.deliberationsPrecedentes}
                   className="underline"
                   onClick={() => setOuvert(false)}
                 >
-                  Délibérations précédentes
+                  {t("deliberationsPrecedentes")}
                 </Link>
                 .
               </p>
@@ -163,13 +166,13 @@ export function SelecteurDeliberation({
         </Popover>
       </div>
       {liens.length > 0 ? (
-        <SidebarMenu aria-label={`Pages de ${courante ? libelle(courante) : ""}`}>
-          {liens.map(({ cle, href, libelle: texte }) => {
+        <SidebarMenu aria-label={t("pagesDe", { nom: courante ? libelle(courante) : "" })}>
+          {liens.map(({ cle, href, libelle: cleLibelle }) => {
             return (
               <ElementMenu
                 key={href}
                 href={href}
-                libelle={texte}
+                libelle={traduire(cleLibelle)}
                 icone={ICONES[cle]}
                 actif={chemin === href}
               />

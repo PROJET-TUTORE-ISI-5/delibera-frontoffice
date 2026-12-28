@@ -9,11 +9,15 @@ import {
   dernierPvSigne,
   etatDelai,
   seuilCommun,
-  texteDelai,
+  texteDelai as delai,
   versionsFigees,
-  texteSeuils,
+  texteSeuils as seuils,
 } from "./reperes";
 import type { DeliberationVue, RegleFigee } from "./types";
+import { formatage, traducteur } from "@/test/langue";
+
+const texteSeuils = (r: readonly RegleFigee[]) => seuils(traducteur(), formatage(), r);
+const texteDelai = (e: Parameters<typeof delai>[1]) => delai(traducteur(), e);
 
 const credits = (valeur: number, seuilLimite: number | null): ConditionVue => ({
   id: 1,
@@ -69,6 +73,9 @@ describe("délai de réclamation", () => {
     );
     expect(texteDelai(etatDelai(d("2026-07-20"), "2026-07-20")!)).toBe(
       "Délai ouvert jusqu’au 20/07/2026 · dernier jour",
+    );
+    expect(delai(traducteur("en"), etatDelai(d("2026-07-20"), "2026-07-17")!)).toBe(
+      "Claim period open until 20/07/2026 · 3 days left",
     );
     expect(texteDelai(etatDelai(d("2026-07-20"), "2026-07-21")!)).toBe(
       "Délai de réclamation clos depuis le 20/07/2026",

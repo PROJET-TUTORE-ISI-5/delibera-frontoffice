@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { XIcon } from "lucide-react";
 
@@ -31,6 +32,7 @@ const DialogContent = withRef(function DialogContent({
   showCloseButton = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & { showCloseButton?: boolean }) {
+  const t = useTranslations("ui");
   return (
     <DialogPrimitive.Portal>
       <DialogOverlay />
@@ -46,7 +48,7 @@ const DialogContent = withRef(function DialogContent({
         {showCloseButton ? (
           <DialogPrimitive.Close className="absolute top-4 right-4 flex size-7 cursor-pointer items-center justify-center rounded-md text-fg-tertiary transition-colors hover:bg-black/6 hover:text-fg-primary focus-visible:shadow-(--shadow-focus) focus-visible:outline-none dark:hover:bg-white/8 [&_svg]:size-4">
             <XIcon />
-            <span className="sr-only">Fermer</span>
+            <span className="sr-only">{t("fermer")}</span>
           </DialogPrimitive.Close>
         ) : null}
       </DialogPrimitive.Content>

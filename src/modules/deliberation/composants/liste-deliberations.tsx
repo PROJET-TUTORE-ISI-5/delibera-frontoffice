@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
+import { useFormatage } from "@/i18n/formatage";
 
 import { Badge } from "@/components/ui/badge";
 import { DataGrid, type DataGridColumn } from "@/components/ui/data-grid";
-import { formaterDateHeure } from "@/lib/format";
 import type { DesignationJury } from "@/lib/permissions";
 
 import { cheminDeliberation, QUALITES, STATUTS } from "../libelles";
@@ -21,12 +23,15 @@ export function ListeDeliberations({
   jurys: readonly DesignationJury[];
   fuseau: string;
 }) {
+  const texte = useTexte();
+  const { formaterDateHeure } = useFormatage();
+  const t = useTranslations("deliberation.ecrans");
   const router = useRouter();
   const qualite = (d: DeliberationVue) => jurys.find((j) => j.deliberationId === d.id)?.qualite;
   const colonnes: DataGridColumn<DeliberationVue>[] = [
     {
       id: "niveau",
-      header: "Délibération",
+      header: t("deliberation"),
       accessor: (d) => `${d.niveauCode} ${d.cycleLibelle}`,
       cell: (d) => (
         <span className="flex flex-col">
@@ -36,21 +41,21 @@ export function ListeDeliberations({
       ),
       filterable: true,
     },
-    { id: "annee", header: "Année", accessor: (d) => d.anneeCode, sortable: true },
+    { id: "annee", header: t("annee"), accessor: (d) => d.anneeCode, sortable: true },
     {
       id: "statut",
-      header: "Statut",
-      accessor: (d) => STATUTS[d.statut].libelle,
+      header: t("statut"),
+      accessor: (d) => texte(STATUTS[d.statut].libelle),
       cell: (d) => (
         <Badge variant={STATUTS[d.statut].variant} size="sm">
-          {STATUTS[d.statut].libelle}
+          {texte(STATUTS[d.statut].libelle)}
         </Badge>
       ),
       filterable: true,
     },
     {
       id: "pre",
-      header: "Pré-délibération",
+      header: t("preDeliberation"),
       accessor: (d) => d.datePreDeliberation ?? "",
       cell: (d) =>
         d.datePreDeliberation ? formaterDateHeure(`${d.datePreDeliberation}Z`, fuseau) : "—",
@@ -58,20 +63,20 @@ export function ListeDeliberations({
     },
     {
       id: "cloture",
-      header: "Clôture",
+      header: t("cloture2"),
       accessor: (d) => d.dateCloture ?? "",
       cell: (d) => (d.dateCloture ? formaterDateHeure(`${d.dateCloture}Z`, fuseau) : "—"),
     },
     {
       id: "role",
-      header: "Votre rôle",
+      header: t("votreRole"),
       accessor: (d) => {
         const q = qualite(d);
-        return q ? QUALITES[q] : "";
+        return q ? texte(QUALITES[q]) : "";
       },
       cell: (d) => {
         const q = qualite(d);
-        return q ? QUALITES[q] : <span className="text-fg-tertiary">—</span>;
+        return q ? texte(QUALITES[q]) : <span className="text-fg-tertiary">—</span>;
       },
     },
   ];
@@ -81,8 +86,8 @@ export function ListeDeliberations({
       columns={colonnes}
       getRowId={(d) => String(d.id)}
       onRowClick={(d) => router.push(cheminDeliberation(d.id))}
-      emptyTitle="Aucune délibération"
-      emptyDescription="Vous verrez ici les délibérations de votre périmètre et celles des jurys où vous êtes désigné."
+      emptyTitle={t("aucuneDeliberation")}
+      emptyDescription={t("vousVerrezIciDeliberations")}
     />
   );
 }

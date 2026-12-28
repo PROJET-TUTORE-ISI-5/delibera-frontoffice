@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import * as RechartsPrimitive from "recharts";
+import { useLocale } from "next-intl";
 
 import { cn } from "@/lib/utils";
 
@@ -60,6 +61,7 @@ function ChartTooltipContent({
   formatter?: (value: number | string, name: string) => React.ReactNode;
 }) {
   const { config } = useChart();
+  const langue = useLocale();
   if (!active || !payload?.length) return null;
   return (
     <div className="grid min-w-36 gap-1.5 rounded-(--radius-row) border border-border-subtle bg-popover px-3 py-2 text-xs shadow-(--shadow-pop)">
@@ -71,7 +73,7 @@ function ChartTooltipContent({
           <div key={key} className="flex items-center gap-2">
             <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: p.color ?? `var(--color-${key})` }} />
             <span className="flex-1 text-fg-tertiary">{conf?.label ?? p.name}</span>
-            <span className="font-medium tabular-nums text-fg-primary">{formatter ? formatter(p.value ?? "", key) : typeof p.value === "number" ? p.value.toLocaleString("fr-FR") : p.value}</span>
+            <span className="font-medium tabular-nums text-fg-primary">{formatter ? formatter(p.value ?? "", key) : typeof p.value === "number" ? p.value.toLocaleString(langue) : p.value}</span>
           </div>
         );
       })}

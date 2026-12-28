@@ -86,6 +86,7 @@ export function cheminApresChangement(chemin: string, id: number): string {
 
 export type LienDeliberation = {
   cle: "suivi" | "rattrapage" | "proces-verbaux" | "reclamations" | "jury";
+  /** Clé du catalogue (à traduire, `useTexte`). */
   libelle: string;
   href: string;
 };
@@ -93,15 +94,19 @@ export type LienDeliberation = {
 /** Liens de la délibération choisie, selon son statut et les droits de l'utilisateur. */
 export function liensDeliberation(e: EntreeSelecteur, droits: DroitsSelecteur): LienDeliberation[] {
   const liens: LienDeliberation[] = [
-    { cle: "suivi", libelle: "Suivi de la délibération", href: cheminDeliberation(e.id) },
+    { cle: "suivi", libelle: "deliberation.liens.suivi", href: cheminDeliberation(e.id) },
   ];
   if (droits.rattrapage || e.membre) {
-    liens.push({ cle: "rattrapage", libelle: "Rattrapage", href: cheminRattrapage(e.id) });
+    liens.push({
+      cle: "rattrapage",
+      libelle: "deliberation.liens.rattrapage",
+      href: cheminRattrapage(e.id),
+    });
   }
   if ((droits.documents || e.membre) && e.statut !== "EN_PREPARATION") {
     liens.push({
       cle: "proces-verbaux",
-      libelle: "Procès-verbaux",
+      libelle: "deliberation.liens.proces-verbaux",
       href: `${cheminDeliberation(e.id)}/proces-verbaux`,
     });
   }
@@ -109,9 +114,17 @@ export function liensDeliberation(e: EntreeSelecteur, droits: DroitsSelecteur): 
     (droits.reclamations || e.president) &&
     (e.statut === "CLOTUREE" || e.statut === "ROUVERTE")
   ) {
-    liens.push({ cle: "reclamations", libelle: "Réclamations", href: cheminReclamations(e.id) });
+    liens.push({
+      cle: "reclamations",
+      libelle: "deliberation.liens.reclamations",
+      href: cheminReclamations(e.id),
+    });
   }
   if (droits.jury)
-    liens.push({ cle: "jury", libelle: "Jury", href: `${cheminDeliberation(e.id)}/jury` });
+    liens.push({
+      cle: "jury",
+      libelle: "deliberation.liens.jury",
+      href: `${cheminDeliberation(e.id)}/jury`,
+    });
   return liens;
 }

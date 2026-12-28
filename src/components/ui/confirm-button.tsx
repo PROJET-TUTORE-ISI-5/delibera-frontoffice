@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 
 import { withRef } from "@/lib/with-ref";
 import {
@@ -23,8 +24,8 @@ import { Button, type ButtonProps } from "@/components/ui/button";
 const ConfirmButton = withRef(function ConfirmButton({
   title,
   description,
-  confirmLabel = "Confirmer",
-  cancelLabel = "Annuler",
+  confirmLabel,
+  cancelLabel,
   onConfirm,
   variant = "destructive",
   children,
@@ -36,6 +37,9 @@ const ConfirmButton = withRef(function ConfirmButton({
   cancelLabel?: React.ReactNode;
   onConfirm: () => void;
 }) {
+  const t = useTranslations("ui");
+  confirmLabel ??= t("confirmer");
+  cancelLabel ??= t("annuler");
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { actionJury, dansOnglet, etatJury, libelleEtatJury } from "./jurys";
+import { texte } from "@/test/langue";
+
+import { actionJury as action, dansOnglet, etatJury, libelleEtatJury as libelle } from "./jurys";
+
+const actionJury = (e: Parameters<typeof action>[0]) => texte(action(e));
+const libelleEtatJury = (...a: Parameters<typeof libelle>) => texte(libelle(...a));
 import type { MembreJuryVue } from "./types";
 
 const membre = (qualite: MembreJuryVue["qualite"], id = 1): MembreJuryVue => ({

@@ -4,6 +4,8 @@ import { CheckCircle2, Circle, Info, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
+import { useFormatage } from "@/i18n/formatage";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +13,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { toast } from "@/components/ui/toast";
-import { formaterDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { constituerJury } from "../actions-cloture";
@@ -32,6 +33,8 @@ export function CompositionJury({
   comptes: CompteDesignable[];
   fuseau: string;
 }) {
+  const { formaterDate } = useFormatage();
+  const t = useTranslations("deliberation.ecrans");
   const router = useRouter();
   const figee = d.statut === "CLOTUREE";
   const [presidentId, setPresidentId] = useState<number | undefined>(
@@ -51,7 +54,7 @@ export function CompositionJury({
   const nom = (id: number) =>
     compte(id)?.nomComplet ??
     d.jury.find((m) => m.utilisateurId === id)?.nomComplet ??
-    `Compte n° ${id}`;
+    t("compte", { id });
   const designation = (id: number) => d.jury.find((m) => m.utilisateurId === id)?.dateDesignation;
   const option = (c: CompteDesignable) => ({
     value: String(c.id),
@@ -67,9 +70,9 @@ export function CompositionJury({
   const presidentInactif =
     presidentId !== undefined && !actif(presidentId) ? nom(presidentId) : null;
   const controles = [
-    { libelle: "Un seul président", ok: presidentId !== undefined },
-    { libelle: "Au moins un membre", ok: membreIds.length > 0 },
-    { libelle: "Tous les comptes désignés sont actifs", ok: tousActifs },
+    { libelle: t("seulPresident"), ok: presidentId !== undefined },
+    { libelle: t("moinsMembre"), ok: membreIds.length > 0 },
+    { libelle: t("tousComptesDesignesActifs"), ok: tousActifs },
   ];
 
   function ajouter() {
@@ -81,7 +84,7 @@ export function CompositionJury({
 
   function enregistrer() {
     if (!controles.every((c) => c.ok)) {
-      setErreur("La composition ne respecte pas les contrôles ci-contre.");
+      setErreur(t("compositionRespecteControlesCi"));
       return;
     }
     setErreur(undefined);
@@ -91,8 +94,8 @@ export function CompositionJury({
         setErreur(resultat.message);
         return;
       }
-      toast.success("Jury enregistré", {
-        description: "Les personnes ajoutées ou dont la qualité change reçoivent un courriel.",
+      toast.success(t("juryEnregistre"), {
+        description: t("personnesAjouteesOuDont"),
       });
       router.push(cheminDeliberation(d.id));
     });
@@ -102,24 +105,19 @@ export function CompositionJury({
     <div className="flex flex-col gap-6">
       {figee ? (
         <Alert variant="neutral">
-          <AlertDescription>
-            Délibération clôturée : la composition du jury est figée.
-          </AlertDescription>
+          <AlertDescription>{t("deliberationClotureeCompositionJury")}</AlertDescription>
         </Alert>
       ) : null}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex flex-col gap-6">
           <section className="flex flex-col gap-4 rounded-(--radius-card) bg-bg-surface p-6 shadow-(--shadow-card)">
             <div>
-              <h2 className="text-base font-semibold text-fg-primary">Président du jury</h2>
-              <p className="text-sm text-fg-tertiary">
-                Exactement un président. Il valide et clôture la délibération, signe le PV et
-                autorise les réouvertures.
-              </p>
+              <h2 className="text-base font-semibold text-fg-primary">{t("presidentJury")}</h2>
+              <p className="text-sm text-fg-tertiary">{t("exactementPresidentIlValide")}</p>
             </div>
             <Field>
               <FieldLabel htmlFor="president" required>
-                Président
+                {t("president")}
               </FieldLabel>
               <Combobox
                 id="president"
@@ -129,16 +127,16 @@ export function CompositionJury({
                   setPresidentId(v ? Number(v) : undefined);
                   setErreur(undefined);
                 }}
-                placeholder="Choisir le président"
-                searchPlaceholder="Nom ou adresse e-mail"
+                placeholder={t("choisirPresident")}
+                searchPlaceholder={t("nomOuAdresseE")}
                 disabled={figee}
               />
               {presidentInactif ? (
                 <FieldDescription className="text-status-danger">
-                  Le compte de {presidentInactif} est inactif : choisissez un autre président.
+                  {t("presidentInactif", { nom: presidentInactif })}
                 </FieldDescription>
               ) : (
-                <FieldDescription>Choisi parmi les comptes actifs de l’école.</FieldDescription>
+                <FieldDescription>{t("choisiParmiComptesActifs")}</FieldDescription>
               )}
             </Field>
           </section>
@@ -148,10 +146,7 @@ export function CompositionJury({
               <h2 className="text-base font-semibold text-fg-primary">
                 Membres du jury ({membreIds.length})
               </h2>
-              <p className="text-sm text-fg-tertiary">
-                Au moins un membre. Les membres consultent les dossiers et statuent sur les cas
-                critiques de cette délibération.
-              </p>
+              <p className="text-sm text-fg-tertiary">{t("moinsMembreMembresConsultent")}</p>
             </div>
             {!figee ? (
               <div className="flex gap-2">
@@ -160,17 +155,17 @@ export function CompositionJury({
                   options={optionsMembres}
                   value={ajout}
                   onValueChange={setAjout}
-                  placeholder="Ajouter un membre : nom ou adresse e-mail"
-                  searchPlaceholder="Nom ou adresse e-mail"
+                  placeholder={t("ajouterMembreNomOu")}
+                  searchPlaceholder={t("nomOuAdresseE")}
                 />
                 <Button variant="secondary" onClick={ajouter} disabled={ajout === undefined}>
                   <Plus />
-                  Ajouter
+                  {t("ajouter")}
                 </Button>
               </div>
             ) : null}
             {membreIds.length === 0 ? (
-              <p className="text-sm text-fg-tertiary">Aucun membre désigné.</p>
+              <p className="text-sm text-fg-tertiary">{t("aucunMembreDesigne")}</p>
             ) : (
               <ul className="flex flex-col divide-y divide-border-divider">
                 {membreIds.map((m) => {
@@ -189,15 +184,17 @@ export function CompositionJury({
                       <span className="flex-1 text-sm">
                         <span className="font-medium text-fg-primary">{nom(m)}</span>
                         <span className="block text-xs text-fg-tertiary">
-                          {c?.email ?? "compte inactif : à remplacer"}
-                          {date ? ` · désigné(e) le ${formaterDate(date, fuseau)}` : " · nouveau"}
+                          {c?.email ?? t("compteInactifRemplacer")}
+                          {date
+                            ? t("designeE", { date: formaterDate(date, fuseau) })
+                            : " · nouveau"}
                         </span>
                       </span>
                       <Badge variant="neutral" size="sm">
-                        Membre
+                        {t("membre")}
                       </Badge>
                       <Badge variant={c ? "success-soft" : "danger-soft"} size="sm">
-                        {c ? "Actif" : "Inactif"}
+                        {c ? t("actif") : t("inactif")}
                       </Badge>
                       {!figee ? (
                         <Button
@@ -220,23 +217,18 @@ export function CompositionJury({
         <aside className="flex flex-col gap-4">
           <section className="flex flex-col gap-4 rounded-(--radius-card) bg-bg-surface p-6 shadow-(--shadow-card)">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-semibold text-fg-primary">Droits du jury</h2>
+              <h2 className="text-base font-semibold text-fg-primary">{t("droitsJury")}</h2>
               <Badge variant="blue" size="sm">
                 {d.niveauCode} · {d.anneeCode}
               </Badge>
             </div>
             <div className="flex flex-col gap-2 rounded-md bg-black/3 p-4 text-sm text-fg-secondary dark:bg-white/5">
-              <p>
-                Président : statuer, valider et clôturer la délibération, signer le PV, autoriser
-                une réouverture.
-              </p>
-              <p>Membres : consulter les dossiers et statuer sur les cas critiques.</p>
-              <p className="text-xs text-fg-tertiary">
-                Ces droits ne valent que pour cette délibération.
-              </p>
+              <p>{t("presidentStatuerValiderCloturer")}</p>
+              <p>{t("membresConsulterDossiersStatuer")}</p>
+              <p className="text-xs text-fg-tertiary">{t("cesDroitsValentDeliberation")}</p>
             </div>
             <div className="flex flex-col gap-1.5">
-              <h3 className="text-sm font-semibold text-fg-primary">Contrôles</h3>
+              <h3 className="text-sm font-semibold text-fg-primary">{t("controles")}</h3>
               <ul className="flex flex-col gap-1 text-sm">
                 {controles.map((c) => (
                   <li
@@ -252,7 +244,7 @@ export function CompositionJury({
                       <Circle className="size-4" aria-hidden />
                     )}
                     {c.libelle}
-                    <span className="sr-only">{c.ok ? " : respecté" : " : à corriger"}</span>
+                    <span className="sr-only">{c.ok ? t("respecte") : t("corriger")}</span>
                   </li>
                 ))}
               </ul>
@@ -262,10 +254,9 @@ export function CompositionJury({
             <div className="flex gap-3 rounded-(--radius-card) border border-border-subtle bg-bg-surface p-4 text-sm">
               <Info className="mt-0.5 size-4 shrink-0 text-fg-tertiary" aria-hidden />
               <p>
-                <span className="font-medium text-fg-primary">Avis de désignation par e-mail</span>
+                <span className="font-medium text-fg-primary">{t("avisDesignationEMail")}</span>
                 <span className="block text-fg-secondary">
-                  À l’enregistrement, chaque personne ajoutée, ou dont la qualité change, reçoit un
-                  courriel.
+                  {t("enregistrementChaquePersonneAjoutee")}
                 </span>
               </p>
             </div>
@@ -280,12 +271,12 @@ export function CompositionJury({
       ) : null}
       <div className="flex justify-end gap-3 border-t border-border-divider pt-4">
         <Link href={cheminDeliberation(d.id)} className={buttonVariants({ variant: "ghost" })}>
-          {figee ? "Retour" : "Annuler"}
+          {figee ? t("retour") : t("annuler")}
         </Link>
         {!figee ? (
           <Button variant="primary" onClick={enregistrer} loading={enCours}>
             <CheckCircle2 />
-            Enregistrer et notifier
+            {t("enregistrerNotifier")}
           </Button>
         ) : null}
       </div>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { ExigerPermission } from "@/components/espace/acces";
@@ -13,20 +14,20 @@ import { lireDeliberations } from "@/modules/deliberation/serveur";
 import { lireStatistiques } from "@/modules/documents/serveur";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Délibérations précédentes" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("deliberation.pages"))("titres.precedentes") };
+}
 
 /**
  * Délibérations clôturées visibles (DOSSIER_CONSULTER ou jury, filtrées par l'API), par année ;
  * délibérés et admis tirés de GET /statistiques avec STATS_CONSULTER (fiche 0013).
  */
-export default function PageDeliberationsPrecedentes() {
+export default async function PageDeliberationsPrecedentes() {
+  const t = await getTranslations("deliberation.pages");
   return (
     <PageContainer>
       <div className="flex flex-col gap-6">
-        <PageHeader
-          title="Délibérations précédentes"
-          description="Délibérations clôturées, en lecture seule · chacune couvre la session normale et le rattrapage"
-        />
+        <PageHeader title={t("titres.precedentes")} description={t("descPrecedentes")} />
         <Suspense fallback={<Skeleton className="h-96 w-full" />}>
           <ExigerPermission permissions={["DOSSIER_CONSULTER"]} jury>
             <Contenu />

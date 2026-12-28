@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 import { withRef } from "@/lib/with-ref";
@@ -14,9 +15,11 @@ const CreditGauge = withRef(function CreditGauge({
   value,
   max = 60,
   thresholds = [],
-  label = "Crédits annuels",
+  label,
   ...props
 }: React.ComponentProps<"div"> & { value: number; max?: number; thresholds?: Threshold[]; label?: React.ReactNode }) {
+  const t = useTranslations("ui");
+  label ??= t("creditsAnnuels");
   const pct = (v: number) => `${Math.min(100, Math.max(0, (v / max) * 100))}%`;
   const reached = thresholds.filter((t) => value >= t.value).length;
   const fill = thresholds.length === 0 || reached === thresholds.length ? "bg-status-success" : reached > 0 ? "bg-status-warning" : "bg-brand-blue";
@@ -33,7 +36,7 @@ const CreditGauge = withRef(function CreditGauge({
         aria-valuemin={0}
         aria-valuemax={max}
         aria-valuenow={value}
-        aria-label={typeof label === "string" ? label : "Crédits"}
+        aria-label={typeof label === "string" ? label : t("credits")}
         className="relative h-2.5 rounded-full bg-black/8 dark:bg-white/10"
       >
         <div className={cn("h-full rounded-full transition-[width]", fill)} style={{ width: pct(value) }} />

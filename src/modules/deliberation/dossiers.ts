@@ -31,7 +31,11 @@ export type AlerteDossier = { libelle: string; variant: "orange" | "blue" };
 /** Alertes d'une ligne : cas critique, notes manquantes. */
 export function alertes(s: SituationVue): AlerteDossier[] {
   return [
-    ...(estCasCritique(s) ? [{ libelle: "Cas critique", variant: "orange" as const }] : []),
-    ...(s.incomplete ? [{ libelle: "Notes manquantes", variant: "blue" as const }] : []),
+    ...(estCasCritique(s)
+      ? [{ libelle: "deliberation.alertes.casCritique", variant: "orange" as const }]
+      : []),
+    ...(s.incomplete
+      ? [{ libelle: "deliberation.alertes.notesManquantes", variant: "blue" as const }]
+      : []),
   ];
 }

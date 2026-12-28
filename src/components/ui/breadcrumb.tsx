@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { Slot } from "radix-ui";
 import { ChevronRight, MoreHorizontal } from "lucide-react";
 
@@ -8,7 +9,8 @@ import { withRef } from "@/lib/with-ref";
 /** Fil d'Ariane (charte : école › année › délibération, en tête de chaque écran). */
 
 const Breadcrumb = withRef(function Breadcrumb(props: React.ComponentProps<"nav">) {
-  return <nav aria-label="Fil d'Ariane" data-slot="breadcrumb" {...props} />;
+  const t = useTranslations("ui");
+  return <nav aria-label={t("filAriane")} data-slot="breadcrumb" {...props} />;
 });
 
 const BreadcrumbList = withRef(function BreadcrumbList({ className, ...props }: React.ComponentProps<"ol">) {
@@ -37,10 +39,11 @@ const BreadcrumbSeparator = withRef(function BreadcrumbSeparator({ children, cla
 });
 
 const BreadcrumbEllipsis = withRef(function BreadcrumbEllipsis({ className, ...props }: React.ComponentProps<"span">) {
+  const t = useTranslations("ui");
   return (
     <span data-slot="breadcrumb-ellipsis" role="presentation" aria-hidden="true" className={cn("flex size-5 items-center justify-center", className)} {...props}>
       <MoreHorizontal className="size-4" />
-      <span className="sr-only">Plus</span>
+      <span className="sr-only">{t("plus")}</span>
     </span>
   );
 });

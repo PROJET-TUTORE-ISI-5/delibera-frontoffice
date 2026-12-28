@@ -3,6 +3,8 @@
 import { Archive, ChevronDown, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useFormatage } from "@/i18n/formatage";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +20,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formaterDate } from "@/lib/format";
 
 import { cheminDeliberation } from "../libelles";
 import {
@@ -30,7 +31,6 @@ import {
   valeurs,
 } from "../precedentes";
 
-const NOMBRE = new Intl.NumberFormat("fr-FR");
 const POURCENT = new Intl.NumberFormat("fr-FR", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
@@ -44,6 +44,9 @@ export function EcranDeliberationsPrecedentes({
   lignes: LignePrecedente[];
   fuseau: string;
 }) {
+  const { formaterDate } = useFormatage();
+  const t = useTranslations("deliberation.ecrans");
+  const NOMBRE = new Intl.NumberFormat(useLocale());
   const [filtres, setFiltres] = useState<FiltresPrecedentes>(SANS_FILTRE);
   const [repliees, setRepliees] = useState<ReadonlySet<string>>(new Set());
   const visibles = useMemo(() => filtrer(lignes, filtres), [lignes, filtres]);
@@ -63,8 +66,8 @@ export function EcranDeliberationsPrecedentes({
     return (
       <EmptyState
         icon={<Archive />}
-        title="Aucune délibération clôturée"
-        description="Les délibérations apparaissent ici dès leur clôture."
+        title={t("aucuneDeliberationCloturee")}
+        description={t("deliberationsApparaissentIciLeur")}
       />
     );
   }
@@ -73,22 +76,22 @@ export function EcranDeliberationsPrecedentes({
     <div className="flex flex-col gap-5">
       <FilterBar>
         <SelectMenu
-          label="Année"
-          allLabel="Toutes"
+          label={t("annee")}
+          allLabel={t("toutes")}
           value={filtres.annee}
           onValueChange={choix("annee")}
           options={options(valeurs(lignes.map((l) => l.deliberation.anneeCode)).reverse())}
         />
         <SelectMenu
-          label="Cycle"
-          allLabel="Tous"
+          label={t("cycle")}
+          allLabel={t("tous")}
           value={filtres.cycle}
           onValueChange={choix("cycle")}
           options={options(valeurs(lignes.map((l) => l.deliberation.cycleLibelle)))}
         />
         <SelectMenu
-          label="Président du jury"
-          allLabel="Tous"
+          label={t("presidentJury")}
+          allLabel={t("tous")}
           value={filtres.president}
           onValueChange={choix("president")}
           options={options(valeurs(lignes.map((l) => l.president)))}
@@ -96,27 +99,24 @@ export function EcranDeliberationsPrecedentes({
         <FilterSearch
           value={filtres.recherche}
           onValueChange={choix("recherche")}
-          placeholder="Niveau ou président"
+          placeholder={t("niveauOuPresident")}
         />
       </FilterBar>
       <Alert>
-        <AlertTitle>Consultation en lecture seule</AlertTitle>
-        <AlertDescription>
-          Décisions, motifs, PV et versions des situations sont figés. Une correction passe par une
-          réclamation et une réouverture tracée de la délibération.
-        </AlertDescription>
+        <AlertTitle>{t("consultationLectureSeule")}</AlertTitle>
+        <AlertDescription>{t("decisionsMotifsPvVersions")}</AlertDescription>
       </Alert>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Délibération</TableHead>
-            <TableHead>Clôture</TableHead>
-            <TableHead>Président du jury</TableHead>
-            <TableHead className="text-right">Délibérés</TableHead>
-            <TableHead className="text-right">Admis</TableHead>
-            <TableHead>Publication</TableHead>
+            <TableHead>{t("deliberation")}</TableHead>
+            <TableHead>{t("cloture2")}</TableHead>
+            <TableHead>{t("presidentJury")}</TableHead>
+            <TableHead className="text-right">{t("deliberes")}</TableHead>
+            <TableHead className="text-right">{t("admis")}</TableHead>
+            <TableHead>{t("publication")}</TableHead>
             <TableHead>
-              <span className="sr-only">Action</span>
+              <span className="sr-only">{t("action")}</span>
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -124,7 +124,7 @@ export function EcranDeliberationsPrecedentes({
           {groupes.length === 0 ? (
             <TableRow>
               <TableCell colSpan={7} className="py-8 text-center text-fg-tertiary">
-                Aucune délibération ne correspond aux filtres.
+                {t("aucuneDeliberationCorrespondFiltres")}
               </TableCell>
             </TableRow>
           ) : null}
@@ -147,10 +147,9 @@ export function EcranDeliberationsPrecedentes({
                       )}
                       <span className="font-medium text-fg-primary">{g.annee}</span>
                       <span className="text-xs text-fg-tertiary">
-                        {g.lignes.length} délibération{g.lignes.length > 1 ? "s" : ""} clôturée
-                        {g.lignes.length > 1 ? "s" : ""}
+                        {t("deliberationsCloturees", { n: g.lignes.length })}
                         {g.deliberes !== null
-                          ? ` · ${NOMBRE.format(g.deliberes)} étudiants délibérés`
+                          ? t("etudiantsDeliberes", { deliberes: NOMBRE.format(g.deliberes) })
                           : ""}
                       </span>
                     </button>
@@ -182,11 +181,11 @@ export function EcranDeliberationsPrecedentes({
                         <TableCell>
                           {d.datePublication ? (
                             <Badge variant="green" size="sm">
-                              Publiée le {formaterDate(d.datePublication, fuseau)}
+                              {t("publieeLe", { date: formaterDate(d.datePublication, fuseau) })}
                             </Badge>
                           ) : (
                             <Badge variant="neutral" size="sm">
-                              Non publiée
+                              {t("nonPubliee")}
                             </Badge>
                           )}
                         </TableCell>
@@ -194,9 +193,12 @@ export function EcranDeliberationsPrecedentes({
                           <Link
                             href={cheminDeliberation(d.id)}
                             className={buttonVariants({ variant: "ghost", size: "sm" })}
-                            aria-label={`Consulter ${d.niveauCode} · ${d.anneeCode}`}
+                            aria-label={t("consulterDeliberation", {
+                              niveauCode: d.niveauCode,
+                              anneeCode: d.anneeCode,
+                            })}
                           >
-                            Consulter
+                            {t("consulter")}
                             <ChevronRight aria-hidden />
                           </Link>
                         </TableCell>
@@ -208,11 +210,8 @@ export function EcranDeliberationsPrecedentes({
         </TableBody>
       </Table>
       <p className="text-xs text-fg-tertiary">
-        {visibles.length} délibération{visibles.length > 1 ? "s" : ""} clôturée
-        {visibles.length > 1 ? "s" : ""} sur {lignes.length} · les plus récentes d’abord
-        {lignes.some((l) => !l.chiffres)
-          ? " · délibérés et admis affichés avec l’accès aux statistiques"
-          : ""}
+        {t("clotureesSur", { n: visibles.length, total: lignes.length })}
+        {lignes.some((l) => !l.chiffres) ? t("deliberesAdmisAffichesAvec") : ""}
       </p>
     </div>
   );
