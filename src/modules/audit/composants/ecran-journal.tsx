@@ -3,6 +3,8 @@
 import { Download, ShieldCheck } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useMemo, useTransition } from "react";
+import { useTranslations } from "next-intl";
+import { useTraducteurLibre } from "@/i18n/texte";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -50,6 +52,8 @@ export function EcranJournal({
   /** Compte sans école : administrateur de la plateforme. */
   plateforme?: boolean;
 }) {
+  const tl = useTraducteurLibre();
+  const t = useTranslations("audit.ecrans");
   const router = useRouter();
   const chemin = usePathname();
   const [navigation, naviguer] = useTransition();
@@ -84,11 +88,9 @@ export function EcranJournal({
   return (
     <div className="flex flex-col gap-5" aria-busy={navigation || undefined}>
       <PageHeader
-        title="Journal d’audit"
+        title={t("journalAudit")}
         description={
-          plateforme
-            ? "Écoles créées, modifiées ou suspendues, connexions et refus d’accès de la plateforme."
-            : "Modifications, connexions et refus d’accès de l’école."
+          plateforme ? t("ecolesCreeesModifieesOu") : t("modificationsConnexionsRefusAcces")
         }
         actions={
           total > 0 ? (
@@ -106,9 +108,7 @@ export function EcranJournal({
       />
 
       <Alert variant="info" icon={<ShieldCheck />}>
-        <AlertDescription>
-          Le journal est en lecture seule : aucune entrée ne peut être modifiée ni supprimée.
-        </AlertDescription>
+        <AlertDescription>{t("journalLectureSeuleAucune")}</AlertDescription>
       </Alert>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -122,12 +122,12 @@ export function EcranJournal({
         <ToggleGroup
           type="single"
           variant="outline"
-          aria-label="Présentation du journal"
+          aria-label={t("presentationJournal")}
           value={etat.vue}
           onValueChange={(v) => v && aller({ ...etat, vue: v as VueJournal })}
         >
-          <ToggleGroupItem value="tableau">Tableau</ToggleGroupItem>
-          <ToggleGroupItem value="chronologie">Chronologie</ToggleGroupItem>
+          <ToggleGroupItem value="tableau">{t("tableau")}</ToggleGroupItem>
+          <ToggleGroupItem value="chronologie">{t("chronologie")}</ToggleGroupItem>
         </ToggleGroup>
       </div>
 
@@ -137,24 +137,24 @@ export function EcranJournal({
         </Alert>
       ) : entrees.length === 0 ? (
         <EmptyState
-          title="Aucune entrée"
+          title={t("aucuneEntree")}
           description={
             aDesFiltres(etat.filtres)
-              ? "Aucune entrée ne correspond à ces filtres."
+              ? t("aucuneEntreeCorrespondCes")
               : plateforme
-                ? "Le journal de la plateforme est encore vide."
-                : "Le journal de l’école est encore vide."
+                ? t("journalPlateformeEncoreVide")
+                : t("journalEcoleEncoreVide")
           }
           action={
             aDesFiltres(etat.filtres) ? (
-              <Button onClick={() => filtrer({})}>Effacer les filtres</Button>
+              <Button onClick={() => filtrer({})}>{t("effacerFiltres")}</Button>
             ) : undefined
           }
         />
       ) : (
         <>
           <p className="text-sm text-fg-tertiary" role="status">
-            {nombreEntrees(total)}
+            {nombreEntrees(tl, total)}
           </p>
           {etat.vue === "tableau" ? (
             <TableauJournal

@@ -94,7 +94,7 @@ describe("EcranJournal", () => {
 
   it("ouvre le détail d'une entrée", async () => {
     afficher();
-    await userEvent.click(screen.getByRole("button", { name: /Détail de l'entrée/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Détail de l’entrée/ }));
     expect(replace).toHaveBeenCalledWith("/audit?entree=88001", { scroll: false });
   });
 

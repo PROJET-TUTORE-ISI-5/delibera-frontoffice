@@ -1,6 +1,9 @@
 "use client";
 
 import { Filter } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
+import { useFormatage } from "@/i18n/formatage";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -13,7 +16,6 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
-import { formaterDateHeure } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import type { FiltresJournal } from "../filtres";
@@ -39,12 +41,15 @@ export function FicheEntree({
   onOuvrir: (id: number) => void;
   onFiltrer: (filtres: FiltresJournal) => void;
 }) {
+  const texte = useTexte();
+  const { formaterDateHeure } = useFormatage();
+  const t = useTranslations("audit.ecrans");
   if (chargement || !detail) {
     return (
       <>
         <SheetHeader>
-          <SheetTitle>Détail de l’entrée</SheetTitle>
-          <SheetDescription className="sr-only">Entrée du journal d’audit</SheetDescription>
+          <SheetTitle>{t("detailEntree")}</SheetTitle>
+          <SheetDescription className="sr-only">{t("entreeJournalAudit")}</SheetDescription>
         </SheetHeader>
         <SheetBody>
           {chargement ? (
@@ -55,8 +60,8 @@ export function FicheEntree({
             </div>
           ) : (
             <EmptyState
-              title="Entrée introuvable"
-              description="Cette entrée n’existe pas ou n’appartient pas au journal de votre école."
+              title={t("entreeIntrouvable")}
+              description={t("entreeExisteOuAppartient")}
             />
           )}
         </SheetBody>
@@ -76,15 +81,15 @@ export function FicheEntree({
       </SheetHeader>
       <SheetBody className="flex flex-col gap-6 pb-5">
         <dl className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
-          <dt className="text-fg-tertiary">Action</dt>
+          <dt className="text-fg-tertiary">{t("action")}</dt>
           <dd>
             <BadgeAction entree={entree} />
           </dd>
-          <dt className="text-fg-tertiary">Utilisateur</dt>
-          <dd>{entree.auteur ?? "Non identifié"}</dd>
-          <dt className="text-fg-tertiary">Adresse IP</dt>
+          <dt className="text-fg-tertiary">{t("utilisateur")}</dt>
+          <dd>{entree.auteur ?? t("nonIdentifie")}</dd>
+          <dt className="text-fg-tertiary">{t("adresseIp")}</dt>
           <dd className="tabular-nums">{entree.adresseIp ?? "—"}</dd>
-          <dt className="text-fg-tertiary">Objet</dt>
+          <dt className="text-fg-tertiary">{t("objet")}</dt>
           <dd>
             {entree.entite
               ? `${entree.entite}${entree.entiteId !== null ? ` n° ${entree.entiteId}` : ""}`
@@ -92,32 +97,32 @@ export function FicheEntree({
           </dd>
           {entree.deliberationId !== null ? (
             <>
-              <dt className="text-fg-tertiary">Délibération</dt>
+              <dt className="text-fg-tertiary">{t("deliberation")}</dt>
               <dd>n° {entree.deliberationId}</dd>
             </>
           ) : null}
-          <dt className="text-fg-tertiary">Résumé</dt>
+          <dt className="text-fg-tertiary">{t("resume")}</dt>
           <dd>{entree.resume ?? "—"}</dd>
-          <dt className="text-fg-tertiary">Motif</dt>
+          <dt className="text-fg-tertiary">{t("motif")}</dt>
           <dd>{entree.motif ?? "—"}</dd>
         </dl>
 
         {aDesValeurs ? (
           <section aria-labelledby="valeurs" className="flex flex-col gap-2">
             <h3 id="valeurs" className="text-sm font-semibold">
-              Valeurs
+              {t("valeurs")}
             </h3>
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-fg-tertiary">
                   <th scope="col" className="py-1 pr-2 font-medium">
-                    Champ
+                    {t("champ")}
                   </th>
                   <th scope="col" className="py-1 pr-2 font-medium">
-                    Avant
+                    {t("avant")}
                   </th>
                   <th scope="col" className="py-1 font-medium">
-                    Après
+                    {t("apres")}
                   </th>
                 </tr>
               </thead>
@@ -125,12 +130,12 @@ export function FicheEntree({
                 {lignes.map((l) => (
                   <tr key={l.champ} className="border-t border-border-divider align-top">
                     <th scope="row" className="py-1.5 pr-2 text-left font-normal text-fg-secondary">
-                      {l.champ}
+                      {texte(l.champ)}
                     </th>
                     <td className="py-1.5 pr-2 break-all text-fg-tertiary">{l.avant}</td>
                     <td className={cn("py-1.5 break-all", l.change && "font-medium")}>
                       {l.apres}
-                      {l.change ? <span className="sr-only"> (modifié)</span> : null}
+                      {l.change ? <span className="sr-only"> {t("modifie")}</span> : null}
                     </td>
                   </tr>
                 ))}
@@ -142,7 +147,7 @@ export function FicheEntree({
         {entree.entite && historique.length > 0 ? (
           <section aria-labelledby="historique" className="flex flex-col gap-2">
             <h3 id="historique" className="text-sm font-semibold">
-              Historique de l’objet
+              {t("historiqueObjet")}
             </h3>
             <Timeline>
               {historique.map((h) => (
@@ -152,7 +157,9 @@ export function FicheEntree({
                   time={formaterDateHeure(h.dateAction, fuseau)}
                   title={
                     h.id === entree.id ? (
-                      <span aria-current="true">{h.libelleAction} (cette entrée)</span>
+                      <span aria-current="true">
+                        {t("entree", { libelleAction: h.libelleAction })}
+                      </span>
                     ) : (
                       <button
                         type="button"
@@ -164,7 +171,7 @@ export function FicheEntree({
                     )
                   }
                 >
-                  {h.auteur ?? "Non identifié"}
+                  {h.auteur ?? t("nonIdentifie")}
                 </TimelineItem>
               ))}
             </Timeline>
@@ -183,7 +190,7 @@ export function FicheEntree({
             }
           >
             <Filter />
-            Actions sur cet objet
+            {t("actionsCetObjet")}
           </Button>
         ) : null}
         {entree.utilisateurId !== null ? (
@@ -192,7 +199,7 @@ export function FicheEntree({
             onClick={() => onFiltrer({ utilisateurId: entree.utilisateurId ?? undefined })}
           >
             <Filter />
-            Actions de cet auteur
+            {t("actionsCetAuteur")}
           </Button>
         ) : null}
         {entree.deliberationId !== null ? (
@@ -201,7 +208,7 @@ export function FicheEntree({
             onClick={() => onFiltrer({ deliberationId: entree.deliberationId ?? undefined })}
           >
             <Filter />
-            Actions de cette délibération
+            {t("actionsDeliberation")}
           </Button>
         ) : null}
       </SheetFooter>

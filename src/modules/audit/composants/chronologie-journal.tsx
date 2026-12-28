@@ -1,6 +1,9 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
+
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
+import { useTraducteurLibre } from "@/i18n/texte";
 import { SearchHighlight } from "@/components/ui/search-highlight";
 
 import { grouperParJour, heure, nombreEntrees, TON_CATEGORIE } from "../libelles";
@@ -22,9 +25,12 @@ export function ChronologieJournal({
   onOuvrir: (id: number) => void;
   onFiltrerAuteur: (utilisateurId: number) => void;
 }) {
+  const t = useTranslations("audit.ecrans");
+  const tl = useTraducteurLibre();
+  const langue = useLocale();
   return (
     <div className="flex flex-col gap-6">
-      {grouperParJour(entrees, fuseau).map((jour) => (
+      {grouperParJour(entrees, fuseau, langue).map((jour) => (
         <section
           key={jour.cle}
           aria-labelledby={`jour-${jour.cle}`}
@@ -36,7 +42,7 @@ export function ChronologieJournal({
           >
             {jour.libelle}
             <span className="text-xs font-normal text-fg-tertiary">
-              {nombreEntrees(jour.entrees.length)}
+              {nombreEntrees(tl, jour.entrees.length)}
             </span>
           </h2>
           <Timeline>
@@ -44,7 +50,7 @@ export function ChronologieJournal({
               <TimelineItem
                 key={e.id}
                 tone={TON_CATEGORIE[e.categorieAction]}
-                time={heure(e.dateAction, fuseau)}
+                time={heure(e.dateAction, fuseau, langue)}
                 title={
                   <button
                     type="button"
@@ -61,7 +67,7 @@ export function ChronologieJournal({
                 </span>
                 {e.motif ? (
                   <p className="mt-1 text-fg-tertiary">
-                    Motif : <SearchHighlight text={e.motif} query={texte ?? ""} />
+                    {t("motifPrefixe")} <SearchHighlight text={e.motif} query={texte ?? ""} />
                   </p>
                 ) : null}
               </TimelineItem>
