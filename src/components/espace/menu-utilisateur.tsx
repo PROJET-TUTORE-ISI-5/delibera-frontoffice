@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 
 import { NavUser } from "@/components/ui/nav-user";
@@ -21,6 +22,7 @@ export function MenuUtilisateur({
   role: string;
   email: string;
 }) {
+  const t = useTranslations("utilisateur");
   const router = useRouter();
   const [, demarrer] = useTransition();
   return (
@@ -30,6 +32,7 @@ export function MenuUtilisateur({
       email={email}
       compact
       inverse
+      labels={{ profile: t("monProfil"), theme: t("changerTheme"), logout: t("seDeconnecter") }}
       onProfile={() => router.push(ROUTES.monCompte)}
       onToggleTheme={basculerTheme}
       onLogout={() => demarrer(() => deconnecter())}

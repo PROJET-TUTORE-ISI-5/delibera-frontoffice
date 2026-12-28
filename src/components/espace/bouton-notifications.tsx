@@ -1,4 +1,5 @@
 import { Bell } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 
@@ -12,10 +13,8 @@ export function BoutonNotifications({
   nonLues,
   ...props
 }: React.ComponentProps<typeof Button> & { aNonLu?: boolean; nonLues?: number }) {
-  const libelle =
-    nonLues && nonLues > 0
-      ? `Notifications, ${nonLues} non lue${nonLues > 1 ? "s" : ""}`
-      : "Notifications";
+  const t = useTranslations("notifications");
+  const libelle = nonLues && nonLues > 0 ? t("nonLues", { nombre: nonLues }) : t("libelle");
   return (
     <Button
       variant="ghost"

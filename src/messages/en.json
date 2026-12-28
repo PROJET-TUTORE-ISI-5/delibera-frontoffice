@@ -1,0 +1,93 @@
+{
+  "commun": {
+    "reessayer": "Try again",
+    "chargement": "Loading",
+    "version": "Version {version}",
+    "nonRenseigne": "—"
+  },
+  "langue": {
+    "titre": "Language",
+    "description": "Interface language on this browser. Official documents (transcripts, minutes) remain in French.",
+    "choisir": "Choose the language"
+  },
+  "navigation": {
+    "accueil": "Delibera, home",
+    "menu": "Menu",
+    "menuPrincipal": "Main menu",
+    "pagesDelibera": "Delibera pages",
+    "groupes": {
+      "deliberations": "Deliberations",
+      "parametrage": "Settings",
+      "suivi": "Monitoring",
+      "administration": "Administration",
+      "plateforme": "Platform"
+    },
+    "elements": {
+      "tableauDeBord": "Dashboard",
+      "deliberations": "Deliberations",
+      "importation": "Data import",
+      "referentiel": "Academic framework",
+      "regles": "Progression rules",
+      "parametres": "Deliberation settings",
+      "statistiques": "Statistics",
+      "deliberationsPrecedentes": "Past deliberations",
+      "audit": "Audit log",
+      "utilisateurs": "Users",
+      "roles": "Roles and permissions",
+      "jurys": "Jury membership",
+      "tableauDeBordPlateforme": "Dashboard",
+      "ecoles": "Client schools"
+    }
+  },
+  "notifications": {
+    "libelle": "Notifications",
+    "nonLues": "{nombre, plural, one {Notifications, # unread} other {Notifications, # unread}}"
+  },
+  "utilisateur": {
+    "monProfil": "My profile",
+    "changerTheme": "Change theme",
+    "seDeconnecter": "Sign out"
+  },
+  "erreurs": {
+    "ecran": "This screen could not be displayed. Try again; if the problem persists, report it.",
+    "ecranAvecReference": "This screen could not be displayed. Try again; if the problem persists, report it with reference {reference}.",
+    "pageIntrouvable": "Page not found",
+    "pageIntrouvableDetail": "The requested address does not exist or is no longer available.",
+    "retourTableauDeBord": "Back to the dashboard"
+  },
+  "authentification": {
+    "pageAccueil": "Delibera, home page",
+    "piedCourt": "Secure sign-in · logged",
+    "pied": "Secure sign-in · every sign-in is logged"
+  },
+  "metadonnees": {
+    "description": "Student deliberation platform"
+  },
+  "accueil": {
+    "titre": "Dashboard",
+    "bonjour": "Hello {prenom}",
+    "espaceEcole": "Deliberation workspace of {ecole}.",
+    "espacePlateforme": "Platform administration: client schools and first administrators.",
+    "vosEspaces": "Your workspaces",
+    "module": "Module {module}"
+  },
+  "erreursApi": {
+    "inattendue": "An unexpected error occurred.",
+    "statuts": {
+      "400": "Some information is invalid.",
+      "401": "Your session has expired. Please sign in again.",
+      "403": "You do not have the rights required for this action.",
+      "404": "The requested item could not be found.",
+      "409": "The record was changed by someone else. It has been reloaded: check it and try again.",
+      "422": "This operation is not allowed in the current state.",
+      "502": "The platform server cannot be reached. Try again in a moment."
+    },
+    "codes": {
+      "API_INJOIGNABLE": "The platform server cannot be reached. Try again in a moment.",
+      "SESSION_EXPIREE": "Your session has expired. Please sign in again.",
+      "MODIFICATION_CONCURRENTE": "This data was changed by another user. Reload it and try again.",
+      "ACCES_REFUSE": "You do not have permission to perform this action.",
+      "ERREUR_INTERNE": "An unexpected error occurred. Try again or contact the administrator."
+    }
+  }
+}

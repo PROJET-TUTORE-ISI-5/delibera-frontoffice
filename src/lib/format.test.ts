@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  creerFormatage,
   formaterCredits,
   formaterDate,
   formaterDateHeure,
@@ -60,5 +61,29 @@ describe("formaterDateLongue", () => {
 
   it("renvoie un tiret sans date", () => {
     expect(formaterDateLongue(undefined)).toBe("—");
+  });
+});
+
+describe("creerFormatage (langue de l'interface)", () => {
+  const en = creerFormatage("en");
+
+  it("écrit les notes et les crédits à l'anglaise", () => {
+    expect(en.formaterNote(8.5)).toBe("8.50");
+    expect(en.formaterCredits(45)).toBe("45 credits");
+    expect(en.formaterCredits(1)).toBe("1 credit");
+  });
+
+  it("garde l'ordre jour/mois/année et le fuseau de l'école", () => {
+    expect(en.formaterDate("2026-12-31T23:30:00Z", "Africa/Douala")).toBe("01/01/2027");
+    expect(en.formaterDateHeure("2026-12-31T23:30:00Z", "Africa/Douala")).toBe("01/01/2027 00:30");
+  });
+
+  it("n'écrit pas « 1er » en anglais", () => {
+    expect(en.formaterDateLongue("2026-08-31T23:00:00Z")).toBe("1 September 2026");
+  });
+
+  it("garde le tiret pour une valeur absente", () => {
+    expect(en.formaterNote(null)).toBe("—");
+    expect(en.formaterDate(undefined)).toBe("—");
   });
 });

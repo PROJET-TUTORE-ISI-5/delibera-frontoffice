@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 import { SidebarGroup, SidebarMenu } from "@/components/ui/sidebar";
 import { elementActif, NAVIGATION } from "@/lib/navigation";
@@ -13,6 +14,7 @@ import { CLASSE_GROUPE_MENU, ElementMenu } from "./element-menu";
  * 1 279 px, la barre n'affiche que les icônes (noms en infobulle et pour les lecteurs d'écran).
  */
 export function NavigationLaterale({ hrefs }: { hrefs: readonly string[] }) {
+  const t = useTranslations("navigation");
   const chemin = usePathname();
   const actif = elementActif(chemin, hrefs);
 
@@ -20,13 +22,17 @@ export function NavigationLaterale({ hrefs }: { hrefs: readonly string[] }) {
     const elements = groupe.elements.filter((e) => hrefs.includes(e.href));
     if (elements.length === 0) return null;
     return (
-      <SidebarGroup key={groupe.libelle} label={groupe.libelle} className={CLASSE_GROUPE_MENU}>
-        <SidebarMenu aria-label={groupe.libelle}>
-          {elements.map(({ href, libelle, icone }) => (
+      <SidebarGroup
+        key={groupe.cle}
+        label={t(`groupes.${groupe.cle}`)}
+        className={CLASSE_GROUPE_MENU}
+      >
+        <SidebarMenu aria-label={t(`groupes.${groupe.cle}`)}>
+          {elements.map(({ href, cle, icone }) => (
             <ElementMenu
               key={href}
               href={href}
-              libelle={libelle}
+              libelle={t(`elements.${cle}`)}
               icone={icone}
               actif={href === actif}
             />
