@@ -2,6 +2,8 @@
 
 import { CalendarRange, Pencil, Plus } from "lucide-react";
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -39,6 +41,8 @@ export function OngletClasses({
   onNouvelleClasse: () => void;
   onModifierClasse: (classe: ClasseVue) => void;
 }) {
+  const texte = useTexte();
+  const t = useTranslations("referentiel.ecrans");
   const affichees = useMemo(
     () => classesAffichees(classes, niveaux, niveauId),
     [classes, niveaux, niveauId],
@@ -48,8 +52,8 @@ export function OngletClasses({
     return (
       <EmptyState
         icon={<CalendarRange />}
-        title="Aucune année académique"
-        description="Les classes appartiennent à une année : créez-la d’abord dans l’onglet « Années »."
+        title={t("aucuneAnneeAcademique")}
+        description={t("classesAppartiennentAnneeCreez")}
       />
     );
   }
@@ -58,15 +62,15 @@ export function OngletClasses({
   const colonnes: DataGridColumn<ClasseVue>[] = [
     {
       id: "libelle",
-      header: "Classe",
+      header: t("classe"),
       accessor: (c) => c.libelle,
       cell: (c) => <span className="font-medium text-fg-primary">{c.libelle}</span>,
       filterable: true,
     },
-    { id: "niveau", header: "Niveau", accessor: (c) => c.niveau.libelle },
+    { id: "niveau", header: t("niveau"), accessor: (c) => c.niveau.libelle },
     {
       id: "filiere",
-      header: "Filière",
+      header: t("filiere"),
       accessor: (c) => c.filiere.libelle,
       cell: (c) => (
         <span>
@@ -76,31 +80,31 @@ export function OngletClasses({
     },
     {
       id: "specialite",
-      header: "Spécialité",
+      header: t("specialite"),
       accessor: (c) => c.specialite?.libelle ?? "",
       cell: (c) =>
         c.specialite ? (
           c.specialite.libelle
         ) : (
-          <span className="text-fg-tertiary">Toute la filière</span>
+          <span className="text-fg-tertiary">{t("touteFiliere")}</span>
         ),
     },
   ];
   if (modifiable) {
     colonnes.push({
       id: "actions",
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only">{t("actions")}</span>,
       sortable: false,
       accessor: () => null,
       cell: (c) => (
         <Button
           variant="ghost"
           size="xs"
-          aria-label={`Modifier la classe ${c.libelle}`}
+          aria-label={t("modifierClasse2", { libelle: c.libelle })}
           onClick={() => onModifierClasse(c)}
         >
           <Pencil />
-          Modifier
+          {t("modifier")}
         </Button>
       ),
     });
@@ -121,15 +125,17 @@ export function OngletClasses({
         {modifiable ? (
           <Button variant="primary" size="sm" onClick={onNouvelleClasse}>
             <Plus />
-            Nouvelle classe
+            {t("nouvelleClasse")}
           </Button>
         ) : null}
       </div>
       {!modifiable ? (
         <Alert variant="warning">
           <AlertDescription>
-            Année {anneeChoisie.code} {STATUT_ANNEE[anneeChoisie.statut].libelle.toLowerCase()} :
-            ses classes ne changent plus.
+            {t("classesNeChangentPlus", {
+              code: anneeChoisie.code,
+              statut: texte(STATUT_ANNEE[anneeChoisie.statut].libelle).toLowerCase(),
+            })}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -139,12 +145,8 @@ export function OngletClasses({
             data={affichees}
             columns={colonnes}
             getRowId={(c) => String(c.id)}
-            emptyTitle="Aucune classe"
-            emptyDescription={
-              modifiable
-                ? "Créez les classes de l’année (Ing 1 A, Ing 3 ISI…)."
-                : "Cette année n’a pas de classe pour ce niveau."
-            }
+            emptyTitle={t("aucuneClasse")}
+            emptyDescription={modifiable ? t("creezClassesAnneeIng") : t("anneeClasseNiveau")}
           />
         </CardContent>
       </Card>

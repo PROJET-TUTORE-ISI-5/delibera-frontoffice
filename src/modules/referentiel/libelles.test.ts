@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { texte } from "@/test/langue";
+
 import {
   anneeModifiable,
   anneeParDefaut,
@@ -110,7 +112,8 @@ describe("libelleSuivant", () => {
   it("nomme le cycle d'un niveau suivant hors du cycle, et la fin de parcours", () => {
     expect(libelleSuivant(NIVEAUX[0]!, NIVEAUX)).toBe("M1 (Master)");
     expect(libelleSuivant(NIVEAUX[1]!, NIVEAUX)).toBe("L2");
-    expect(libelleSuivant(NIVEAUX[4]!, NIVEAUX)).toBe("Fin de parcours");
+    expect(texte(libelleSuivant(NIVEAUX[4]!, NIVEAUX))).toBe("Fin de parcours");
+    expect(texte(libelleSuivant(NIVEAUX[4]!, NIVEAUX), "en")).toBe("End of path");
   });
 });
 
@@ -299,5 +302,6 @@ describe("formaterPourcentage", () => {
   it("écrit les décimales à la française", () => {
     expect(formaterPourcentage(40)).toBe("40 %");
     expect(formaterPourcentage(33.33)).toBe("33,33 %");
+    expect(formaterPourcentage(33.33, "en")).toBe("33.33%");
   });
 });

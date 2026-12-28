@@ -1,9 +1,10 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -47,9 +48,10 @@ export function DialogueCycle({
   onFermer: () => void;
   onEnregistre: (id: number) => void;
 }) {
+  const t = useTranslations("referentiel.ecrans");
   const [enCours, demarrer] = useTransition();
   const formulaire = useForm<ValeursCycle, unknown, Sortie>({
-    resolver: zodResolver(schemaCycle),
+    resolver: useResolveurZod(schemaCycle),
     defaultValues: { code: cycle?.code ?? "", libelle: cycle?.libelle ?? "" },
   });
   const creation = !cycle;
@@ -65,8 +67,10 @@ export function DialogueCycle({
         return;
       }
       toast.success(
-        creation ? `Cycle « ${valeurs.libelle} » créé` : `Cycle « ${valeurs.libelle} » enregistré`,
-        { description: creation ? "Ajoutez maintenant ses niveaux." : undefined },
+        creation
+          ? t("cycleCree", { libelle: valeurs.libelle })
+          : t("cycleEnregistre", { libelle: valeurs.libelle }),
+        { description: creation ? t("ajoutezMaintenantSesNiveaux") : undefined },
       );
       onEnregistre(resultat.id ?? cycle!.id);
     });
@@ -78,10 +82,8 @@ export function DialogueCycle({
     <Dialog open onOpenChange={(ouvert) => !ouvert && !enCours && onFermer()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{creation ? "Nouveau cycle" : "Modifier le cycle"}</DialogTitle>
-          <DialogDescription>
-            Un cycle regroupe des niveaux (Licence, Master, Cycle Ingénieur…).
-          </DialogDescription>
+          <DialogTitle>{creation ? t("nouveauCycle") : t("modifierCycle")}</DialogTitle>
+          <DialogDescription>{t("cycleRegroupeNiveauxLicence")}</DialogDescription>
         </DialogHeader>
 
         <Form {...formulaire}>
@@ -101,13 +103,11 @@ export function DialogueCycle({
               name="code"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Code</FormLabel>
+                  <FormLabel required>{t("code")}</FormLabel>
                   <FormControl>
                     <Input autoComplete="off" autoFocus maxLength={20} {...field} />
                   </FormControl>
-                  <FormDescription>
-                    Unique dans l’école ; il sert de clé aux fichiers d’import.
-                  </FormDescription>
+                  <FormDescription>{t("codeUniqueFichiers")}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -117,7 +117,7 @@ export function DialogueCycle({
               name="libelle"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Libellé</FormLabel>
+                  <FormLabel required>{t("libelle")}</FormLabel>
                   <FormControl>
                     <Input autoComplete="off" maxLength={150} {...field} />
                   </FormControl>
@@ -128,10 +128,10 @@ export function DialogueCycle({
 
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={onFermer} disabled={enCours}>
-                Annuler
+                {t("annuler")}
               </Button>
               <Button type="submit" variant="primary" loading={enCours}>
-                {creation ? "Créer le cycle" : "Enregistrer"}
+                {creation ? t("creerCycle") : t("enregistrer")}
               </Button>
             </DialogFooter>
           </form>

@@ -1,5 +1,6 @@
 import { History } from "lucide-react";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -20,25 +21,28 @@ import { TYPES_DONNEES, type TypeDonnees } from "@/modules/importation/types";
 import { lireAnnees } from "@/modules/referentiel/serveur";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Import des données" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("importation.pages"))("titres.import") };
+}
 
 /**
  * M5 – CU03 et CU07 : import des données en quatre étapes (SPEC.md du module importation).
  * `?type=NOTES_RATTRAPAGE` ouvre l'assistant sur les notes de rattrapage.
  */
-export default function PageImport({ searchParams }: PageProps<"/[locale]/import">) {
+export default async function PageImport({ searchParams }: PageProps<"/[locale]/import">) {
+  const t = await getTranslations("importation.pages");
   return (
     <PageContainer>
       <PageHeader
-        title="Import des données"
-        description="Alimentez Délibéra avec les fichiers de l’école : chaque donnée garde la trace du fichier dont elle provient."
+        title={t("titres.import")}
+        description={t("importDetail")}
         actions={
           <Link
             href={ROUTES.historiqueImports}
             className={buttonVariants({ variant: "secondary" })}
           >
             <History />
-            Historique
+            {t("historique")}
           </Link>
         }
       />

@@ -2,6 +2,9 @@
 
 import { BookOpen, CalendarRange, Pencil, Plus, Trash2 } from "lucide-react";
 import { useMemo, useTransition } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
+import { useFormatage } from "@/i18n/formatage";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +21,6 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { DataGrid, type DataGridColumn } from "@/components/ui/data-grid";
 import { EmptyState } from "@/components/ui/empty-state";
 import { toast } from "@/components/ui/toast";
-import { formaterCredits } from "@/lib/format";
 
 import { supprimerMaquette } from "../actions";
 import {
@@ -59,6 +61,8 @@ export function OngletMaquettes({
   onNouvelleMaquette: () => void;
   onModifierMaquette: (maquette: MaquetteVue) => void;
 }) {
+  const texte = useTexte();
+  const tx = useTranslations("referentiel.ecrans");
   const groupes = useMemo(
     () => (niveauId === undefined ? [] : maquettesParSemestre(semestres, maquettes, niveauId)),
     [semestres, maquettes, niveauId],
@@ -68,8 +72,8 @@ export function OngletMaquettes({
     return (
       <EmptyState
         icon={<CalendarRange />}
-        title="Aucune année académique"
-        description="Une maquette est propre à une année : créez-la d’abord dans l’onglet « Années »."
+        title={tx("aucuneAnneeAcademique")}
+        description={tx("maquettePropreAnneeCreez")}
       />
     );
   }
@@ -91,7 +95,7 @@ export function OngletMaquettes({
         {modifiable && niveau && semestres.length > 0 ? (
           <Button variant="primary" size="sm" onClick={onNouvelleMaquette}>
             <Plus />
-            Programmer une UE
+            {tx("programmerUe")}
           </Button>
         ) : null}
       </div>
@@ -99,8 +103,10 @@ export function OngletMaquettes({
       {!modifiable ? (
         <Alert variant="warning">
           <AlertDescription>
-            Année {anneeChoisie.code} {STATUT_ANNEE[anneeChoisie.statut].libelle.toLowerCase()} : sa
-            maquette ne change plus.
+            {tx("maquetteNeChangePlus", {
+              code: anneeChoisie.code,
+              statut: texte(STATUT_ANNEE[anneeChoisie.statut].libelle).toLowerCase(),
+            })}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -108,15 +114,12 @@ export function OngletMaquettes({
       {!niveau ? (
         <EmptyState
           icon={<BookOpen />}
-          title="Choisissez un niveau"
-          description="La maquette se lit niveau par niveau : UE programmées, enseignements et évaluations."
+          title={tx("choisissezNiveau")}
+          description={tx("maquetteSeLitNiveau")}
         />
       ) : semestres.length === 0 ? (
         <Alert variant="info">
-          <AlertDescription>
-            L’année {anneeChoisie.code} n’a pas encore de semestre : ajoutez-les dans l’onglet «
-            Années » avant de programmer des UE.
-          </AlertDescription>
+          <AlertDescription>{tx("sansSemestre", { code: anneeChoisie.code })}</AlertDescription>
         </Alert>
       ) : (
         groupes.map(({ semestre, maquettes: duSemestre }) => (
@@ -126,8 +129,8 @@ export function OngletMaquettes({
               <CardDescription>
                 {niveau.libelle} ·{" "}
                 {duSemestre.length === 0
-                  ? "aucune UE programmée"
-                  : `${duSemestre.length} UE programmée${duSemestre.length > 1 ? "s" : ""}`}
+                  ? tx("aucuneUeProgrammee2")
+                  : tx("uesProgrammees", { n: duSemestre.length })}
               </CardDescription>
               {modifiable ? (
                 <CardAction>
@@ -161,16 +164,19 @@ function TableMaquettes({
   modifiable: boolean;
   onModifier: (maquette: MaquetteVue) => void;
 }) {
+  const langue = useLocale();
+  const { formaterCredits } = useFormatage();
+  const tx = useTranslations("referentiel.ecrans");
   const colonnes: DataGridColumn<MaquetteVue>[] = [
     {
       id: "ue",
-      header: "UE",
+      header: tx("ue"),
       accessor: (m) => m.ue.code,
       cell: (m) => (
         <span className="flex flex-col">
           <span className="flex items-center gap-1.5 font-medium text-fg-primary">
             {m.ue.code}
-            {m.obligatoire ? null : <Badge variant="violet">Optionnelle</Badge>}
+            {m.obligatoire ? null : <Badge variant="violet">{tx("optionnelle")}</Badge>}
           </span>
           <span className="text-xs text-fg-tertiary">{m.ue.libelle}</span>
         </span>
@@ -178,21 +184,21 @@ function TableMaquettes({
     },
     {
       id: "credits",
-      header: "Crédits",
+      header: tx("credits"),
       numeric: true,
       accessor: (m) => m.credits,
       cell: (m) => formaterCredits(m.credits),
     },
     {
       id: "filieres",
-      header: "Filières",
+      header: tx("filieres"),
       accessor: (m) => m.filieres.map((f) => f.code).join(", "),
       cell: (m) => (
         <span className="flex flex-col">
           <span>{m.filieres.map((f) => f.code).join(", ")}</span>
           <span className="text-xs text-fg-tertiary">
             {m.specialites.length === 0
-              ? "Toutes spécialités"
+              ? tx("toutesSpecialites")
               : m.specialites.map((s) => s.code).join(", ")}
           </span>
         </span>
@@ -200,7 +206,7 @@ function TableMaquettes({
     },
     {
       id: "enseignements",
-      header: "Enseignements et évaluations",
+      header: tx("enseignementsEvaluations"),
       sortable: false,
       accessor: (m) => m.enseignements.map((e) => e.ec.code).join(", "),
       cell: (m) => (
@@ -210,7 +216,7 @@ function TableMaquettes({
               <span className="font-medium text-fg-primary">{e.ec.code}</span>{" "}
               <span className="text-fg-tertiary">· {formaterCredits(e.credits)} ·</span>{" "}
               {e.typesEvaluation
-                .map((t) => `${t.nature} ${formaterPourcentage(t.pourcentage)}`)
+                .map((t) => `${t.nature} ${formaterPourcentage(t.pourcentage, langue)}`)
                 .join(", ")}
             </li>
           ))}
@@ -221,7 +227,7 @@ function TableMaquettes({
   if (modifiable) {
     colonnes.push({
       id: "actions",
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only">{tx("actions")}</span>,
       sortable: false,
       accessor: () => null,
       cell: (m) => <ActionsMaquette maquette={m} onModifier={() => onModifier(m)} />,
@@ -233,8 +239,8 @@ function TableMaquettes({
       data={maquettes}
       columns={colonnes}
       getRowId={(m) => String(m.id)}
-      emptyTitle="Aucune UE programmée"
-      emptyDescription="Programmez les UE de ce semestre pour ce niveau."
+      emptyTitle={tx("aucuneUeProgrammee")}
+      emptyDescription={tx("programmezUeSemestreNiveau")}
     />
   );
 }
@@ -246,12 +252,13 @@ function ActionsMaquette({
   maquette: MaquetteVue;
   onModifier: () => void;
 }) {
+  const tx = useTranslations("referentiel.ecrans");
   const [enCours, demarrer] = useTransition();
 
   function supprimer() {
     demarrer(async () => {
       const resultat = await supprimerMaquette(maquette.id);
-      if (resultat.ok) toast.success(`UE ${maquette.ue.code} retirée de la maquette`);
+      if (resultat.ok) toast.success(tx("ueRetireeMaquette", { code: maquette.ue.code }));
       else toast.error(resultat.message);
     });
   }
@@ -261,20 +268,20 @@ function ActionsMaquette({
       <Button
         variant="ghost"
         size="xs"
-        aria-label={`Modifier l’UE programmée ${maquette.ue.code}`}
+        aria-label={tx("modifierUeProgrammee2", { code: maquette.ue.code })}
         onClick={onModifier}
       >
         <Pencil />
-        Modifier
+        {tx("modifier")}
       </Button>
       <ConfirmButton
         variant="destructive"
         size="xs"
         loading={enCours}
-        aria-label={`Retirer l’UE ${maquette.ue.code} de la maquette`}
-        title={`Retirer ${maquette.ue.code} de la maquette ?`}
-        description={`L’UE, ses enseignements et leurs types d’évaluation sont retirés de la maquette ${maquette.semestre.anneeCode}. L’UE reste au catalogue.`}
-        confirmLabel="Retirer"
+        aria-label={tx("retirerUeMaquette", { code: maquette.ue.code })}
+        title={tx("retirerMaquette", { code: maquette.ue.code })}
+        description={tx("ueSesEnseignementsLeurs", { anneeCode: maquette.semestre.anneeCode })}
+        confirmLabel={tx("retirer")}
         onConfirm={supprimer}
       >
         <Trash2 />

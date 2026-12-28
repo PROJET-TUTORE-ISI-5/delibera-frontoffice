@@ -3,12 +3,14 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useTexte, useTraducteurLibre } from "@/i18n/texte";
+import { useFormatage } from "@/i18n/formatage";
 
 import { Badge } from "@/components/ui/badge";
 import { DataGrid, type DataGridColumn } from "@/components/ui/data-grid";
 import { FilterBar, FilterSearch } from "@/components/ui/filter";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { formaterDate } from "@/lib/format";
 import { routeRegle } from "@/lib/routes";
 
 import {
@@ -35,18 +37,22 @@ export function EcranRegles({
   regles: ReglePassageVue[];
   peutGerer: boolean;
 }) {
+  const texte = useTexte();
+  const tl = useTraducteurLibre();
+  const { formaterDate } = useFormatage();
+  const t = useTranslations("regles.ecrans");
   const [statut, setStatut] = useState<FiltreStatut>("TOUS");
   const [recherche, setRecherche] = useState("");
   const visibles = useMemo(
-    () => filtrerRegles(regles, statut, recherche),
-    [regles, statut, recherche],
+    () => filtrerRegles(tl, regles, statut, recherche),
+    [tl, regles, statut, recherche],
   );
   const nombres = useMemo(() => compterParStatut(regles), [regles]);
 
   const colonnes: DataGridColumn<ReglePassageVue>[] = [
     {
       id: "code",
-      header: "Code",
+      header: t("codeCol"),
       accessor: (r) => r.code,
       cell: (r) => (
         <Link
@@ -57,52 +63,58 @@ export function EcranRegles({
         </Link>
       ),
     },
-    { id: "portee", header: "Portée", accessor: porteeRegle, sortable: false },
+    { id: "portee", header: t("portee"), accessor: (r) => porteeRegle(tl, r), sortable: false },
     {
       id: "conditions",
-      header: "Conditions",
-      accessor: resumeConditions,
+      header: t("conditions"),
+      accessor: (r) => resumeConditions(tl, r),
       sortable: false,
       cell: (r) => (
-        <span className="line-clamp-2 text-fg-secondary" title={resumeConditions(r)}>
-          {resumeConditions(r)}
+        <span className="line-clamp-2 text-fg-secondary" title={resumeConditions(tl, r)}>
+          {resumeConditions(tl, r)}
         </span>
       ),
     },
     {
       id: "version",
-      header: "Version",
+      header: t("version"),
       accessor: (r) => r.version,
       sortable: false,
       cell: (r) => <span className="tabular-nums">v{r.version}</span>,
     },
     {
       id: "date-effet",
-      header: "Date d’effet",
+      header: t("dateEffet"),
       accessor: (r) => r.dateEffet,
       // Date sans heure : aucun décalage de fuseau.
       cell: (r) => <span className="tabular-nums">{formaterDate(r.dateEffet, "UTC")}</span>,
     },
     {
       id: "statut",
-      header: "Statut",
-      accessor: (r) => STATUT_REGLE[r.statut].libelle,
+      header: t("statut"),
+      accessor: (r) => texte(STATUT_REGLE[r.statut].libelle),
       cell: (r) => (
-        <Badge variant={STATUT_REGLE[r.statut].variante}>{STATUT_REGLE[r.statut].libelle}</Badge>
+        <Badge variant={STATUT_REGLE[r.statut].variante}>
+          {texte(STATUT_REGLE[r.statut].libelle)}
+        </Badge>
       ),
     },
     {
       id: "action",
-      header: <span className="sr-only">Action</span>,
+      header: <span className="sr-only">{t("action")}</span>,
       accessor: () => null,
       sortable: false,
       cell: (r) => (
         <Link
           href={routeRegle(r.id)}
-          aria-label={`${actionVersion(r, peutGerer)} la règle ${r.code}, version ${r.version}`}
+          aria-label={t("regleVersion", {
+            actionVersion: texte(actionVersion(r, peutGerer)),
+            code: r.code,
+            version: r.version,
+          })}
           className="inline-flex items-center gap-1 rounded-sm text-sm font-medium text-fg-primary outline-none hover:underline focus-visible:shadow-(--shadow-focus)"
         >
-          {actionVersion(r, peutGerer)}
+          {texte(actionVersion(r, peutGerer))}
           <ChevronRight className="size-4" aria-hidden />
         </Link>
       ),
@@ -117,18 +129,18 @@ export function EcranRegles({
           variant="outline"
           value={statut}
           onValueChange={(v) => v && setStatut(v as FiltreStatut)}
-          aria-label="Statut des règles"
+          aria-label={t("statutRegles")}
         >
           {FILTRES.map((f) => (
             <ToggleGroupItem key={f} value={f}>
-              {f === "TOUS" ? "Toutes" : STATUT_REGLE[f].pluriel} ({nombres[f]})
+              {f === "TOUS" ? t("toutes") : texte(STATUT_REGLE[f].pluriel)} ({nombres[f]})
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
         <FilterSearch
           value={recherche}
           onValueChange={setRecherche}
-          placeholder="Code ou niveau…"
+          placeholder={t("codeOuNiveau")}
         />
       </FilterBar>
 
@@ -137,18 +149,16 @@ export function EcranRegles({
         columns={colonnes}
         getRowId={(r) => String(r.id)}
         pageSize={50}
-        emptyTitle={regles.length === 0 ? "Aucune règle de passage" : "Aucune règle"}
+        emptyTitle={regles.length === 0 ? t("aucuneReglePassage") : t("aucuneRegle")}
         emptyDescription={
           regles.length === 0
             ? peutGerer
-              ? "Saisissez la première règle à partir de celles du président du jury."
-              : "Aucune règle n’a encore été saisie pour l’école."
-            : "Aucune règle ne correspond à ces filtres."
+              ? t("saisissezPremiereReglePartir")
+              : t("aucuneRegleEncoreEte")
+            : t("aucuneRegleCorrespondCes")
         }
       />
-      <p className="text-xs text-fg-tertiary">
-        « dér. » : condition dérogeable ; le jury peut délibérer jusqu’au seuil limite qui suit.
-      </p>
+      <p className="text-xs text-fg-tertiary">{t("legendeDer")}</p>
     </div>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
+import { useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -55,10 +57,12 @@ export function DialogueSession({
   typesDefinis: readonly TypeSession[];
   onFermer: () => void;
 }) {
+  const texte = useTexte();
+  const tx = useTranslations("referentiel.ecrans");
   const [enCours, demarrer] = useTransition();
   const typesLibres = TYPES_SESSION.filter((t) => !typesDefinis.includes(t));
   const formulaire = useForm<ValeursSession, unknown, Sortie>({
-    resolver: zodResolver(schemaSession),
+    resolver: useResolveurZod(schemaSession),
     defaultValues: { type: typesLibres[0], dateDebut: "", dateFin: "" },
   });
 
@@ -72,7 +76,7 @@ export function DialogueSession({
         formulaire.setError("root", { message: resultat.message });
         return;
       }
-      toast.success(`${TYPE_SESSION[valeurs.type]} ajoutée à ${annee.code}`);
+      toast.success(tx("ajoutee", { type: texte(TYPE_SESSION[valeurs.type]), code: annee.code }));
       onFermer();
     });
   }
@@ -83,10 +87,8 @@ export function DialogueSession({
     <Dialog open onOpenChange={(ouvert) => !ouvert && !enCours && onFermer()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Ajouter une session d’évaluation</DialogTitle>
-          <DialogDescription>
-            Année {annee.code}. Une session ne se modifie ni ne se supprime après l’ajout.
-          </DialogDescription>
+          <DialogTitle>{tx("ajouterSessionEvaluation")}</DialogTitle>
+          <DialogDescription>{tx("descSession", { code: annee.code })}</DialogDescription>
         </DialogHeader>
 
         <Form {...formulaire}>
@@ -106,17 +108,17 @@ export function DialogueSession({
               name="type"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Type</FormLabel>
+                  <FormLabel required>{tx("type")}</FormLabel>
                   <Select value={field.value ?? ""} onValueChange={field.onChange}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Choisir le type" />
+                        <SelectValue placeholder={tx("choisirType")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       {typesLibres.map((t) => (
                         <SelectItem key={t} value={t}>
-                          {TYPE_SESSION[t]}
+                          {texte(TYPE_SESSION[t])}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -131,7 +133,7 @@ export function DialogueSession({
                 name="dateDebut"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Début</FormLabel>
+                    <FormLabel required>{tx("debut")}</FormLabel>
                     <FormControl>
                       <DateField
                         value={depuisIso(field.value)}
@@ -148,7 +150,7 @@ export function DialogueSession({
                 name="dateFin"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Fin</FormLabel>
+                    <FormLabel required>{tx("fin")}</FormLabel>
                     <FormControl>
                       <DateField
                         value={depuisIso(field.value)}
@@ -164,10 +166,10 @@ export function DialogueSession({
 
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={onFermer} disabled={enCours}>
-                Annuler
+                {tx("annuler")}
               </Button>
               <Button type="submit" variant="primary" loading={enCours}>
-                Ajouter
+                {tx("ajouter")}
               </Button>
             </DialogFooter>
           </form>

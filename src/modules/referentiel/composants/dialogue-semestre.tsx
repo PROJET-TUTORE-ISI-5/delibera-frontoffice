@@ -1,9 +1,10 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -46,9 +47,10 @@ export function DialogueSemestre({
   rangPropose: number;
   onFermer: () => void;
 }) {
+  const t = useTranslations("referentiel.ecrans");
   const [enCours, demarrer] = useTransition();
   const formulaire = useForm<ValeursSemestre, unknown, Sortie>({
-    resolver: zodResolver(schemaSemestre),
+    resolver: useResolveurZod(schemaSemestre),
     defaultValues: { libelle: `Semestre ${rangPropose}`, rang: String(rangPropose) },
   });
 
@@ -62,7 +64,7 @@ export function DialogueSemestre({
         formulaire.setError("root", { message: resultat.message });
         return;
       }
-      toast.success(`« ${valeurs.libelle} » ajouté à ${annee.code}`);
+      toast.success(t("ajoute", { libelle: valeurs.libelle, code: annee.code }));
       onFermer();
     });
   }
@@ -73,10 +75,8 @@ export function DialogueSemestre({
     <Dialog open onOpenChange={(ouvert) => !ouvert && !enCours && onFermer()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Ajouter un semestre</DialogTitle>
-          <DialogDescription>
-            Année {annee.code}. Un semestre ne se modifie ni ne se supprime après l’ajout.
-          </DialogDescription>
+          <DialogTitle>{t("ajouterSemestre")}</DialogTitle>
+          <DialogDescription>{t("descSemestre", { code: annee.code })}</DialogDescription>
         </DialogHeader>
 
         <Form {...formulaire}>
@@ -97,7 +97,7 @@ export function DialogueSemestre({
                 name="libelle"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Libellé</FormLabel>
+                    <FormLabel required>{t("libelle")}</FormLabel>
                     <FormControl>
                       <Input autoComplete="off" autoFocus maxLength={100} {...field} />
                     </FormControl>
@@ -110,7 +110,7 @@ export function DialogueSemestre({
                 name="rang"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Rang</FormLabel>
+                    <FormLabel required>{t("rang")}</FormLabel>
                     <FormControl>
                       <Input inputMode="numeric" autoComplete="off" maxLength={2} {...field} />
                     </FormControl>
@@ -122,10 +122,10 @@ export function DialogueSemestre({
 
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={onFermer} disabled={enCours}>
-                Annuler
+                {t("annuler")}
               </Button>
               <Button type="submit" variant="primary" loading={enCours}>
-                Ajouter
+                {t("ajouter")}
               </Button>
             </DialogFooter>
           </form>

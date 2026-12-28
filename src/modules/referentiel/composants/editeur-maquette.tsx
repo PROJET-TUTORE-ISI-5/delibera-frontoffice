@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { Plus, Trash2 } from "lucide-react";
 import { useMemo, useTransition } from "react";
 import {
@@ -12,6 +12,8 @@ import {
   type UseFormReturn,
 } from "react-hook-form";
 import type { z } from "zod";
+import { useLocale, useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -160,10 +162,11 @@ export function EditeurMaquette({
   ecs: readonly ElementCatalogueVue[];
   onFermer: () => void;
 }) {
+  const tx = useTranslations("referentiel.ecrans");
   const [enCours, demarrer] = useTransition();
   const creation = !maquette;
   const formulaire = useForm<ValeursMaquette, unknown, Sortie>({
-    resolver: zodResolver(schemaMaquette),
+    resolver: useResolveurZod(schemaMaquette),
     defaultValues: valeursInitiales(maquette, niveauId, semestres),
   });
   const enseignements = useFieldArray({ control: formulaire.control, name: "enseignements" });
@@ -220,7 +223,7 @@ export function EditeurMaquette({
       }
       const ue = ues.find((u) => String(u.id) === valeurs.ueId);
       const nom = ue ? `UE ${ue.code}` : "UE";
-      toast.success(creation ? `${nom} programmée` : `${nom} enregistrée`);
+      toast.success(creation ? tx("programmee", { nom }) : tx("enregistree", { nom }));
       onFermer();
     });
   }
@@ -234,11 +237,8 @@ export function EditeurMaquette({
     <Sheet open onOpenChange={(ouvert) => !ouvert && !enCours && onFermer()}>
       <SheetContent className="w-full sm:max-w-3xl">
         <SheetHeader>
-          <SheetTitle>{creation ? "Programmer une UE" : "Modifier l’UE programmée"}</SheetTitle>
-          <SheetDescription>
-            Maquette {annee.code}. Les crédits de l’UE sont la somme de ses enseignements, calculée
-            par le serveur.
-          </SheetDescription>
+          <SheetTitle>{creation ? tx("programmerUe") : tx("modifierUeProgrammee")}</SheetTitle>
+          <SheetDescription>{tx("descMaquette", { code: annee.code })}</SheetDescription>
         </SheetHeader>
 
         <Form {...formulaire}>
@@ -259,15 +259,15 @@ export function EditeurMaquette({
                 name="ueId"
                 render={({ field, fieldState }) => (
                   <FormItem>
-                    <FormLabel required>Unité d’enseignement</FormLabel>
+                    <FormLabel required>{tx("uniteEnseignement")}</FormLabel>
                     <FormControl>
                       <Combobox
                         options={optionsUe}
                         value={field.value}
                         onValueChange={field.onChange}
-                        placeholder="Choisir l’UE"
-                        searchPlaceholder="Rechercher une UE…"
-                        emptyText="Aucune UE : complétez le catalogue."
+                        placeholder={tx("choisirUe")}
+                        searchPlaceholder={tx("rechercherUe")}
+                        emptyText={tx("aucuneUeCompletezCatalogue")}
                         aria-invalid={fieldState.invalid}
                       />
                     </FormControl>
@@ -282,11 +282,11 @@ export function EditeurMaquette({
                   name="niveauId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel required>Niveau</FormLabel>
+                      <FormLabel required>{tx("niveau")}</FormLabel>
                       <Select value={field.value} onValueChange={choisirNiveau}>
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Choisir le niveau" />
+                            <SelectValue placeholder={tx("choisirNiveau")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -306,11 +306,11 @@ export function EditeurMaquette({
                   name="semestreId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel required>Semestre</FormLabel>
+                      <FormLabel required>{tx("semestre")}</FormLabel>
                       <Select value={field.value} onValueChange={field.onChange}>
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Choisir le semestre" />
+                            <SelectValue placeholder={tx("choisirSemestre")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -333,8 +333,8 @@ export function EditeurMaquette({
                 render={({ field }) => (
                   <FormItem className="flex flex-row items-center justify-between gap-3 rounded-(--radius-row) border border-border-subtle p-3">
                     <div className="flex flex-col gap-0.5">
-                      <FormLabel>UE obligatoire</FormLabel>
-                      <FormDescription>Sinon, l’UE est optionnelle.</FormDescription>
+                      <FormLabel>{tx("ueObligatoire")}</FormLabel>
+                      <FormDescription>{tx("sinonUeOptionnelle")}</FormDescription>
                     </div>
                     <FormControl>
                       <Switch checked={field.value} onCheckedChange={field.onChange} />
@@ -350,7 +350,7 @@ export function EditeurMaquette({
                   <FormItem>
                     <FormControl>
                       <CasesACocher
-                        legende="Filières"
+                        legende={tx("filieres")}
                         requis
                         options={filieresProposees.map((f) => ({
                           value: String(f.id),
@@ -361,12 +361,12 @@ export function EditeurMaquette({
                         onValeursChange={choisirFilieres}
                         vide={
                           niveauSaisi
-                            ? "Aucune filière ne couvre ce niveau."
-                            : "Choisissez d’abord le niveau."
+                            ? tx("aucuneFiliereCouvreNiveau2")
+                            : tx("choisissezAbordNiveau2")
                         }
                       />
                     </FormControl>
-                    <FormDescription>Seules les filières qui couvrent le niveau.</FormDescription>
+                    <FormDescription>{tx("seulesFilieresCouvrentNiveau")}</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -380,7 +380,7 @@ export function EditeurMaquette({
                     <FormItem>
                       <FormControl>
                         <CasesACocher
-                          legende="Spécialités"
+                          legende={tx("specialites")}
                           options={specialitesProposees.map((s) => ({
                             value: String(s.id),
                             label: s.libelle,
@@ -391,10 +391,7 @@ export function EditeurMaquette({
                           vide=""
                         />
                       </FormControl>
-                      <FormDescription>
-                        Sans spécialité cochée, l’UE vaut pour toutes les spécialités de ses
-                        filières.
-                      </FormDescription>
+                      <FormDescription>{tx("sansSpecialiteCocheeUe")}</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -404,7 +401,7 @@ export function EditeurMaquette({
               <section aria-labelledby="titre-enseignements" className="flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3">
                   <h3 id="titre-enseignements" className="text-sm font-medium text-fg-primary">
-                    Enseignements
+                    {tx("enseignements")}
                   </h3>
                   <Button
                     type="button"
@@ -413,7 +410,7 @@ export function EditeurMaquette({
                     onClick={() => enseignements.append(nouvelEnseignement())}
                   >
                     <Plus />
-                    Ajouter un EC
+                    {tx("ajouterEc")}
                   </Button>
                 </div>
                 {erreurEnseignements ? (
@@ -439,10 +436,10 @@ export function EditeurMaquette({
 
             <SheetFooter>
               <Button type="button" variant="secondary" onClick={onFermer} disabled={enCours}>
-                Annuler
+                {tx("annuler")}
               </Button>
               <Button type="submit" variant="primary" loading={enCours}>
-                {creation ? "Programmer l’UE" : "Enregistrer"}
+                {creation ? tx("programmerUe2") : tx("enregistrer")}
               </Button>
             </SheetFooter>
           </form>
@@ -466,6 +463,9 @@ function BlocEnseignement({
   retirable: boolean;
   onRetirer: () => void;
 }) {
+  const texte = useTexte();
+  const langue = useLocale();
+  const tx = useTranslations("referentiel.ecrans");
   const control: Control<ValeursMaquette, unknown, Sortie> = formulaire.control;
   const types = useFieldArray({ control, name: `enseignements.${index}.typesEvaluation` });
   const saisis = useWatch({ control, name: `enseignements.${index}.typesEvaluation` });
@@ -490,9 +490,9 @@ function BlocEnseignement({
                   options={optionsEc}
                   value={field.value}
                   onValueChange={field.onChange}
-                  placeholder="Choisir l’EC"
-                  searchPlaceholder="Rechercher un EC…"
-                  emptyText="Aucun EC : complétez le catalogue."
+                  placeholder={tx("choisirEc")}
+                  searchPlaceholder={tx("rechercherEc")}
+                  emptyText={tx("aucunEcCompletezCatalogue")}
                   aria-invalid={fieldState.invalid}
                 />
               </FormControl>
@@ -505,7 +505,7 @@ function BlocEnseignement({
           name={`enseignements.${index}.credits`}
           render={({ field }) => (
             <FormItem>
-              <FormLabel required>Crédits</FormLabel>
+              <FormLabel required>{tx("credits")}</FormLabel>
               <FormControl>
                 <Input inputMode="numeric" autoComplete="off" maxLength={2} {...field} />
               </FormControl>
@@ -518,7 +518,7 @@ function BlocEnseignement({
           variant="ghost"
           size="icon"
           className="mt-6"
-          aria-label={`Retirer l’enseignement ${numero}`}
+          aria-label={tx("retirerEnseignement", { numero })}
           disabled={!retirable}
           onClick={onRetirer}
         >
@@ -527,7 +527,7 @@ function BlocEnseignement({
       </div>
 
       <div className="flex flex-col gap-2">
-        <p className="text-xs font-medium text-fg-secondary">Types d’évaluation</p>
+        <p className="text-xs font-medium text-fg-secondary">{tx("typesEvaluation")}</p>
         {types.fields.map((champ, rang) => (
           <div
             key={champ.id}
@@ -540,14 +540,14 @@ function BlocEnseignement({
                 <FormItem>
                   <Select value={field.value} onValueChange={field.onChange}>
                     <FormControl>
-                      <SelectTrigger aria-label={`Nature ${rang + 1} de l’EC ${numero}`}>
-                        <SelectValue placeholder="Nature" />
+                      <SelectTrigger aria-label={tx("natureEc", { rang: rang + 1, numero })}>
+                        <SelectValue placeholder={tx("nature")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       {NATURES_EVALUATION.map((n) => (
                         <SelectItem key={n} value={n}>
-                          {NATURE_EVALUATION[n]}
+                          {texte(NATURE_EVALUATION[n])}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -563,10 +563,10 @@ function BlocEnseignement({
                 <FormItem>
                   <FormControl>
                     <Input
-                      aria-label={`Libellé ${rang + 1} de l’EC ${numero}`}
+                      aria-label={tx("libelleEc", { rang: rang + 1, numero })}
                       autoComplete="off"
                       maxLength={100}
-                      placeholder="Libellé (Devoir 1, Examen…)"
+                      placeholder={tx("libelleDevoir1Examen")}
                       {...field}
                     />
                   </FormControl>
@@ -581,7 +581,7 @@ function BlocEnseignement({
                 <FormItem>
                   <FormControl>
                     <Input
-                      aria-label={`Pourcentage ${rang + 1} de l’EC ${numero}`}
+                      aria-label={tx("pourcentageEc", { rang: rang + 1, numero })}
                       inputMode="decimal"
                       autoComplete="off"
                       maxLength={6}
@@ -597,7 +597,7 @@ function BlocEnseignement({
               type="button"
               variant="ghost"
               size="icon"
-              aria-label={`Retirer le type d’évaluation ${rang + 1} de l’EC ${numero}`}
+              aria-label={tx("retirerTypeEvaluationEc", { rang: rang + 1, numero })}
               disabled={types.fields.length === 1}
               onClick={() => types.remove(rang)}
             >
@@ -613,12 +613,12 @@ function BlocEnseignement({
             onClick={() => types.append(nouveauType(saisis))}
           >
             <Plus />
-            Ajouter un type d’évaluation
+            {tx("ajouterTypeEvaluation")}
           </Button>
           {/* Signalé dès la première saisie ; l'envoi reste possible, l'API juge. */}
           {total > 0 && total !== 100 ? (
             <p role="status" className="text-xs text-badge-orange">
-              Hors rattrapage, les pourcentages font {formaterPourcentage(total)} au lieu de 100 %.
+              {tx("totalPourcentages", { total: formaterPourcentage(total, langue) })}
             </p>
           ) : null}
         </div>

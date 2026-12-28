@@ -1,5 +1,6 @@
 import { SearchX } from "lucide-react";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -13,7 +14,9 @@ import { EditeurParametres } from "@/modules/regles/composants/editeur-parametre
 import { SqueletteEditeur } from "@/modules/regles/composants/squelette-editeur";
 import { lireJeuxParametres } from "@/modules/regles/serveur";
 
-export const metadata: Metadata = { title: "Jeu de paramètres" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("regles.pages"))("titres.jeu") };
+}
 
 /**
  * M4 – CU13 : une version d'un jeu de paramètres. Un brouillon ou un jeu non figé se modifie ; un
@@ -41,14 +44,15 @@ async function Editeur({ params }: Pick<PageProps<"/[locale]/parametres/[id]">, 
   ]);
   const jeu = /^\d{1,15}$/.test(id) ? jeux.find((j) => j.id === Number(id)) : undefined;
   if (!jeu) {
+    const t = await getTranslations("regles.pages");
     return (
       <EmptyState
         icon={<SearchX />}
-        title="Jeu de paramètres introuvable"
-        description="Ce jeu de paramètres n’existe pas ou plus."
+        title={t("jeuIntrouvable")}
+        description={t("jeuIntrouvableDetail")}
         action={
           <Link href={ROUTES.parametres} className={buttonVariants({ variant: "secondary" })}>
-            Retour aux paramètres
+            {t("retourParametres")}
           </Link>
         }
       />

@@ -11,22 +11,26 @@ import type { DonneesNouvelleEcole } from "./types";
 const nom = z
   .string()
   .trim()
-  .min(1, { error: "Saisissez le nom de l’école." })
-  .max(150, { error: "Le nom compte 150 caractères au plus." });
+  .min(1, { error: "ecoles.validation.saisissezNomEcole" })
+  .max(150, { error: "ecoles.validation.nomCompte150Caracteres" });
 
 const sigle = z
   .string()
   .trim()
-  .min(2, { error: "Le sigle compte de 2 à 12 caractères." })
-  .max(12, { error: "Le sigle compte de 2 à 12 caractères." });
+  .min(2, { error: "ecoles.validation.sigleCompte212" })
+  .max(12, { error: "ecoles.validation.sigleCompte212" });
 
-const fuseauHoraire = z.string().trim().min(1, { error: "Choisissez le fuseau horaire." }).max(64);
+const fuseauHoraire = z
+  .string()
+  .trim()
+  .min(1, { error: "ecoles.validation.choisissezFuseauHoraire" })
+  .max(64);
 
 export const schemaNouvelleEcole = z.object({
   code: z
     .string()
     .trim()
-    .regex(/^[A-Za-z0-9_-]{2,20}$/, { error: "De 2 à 20 lettres, chiffres, - ou _." }),
+    .regex(/^[A-Za-z0-9_-]{2,20}$/, { error: "ecoles.validation.t220LettresChiffres" }),
   nom,
   sigle,
   fuseauHoraire,
@@ -35,19 +39,19 @@ export const schemaNouvelleEcole = z.object({
     prenom: z
       .string()
       .trim()
-      .min(1, { error: "Saisissez le prénom." })
-      .max(100, { error: "Le prénom compte 100 caractères au plus." }),
+      .min(1, { error: "ecoles.validation.saisissezPrenom" })
+      .max(100, { error: "ecoles.validation.prenomCompte100Caracteres" }),
     nom: z
       .string()
       .trim()
-      .min(1, { error: "Saisissez le nom." })
-      .max(100, { error: "Le nom compte 100 caractères au plus." }),
+      .min(1, { error: "ecoles.validation.saisissezNom" })
+      .max(100, { error: "ecoles.validation.nomCompte100Caracteres" }),
     email: z
       .string()
       .trim()
       .toLowerCase()
-      .max(254, { error: "L’adresse compte 254 caractères au plus." })
-      .pipe(z.email({ error: "Saisissez une adresse e-mail valide." })),
+      .max(254, { error: "ecoles.validation.adresseCompte254Caracteres" })
+      .pipe(z.email({ error: "ecoles.validation.saisissezAdresseEMail" })),
   }),
 });
 
@@ -72,8 +76,8 @@ export const schemaSuspension = z.object({
   motif: z
     .string()
     .trim()
-    .min(1, { error: "Saisissez le motif de la suspension." })
-    .max(500, { error: "Le motif compte 500 caractères au plus." }),
+    .min(1, { error: "ecoles.validation.saisissezMotifSuspension" })
+    .max(500, { error: "ecoles.validation.motifCompte500Caracteres" }),
 });
 
 export type ValeursSuspension = z.input<typeof schemaSuspension>;

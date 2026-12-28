@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { texte, traducteur } from "@/test/langue";
+
 import {
   actionVersion,
   compterParStatut,
@@ -12,6 +14,8 @@ import {
   texteCondition,
 } from "./libelles";
 import type { ReglagesParametres, ReglePassageVue } from "./types";
+
+const t = traducteur();
 
 const ING1 = { id: 11, code: "ING1", libelle: "Ing 1" };
 const ING2 = { id: 12, code: "ING2", libelle: "Ing 2" };
@@ -69,13 +73,13 @@ describe("texteCondition", () => {
       derogeable: true,
       seuilLimite: "42",
     } as const;
-    expect(texteCondition(c)).toBe("crédits annuels ≥ 45 (dérogeable jusqu’à 42)");
-    expect(texteCondition(c, true)).toBe("crédits annuels ≥ 45 (dér. 42)");
+    expect(texteCondition(t, c)).toBe("crédits annuels ≥ 45 (dérogeable jusqu’à 42)");
+    expect(texteCondition(t, c, true)).toBe("crédits annuels ≥ 45 (dér. 42)");
   });
 
   it("dit qu'une condition dérogeable sans seuil n'ouvre aucune marge", () => {
     expect(
-      texteCondition({
+      texteCondition(t, {
         variable: "CREDITS_ANNUELS",
         operateur: "SUP_EGAL",
         valeur: 45,
@@ -87,7 +91,7 @@ describe("texteCondition", () => {
 
   it("nomme le niveau d'une dette, l'UE exigée, et laisse « … » pour ce qui manque", () => {
     expect(
-      texteCondition({
+      texteCondition(t, {
         variable: "DETTE_NIVEAU",
         operateur: "EGAL",
         valeur: 0,
@@ -97,7 +101,7 @@ describe("texteCondition", () => {
       }),
     ).toBe("dette sur Ing 1 = 0");
     expect(
-      texteCondition({
+      texteCondition(t, {
         variable: "UE_VALIDEE",
         operateur: "EGAL",
         valeur: "1",
@@ -107,7 +111,7 @@ describe("texteCondition", () => {
       }),
     ).toBe("UE GL301 validée");
     expect(
-      texteCondition({
+      texteCondition(t, {
         variable: "",
         operateur: "",
         valeur: "",
@@ -119,7 +123,7 @@ describe("texteCondition", () => {
 
   it("met les nombres à la française", () => {
     expect(
-      texteCondition({
+      texteCondition(t, {
         variable: "MOYENNE_ANNUELLE",
         operateur: "SUP",
         valeur: "9.5",
@@ -132,7 +136,7 @@ describe("texteCondition", () => {
 
 describe("lectureEnClair", () => {
   it("reflète la saisie, ET ou OU compris", () => {
-    const lecture = lectureEnClair({
+    const lecture = lectureEnClair(t, {
       niveau: "Ing 1",
       arrivee: "Ing 2",
       combinaison: "OU",
@@ -154,7 +158,7 @@ describe("lectureEnClair", () => {
   });
 
   it("annonce la fin de parcours et la spécialité", () => {
-    const lecture = lectureEnClair({
+    const lecture = lectureEnClair(t, {
       niveau: "Ing 5",
       arrivee: null,
       filiere: "ISI",
@@ -168,22 +172,24 @@ describe("lectureEnClair", () => {
 
 describe("liste des règles", () => {
   it("résume portée et conditions", () => {
-    expect(porteeRegle(regle())).toBe("Ing 1 → Ing 2 · toutes filières");
-    expect(resumeConditions(regle())).toBe("Crédits annuels ≥ 45 (dér. 42) ET dette sur Ing 1 = 0");
+    expect(porteeRegle(t, regle())).toBe("Ing 1 → Ing 2 · toutes filières");
+    expect(resumeConditions(t, regle())).toBe(
+      "Crédits annuels ≥ 45 (dér. 42) ET dette sur Ing 1 = 0",
+    );
   });
 
   it("filtre par statut et cherche sans tenir compte des accents", () => {
     const regles = [regle(), regle({ id: 2, code: "ING-N4-N5", statut: "BROUILLON" })];
-    expect(filtrerRegles(regles, "BROUILLON", "").map((r) => r.id)).toEqual([2]);
-    expect(filtrerRegles(regles, "TOUS", "n4").map((r) => r.id)).toEqual([2]);
+    expect(filtrerRegles(t, regles, "BROUILLON", "").map((r) => r.id)).toEqual([2]);
+    expect(filtrerRegles(t, regles, "TOUS", "n4").map((r) => r.id)).toEqual([2]);
     expect(compterParStatut(regles)).toEqual({ TOUS: 2, ACTIVE: 1, BROUILLON: 1, ARCHIVEE: 0 });
   });
 
   it("propose de reprendre un brouillon, de modifier une règle active, de voir une archive", () => {
-    expect(actionVersion({ statut: "BROUILLON", modifiable: true }, true)).toBe("Reprendre");
-    expect(actionVersion({ statut: "ACTIVE", modifiable: false }, true)).toBe("Modifier");
-    expect(actionVersion({ statut: "ARCHIVEE", modifiable: false }, true)).toBe("Voir");
-    expect(actionVersion({ statut: "ACTIVE", modifiable: false }, false)).toBe("Voir");
+    expect(texte(actionVersion({ statut: "BROUILLON", modifiable: true }, true))).toBe("Reprendre");
+    expect(texte(actionVersion({ statut: "ACTIVE", modifiable: false }, true))).toBe("Modifier");
+    expect(texte(actionVersion({ statut: "ARCHIVEE", modifiable: false }, true))).toBe("Voir");
+    expect(texte(actionVersion({ statut: "ACTIVE", modifiable: false }, false))).toBe("Voir");
   });
 
   it("trouve la règle active d'une portée, filière comprise", () => {
@@ -216,10 +222,10 @@ describe("differences", () => {
       presumerCreditsAnterieurs: false,
       presumerTroncCommun: false,
     };
-    expect(differences(avant, { ...avant, noteEliminatoire: 7, delaiReclamationJours: 7 })).toEqual(
-      ["Note éliminatoire 6 → 7", "Délai de réclamation 5 jours → 7 jours"],
-    );
-    expect(differences(avant, { ...avant, presumerTroncCommun: true })).toEqual([
+    expect(
+      differences(t, avant, { ...avant, noteEliminatoire: 7, delaiReclamationJours: 7 }),
+    ).toEqual(["Note éliminatoire 6 → 7", "Délai de réclamation 5 jours → 7 jours"]);
+    expect(differences(t, avant, { ...avant, presumerTroncCommun: true })).toEqual([
       "Tronc commun réputé acquis non → oui",
     ]);
   });

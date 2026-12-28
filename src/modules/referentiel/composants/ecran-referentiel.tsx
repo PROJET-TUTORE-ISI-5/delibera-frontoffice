@@ -3,6 +3,8 @@
 import { Plus } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
 
 import {
   Breadcrumb,
@@ -75,11 +77,11 @@ type Formulaire =
   | null;
 
 const LIBELLES_ONGLETS: Record<Onglet, string> = {
-  structure: "Structure",
-  annees: "Années",
-  classes: "Classes",
-  catalogue: "Catalogue UE et EC",
-  maquettes: "Maquettes",
+  structure: "referentiel.ecrans.onglets.structure",
+  annees: "referentiel.ecrans.onglets.annees",
+  classes: "referentiel.ecrans.onglets.classes",
+  catalogue: "referentiel.ecrans.onglets.catalogue",
+  maquettes: "referentiel.ecrans.onglets.maquettes",
 };
 
 /** Paramètres de l'adresse courante, certains remplacés (undefined : retiré), en « ?a=1&b=2 ». */
@@ -129,6 +131,8 @@ export function EcranReferentiel({
   niveauInitial?: number;
   codeEcole?: string;
 }) {
+  const texte = useTexte();
+  const t = useTranslations("referentiel.ecrans");
   const router = useRouter();
   const chemin = usePathname();
   const [chargement, demarrer] = useTransition();
@@ -181,12 +185,12 @@ export function EcranReferentiel({
     onglet === "structure" ? (
       <Button variant="secondary" onClick={() => setFormulaire({ type: "cycle" })}>
         <Plus />
-        Nouveau cycle
+        {t("nouveauCycle")}
       </Button>
     ) : onglet === "annees" ? (
       <Button variant="secondary" onClick={() => setFormulaire({ type: "annee" })}>
         <Plus />
-        Nouvelle année
+        {t("nouvelleAnnee")}
       </Button>
     ) : undefined;
 
@@ -202,24 +206,24 @@ export function EcranReferentiel({
                   <BreadcrumbSeparator />
                 </>
               ) : null}
-              <BreadcrumbItem>Paramétrage</BreadcrumbItem>
+              <BreadcrumbItem>{t("parametrage")}</BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>Référentiel académique</BreadcrumbPage>
+                <BreadcrumbPage>{t("referentielAcademique")}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
         }
-        title="Référentiel académique"
-        description="Organisation académique de l’école : structure, années, classes, catalogue et maquettes"
+        title={t("referentielAcademique")}
+        description={t("organisationAcademiqueEcoleStructure")}
         actions={actionEnTete}
       />
 
       <Tabs value={onglet} onValueChange={choisirOnglet} className="flex flex-col gap-4">
-        <TabsList variant="underline" aria-label="Sections du référentiel">
+        <TabsList variant="underline" aria-label={t("sectionsReferentiel")}>
           {ONGLETS.map((valeur) => (
             <TabsTrigger key={valeur} value={valeur}>
-              {LIBELLES_ONGLETS[valeur]}
+              {texte(LIBELLES_ONGLETS[valeur])}
             </TabsTrigger>
           ))}
         </TabsList>

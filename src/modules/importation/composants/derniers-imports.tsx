@@ -1,26 +1,31 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
+import { useFormatage } from "@/i18n/formatage";
 
 import { Badge } from "@/components/ui/badge";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
-import { formaterDateHeure } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
 
-import { nombre, TYPES } from "../libelles";
+import { TYPES } from "../libelles";
 import type { ImportVue } from "../types";
 
 /** Panneau « Derniers imports » (Figma, étape 1) : les cinq plus récents, lien vers l'historique. */
 export function DerniersImports({ imports, fuseau }: { imports: ImportVue[]; fuseau: string }) {
+  const texte = useTexte();
+  const { formaterDateHeure } = useFormatage();
+  const t = useTranslations("importation.ecrans");
   return (
     <aside
-      aria-label="Derniers imports"
+      aria-label={t("derniersImports")}
       className="flex flex-col gap-4 rounded-(--radius-card) bg-bg-surface p-6 shadow-(--shadow-card)"
     >
       <div>
-        <h2 className="text-sm font-semibold text-fg-primary">Derniers imports</h2>
-        <p className="text-xs text-fg-tertiary">Les plus récents d’abord</p>
+        <h2 className="text-sm font-semibold text-fg-primary">{t("derniersImports")}</h2>
+        <p className="text-xs text-fg-tertiary">{t("plusRecentsAbord")}</p>
       </div>
       {imports.length === 0 ? (
-        <p className="text-sm text-fg-tertiary">Aucun import pour l’instant.</p>
+        <p className="text-sm text-fg-tertiary">{t("aucunImportInstant")}</p>
       ) : (
         <Timeline>
           {imports.map((x) => (
@@ -31,14 +36,14 @@ export function DerniersImports({ imports, fuseau }: { imports: ImportVue[]; fus
               time={formaterDateHeure(`${x.dateImport}Z`, fuseau)}
             >
               <p className="text-xs text-fg-tertiary">
-                {TYPES[x.type].libelle} ·{" "}
+                {texte(TYPES[x.type].libelle)} ·{" "}
                 {x.statut === "VALIDE"
-                  ? `${nombre(x.nbImportees)} importée(s), ${nombre(x.nbAnomalies)} en anomalie`
-                  : "aperçu non validé"}
+                  ? t("importeesAnomalies", { importees: x.nbImportees, anomalies: x.nbAnomalies })
+                  : t("apercuNonValide")}
               </p>
               {x.statut === "EN_ATTENTE" ? (
                 <Badge variant="neutral" size="sm" className="mt-1">
-                  En attente
+                  {t("attente")}
                 </Badge>
               ) : null}
             </TimelineItem>
@@ -46,7 +51,7 @@ export function DerniersImports({ imports, fuseau }: { imports: ImportVue[]; fus
         </Timeline>
       )}
       <Link href={ROUTES.historiqueImports} className="text-sm font-medium text-brand-blue">
-        Tout l’historique
+        {t("toutHistorique")}
       </Link>
     </aside>
   );

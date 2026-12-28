@@ -1,3 +1,4 @@
+import { cleMessage, type TraducteurLibre } from "@/i18n/cles";
 import { FUSEAU_PAR_DEFAUT } from "@/lib/format";
 
 import type {
@@ -16,8 +17,8 @@ export const STATUT_ECOLE: Record<
   StatutEcole,
   { libelle: string; variante: "success-soft" | "danger-soft" }
 > = {
-  ACTIVE: { libelle: "Active", variante: "success-soft" },
-  SUSPENDUE: { libelle: "Suspendue", variante: "danger-soft" },
+  ACTIVE: { libelle: "ecoles.libelles.statuts.ACTIVE", variante: "success-soft" },
+  SUSPENDUE: { libelle: "ecoles.libelles.statuts.SUSPENDUE", variante: "danger-soft" },
 };
 
 export type FiltreStatut = "TOUTES" | StatutEcole;
@@ -51,34 +52,33 @@ export function compterParStatut(ecoles: readonly Ecole[]): Record<FiltreStatut,
 
 /** Détail de la colonne « Comptes » : « 3 actifs, 1 en attente d'activation, 0 désactivé ». */
 export function detailComptes(c: ComptesEcole): string {
-  const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
-  return [
-    pluriel(c.actifs, "actif"),
-    `${c.enAttenteActivation} en attente d’activation`,
-    pluriel(c.desactives, "désactivé"),
-  ].join(", ");
+  return cleMessage("ecoles.libelles.detailComptes", {
+    actifs: c.actifs,
+    attente: c.enAttenteActivation,
+    desactives: c.desactives,
+  });
 }
 
 /** État du compte de l'administrateur initial (fiche). */
 export const STATUT_COMPTE: Record<StatutCompte, string> = {
-  ACTIF: "Compte actif",
-  EN_ATTENTE_ACTIVATION: "En attente d’activation",
-  VERROUILLE: "Compte verrouillé",
-  DESACTIVE: "Compte désactivé",
+  ACTIF: "ecoles.libelles.comptes.ACTIF",
+  EN_ATTENTE_ACTIVATION: "ecoles.libelles.comptes.EN_ATTENTE_ACTIVATION",
+  VERROUILLE: "ecoles.libelles.comptes.VERROUILLE",
+  DESACTIVE: "ecoles.libelles.comptes.DESACTIVE",
 };
 
 type Ton = "neutral" | "brand" | "success" | "warning" | "danger";
 
 const ACTIONS_ECOLE: Record<string, { libelle: string; ton: Ton }> = {
-  ECOLE_CREEE: { libelle: "École créée", ton: "brand" },
-  ECOLE_MODIFIEE: { libelle: "École modifiée", ton: "neutral" },
-  ECOLE_SUSPENDUE: { libelle: "École suspendue", ton: "warning" },
-  ECOLE_REACTIVEE: { libelle: "École réactivée", ton: "success" },
+  ECOLE_CREEE: { libelle: "ecoles.libelles.actions.ECOLE_CREEE", ton: "brand" },
+  ECOLE_MODIFIEE: { libelle: "ecoles.libelles.actions.ECOLE_MODIFIEE", ton: "neutral" },
+  ECOLE_SUSPENDUE: { libelle: "ecoles.libelles.actions.ECOLE_SUSPENDUE", ton: "warning" },
+  ECOLE_REACTIVEE: { libelle: "ecoles.libelles.actions.ECOLE_REACTIVEE", ton: "success" },
 };
 
 /** Libellé et ton d'une action de l'historique ; une action inconnue reste lisible. */
 export function actionEcole(action: string): { libelle: string; ton: Ton } {
-  return ACTIONS_ECOLE[action] ?? { libelle: "Action sur l’école", ton: "neutral" };
+  return ACTIONS_ECOLE[action] ?? { libelle: "ecoles.libelles.actions.autre", ton: "neutral" };
 }
 
 /** Suspension en cours : la plus récente (l'historique va de la plus récente à la plus ancienne). */
@@ -91,46 +91,49 @@ function jourDuMois(mois: string): Date {
   return new Date(`${mois}-01T12:00:00Z`);
 }
 
-const MOIS_COURT = new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" });
-const MOIS_LONG = new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: "UTC" });
+const formatMois = (langue: string, month: "short" | "long") =>
+  new Intl.DateTimeFormat(langue, { month, timeZone: "UTC" });
 
-/** « 2026-07 » -> « Juil. » (axe du graphique). */
-export function moisCourt(mois: string): string {
-  const libelle = MOIS_COURT.format(jourDuMois(mois));
+/** « 2026-07 » -> « Juil. » (axe du graphique), « Jul » en anglais. */
+export function moisCourt(mois: string, langue = "fr"): string {
+  const libelle = formatMois(langue, "short").format(jourDuMois(mois));
   return libelle.charAt(0).toUpperCase() + libelle.slice(1);
 }
 
-/** Période couverte : « février à juillet 2026 », « décembre 2025 à mai 2026 ». */
-export function periodeMois(mois: readonly string[]): string {
+/**
+ * Période couverte : « février à juillet 2026 », « décembre 2025 à mai 2026 ». `t` relie les deux
+ * bornes (« à », « to ») ; sans lui, en français.
+ */
+export function periodeMois(mois: readonly string[], langue = "fr", t?: TraducteurLibre): string {
   const premier = mois[0];
   const dernier = mois.at(-1);
   if (!premier || !dernier) return "";
   const annee = (m: string) => m.slice(0, 4);
-  const long = (m: string) => MOIS_LONG.format(jourDuMois(m));
+  const long = (m: string) => formatMois(langue, "long").format(jourDuMois(m));
   if (premier === dernier) return `${long(dernier)} ${annee(dernier)}`;
   const debut =
     annee(premier) === annee(dernier) ? long(premier) : `${long(premier)} ${annee(premier)}`;
-  return `${debut} à ${long(dernier)} ${annee(dernier)}`;
+  const fin = `${long(dernier)} ${annee(dernier)}`;
+  return t ? t("ecoles.libelles.periode" as never, { debut, fin } as never) : `${debut} à ${fin}`;
 }
 
-const NOMBRE = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
-
-/** Volume des documents stockés : « 0 o », « 14 Ko », « 48 Mo », « 1,5 Go ». */
-export function formaterVolume(octets: number): string {
-  const unites = ["o", "Ko", "Mo", "Go", "To"];
+/** Volume des documents stockés : « 0 o », « 14 Ko », « 48 Mo », « 1,5 Go » (« 1.5 GB » en anglais). */
+export function formaterVolume(octets: number, langue = "fr"): string {
+  const unites = langue === "fr" ? ["o", "Ko", "Mo", "Go", "To"] : ["B", "KB", "MB", "GB", "TB"];
   let valeur = octets;
   let i = 0;
   while (valeur >= 1024 && i < unites.length - 1) {
     valeur /= 1024;
     i += 1;
   }
-  return `${NOMBRE.format(valeur)} ${unites[i]}`;
+  const nombre = new Intl.NumberFormat(langue, { maximumFractionDigits: 1 });
+  return `${nombre.format(valeur)} ${unites[i]}`;
 }
 
 /** Part d'une école dans le total des comptes : « 46,6 % ». */
-export function part(nombre: number, total: number): string {
+export function part(nombre: number, total: number, langue = "fr"): string {
   if (total <= 0) return "—";
-  return new Intl.NumberFormat("fr-FR", {
+  return new Intl.NumberFormat(langue, {
     style: "percent",
     maximumFractionDigits: 1,
   }).format(nombre / total);

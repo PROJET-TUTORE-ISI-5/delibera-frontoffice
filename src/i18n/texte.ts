@@ -20,3 +20,8 @@ export function useTexte(): Texte {
 export function useTraducteurLibre(): TraducteurLibre {
   return useTranslations() as unknown as TraducteurLibre;
 }
+
+/** Traduit chaque texte d'une entrée de table (`{ titre: "module.cle", … }`) en gardant sa forme. */
+export function traduireEntree<T extends Record<string, string>>(texte: Texte, entree: T): T {
+  return Object.fromEntries(Object.entries(entree).map(([k, v]) => [k, texte(v)])) as T;
+}

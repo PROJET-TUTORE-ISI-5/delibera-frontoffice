@@ -20,14 +20,14 @@ import {
 const code = z
   .string()
   .trim()
-  .min(1, { error: "Saisissez le code." })
-  .max(20, { error: "Le code compte au plus 20 caractères." });
+  .min(1, { error: "referentiel.validation.saisissezCode" })
+  .max(20, { error: "referentiel.validation.codeComptePlus20" });
 
 const libelle = z
   .string()
   .trim()
-  .min(1, { error: "Saisissez le libellé." })
-  .max(150, { error: "Le libellé compte au plus 150 caractères." });
+  .min(1, { error: "referentiel.validation.saisissezLibelle" })
+  .max(150, { error: "referentiel.validation.libelleComptePlus150" });
 
 const IDENTIFIANT = /^\d+$/;
 
@@ -38,10 +38,10 @@ export const schemaNiveau = z.object({
   numero: z
     .string()
     .trim()
-    .regex(/^\d{1,3}$/, { error: "Saisissez un numéro entier." }),
+    .regex(/^\d{1,3}$/, { error: "referentiel.validation.saisissezNumeroEntier" }),
   libelle,
   diplomant: z.boolean(),
-  cycleId: z.string().regex(IDENTIFIANT, { error: "Choisissez le cycle." }),
+  cycleId: z.string().regex(IDENTIFIANT, { error: "referentiel.validation.choisissezCycle" }),
   /** Chaîne vide : sortie de parcours. */
   niveauSuivantId: z.union([z.literal(""), z.string().regex(IDENTIFIANT)]),
 });
@@ -73,7 +73,7 @@ const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 const date = (message: string) => z.string().regex(DATE_ISO, { error: message });
 
-const MESSAGE_DATES = "La date de fin doit suivre la date de début.";
+const MESSAGE_DATES = "referentiel.validation.dateFinDoitSuivre";
 
 /** Code et libellé : filière (modification), spécialité (modification), UE, EC. */
 export const schemaCodeLibelle = schemaCycle;
@@ -81,8 +81,8 @@ export const schemaCodeLibelle = schemaCycle;
 export const schemaAnnee = z
   .object({
     code,
-    dateDebut: date("Saisissez la date de début (jj/mm/aaaa)."),
-    dateFin: date("Saisissez la date de fin (jj/mm/aaaa)."),
+    dateDebut: date("referentiel.validation.saisissezDateDebutJj"),
+    dateFin: date("referentiel.validation.saisissezDateFinJj"),
   })
   .refine((v) => v.dateDebut < v.dateFin, { path: ["dateFin"], error: MESSAGE_DATES });
 
@@ -90,20 +90,20 @@ export const schemaSemestre = z.object({
   libelle: z
     .string()
     .trim()
-    .min(1, { error: "Saisissez le libellé." })
-    .max(100, { error: "Le libellé compte au plus 100 caractères." }),
+    .min(1, { error: "referentiel.validation.saisissezLibelle" })
+    .max(100, { error: "referentiel.validation.libelleComptePlus100" }),
   rang: z
     .string()
     .trim()
-    .regex(/^\d{1,2}$/, { error: "Saisissez un rang entier.", abort: true })
-    .refine((v) => Number(v) >= 1, { error: "Le rang commence à 1." }),
+    .regex(/^\d{1,2}$/, { error: "referentiel.validation.saisissezRangEntier", abort: true })
+    .refine((v) => Number(v) >= 1, { error: "referentiel.validation.rangCommence1" }),
 });
 
 export const schemaSession = z
   .object({
-    type: z.enum(TYPES_SESSION, { error: "Choisissez le type de session." }),
-    dateDebut: date("Saisissez la date de début (jj/mm/aaaa)."),
-    dateFin: date("Saisissez la date de fin (jj/mm/aaaa)."),
+    type: z.enum(TYPES_SESSION, { error: "referentiel.validation.choisissezTypeSession" }),
+    dateDebut: date("referentiel.validation.saisissezDateDebutJj"),
+    dateFin: date("referentiel.validation.saisissezDateFinJj"),
   })
   .refine((v) => v.dateDebut < v.dateFin, { path: ["dateFin"], error: MESSAGE_DATES });
 
@@ -111,24 +111,24 @@ export const schemaSession = z
 export const schemaFiliere = z.object({
   code,
   libelle,
-  cycleId: identifiant("Choisissez le cycle."),
+  cycleId: identifiant("referentiel.validation.choisissezCycle"),
   niveauIds: z
     .array(z.string().regex(IDENTIFIANT))
-    .min(1, { error: "Choisissez au moins un niveau couvert." }),
+    .min(1, { error: "referentiel.validation.choisissezMoinsNiveauCouvert" }),
 });
 
 /** Création d'une spécialité (la filière ne compte qu'à la création). */
 export const schemaSpecialite = z.object({
-  filiereId: identifiant("Choisissez la filière."),
+  filiereId: identifiant("referentiel.validation.choisissezFiliere"),
   code,
   libelle,
 });
 
 export const schemaClasse = z.object({
-  anneeId: identifiant("Choisissez l’année."),
+  anneeId: identifiant("referentiel.validation.choisissezAnnee"),
   libelle,
-  niveauId: identifiant("Choisissez le niveau."),
-  filiereId: identifiant("Choisissez la filière."),
+  niveauId: identifiant("referentiel.validation.choisissezNiveau"),
+  filiereId: identifiant("referentiel.validation.choisissezFiliere"),
   /** Chaîne vide : aucune spécialité. */
   specialiteId: z.union([z.literal(""), z.string().regex(IDENTIFIANT)]),
 });
@@ -141,31 +141,34 @@ function nombre(saisie: string): number {
 }
 
 export const schemaTypeEvaluation = z.object({
-  nature: z.enum(NATURES_EVALUATION, { error: "Choisissez la nature." }),
+  nature: z.enum(NATURES_EVALUATION, { error: "referentiel.validation.choisissezNature" }),
   libelle: z
     .string()
     .trim()
-    .min(1, { error: "Saisissez le libellé." })
-    .max(100, { error: "Le libellé compte au plus 100 caractères." }),
+    .min(1, { error: "referentiel.validation.saisissezLibelle" })
+    .max(100, { error: "referentiel.validation.libelleComptePlus100" }),
   pourcentage: z
     .string()
     .trim()
-    .regex(POURCENTAGE, { error: "Saisissez un pourcentage (40 ou 33,33).", abort: true })
+    .regex(POURCENTAGE, { error: "referentiel.validation.saisissezPourcentage40Ou", abort: true })
     .refine((v) => nombre(v) > 0 && nombre(v) <= 100, {
-      error: "Le pourcentage est compris entre 0 (exclu) et 100.",
+      error: "referentiel.validation.pourcentageComprisEntre0",
     }),
 });
 
 export const schemaEnseignement = z.object({
-  ecId: identifiant("Choisissez l’EC."),
+  ecId: identifiant("referentiel.validation.choisissezEc"),
   credits: z
     .string()
     .trim()
-    .regex(/^\d{1,2}$/, { error: "Saisissez un nombre entier de crédits.", abort: true })
-    .refine((v) => Number(v) > 0, { error: "Les crédits sont positifs." }),
+    .regex(/^\d{1,2}$/, {
+      error: "referentiel.validation.saisissezNombreEntierCredits",
+      abort: true,
+    })
+    .refine((v) => Number(v) > 0, { error: "referentiel.validation.creditsPositifs" }),
   typesEvaluation: z
     .array(schemaTypeEvaluation)
-    .min(1, { error: "Ajoutez au moins un type d’évaluation." }),
+    .min(1, { error: "referentiel.validation.ajoutezMoinsTypeEvaluation" }),
 });
 
 /**
@@ -173,15 +176,17 @@ export const schemaEnseignement = z.object({
  * l'écran la signale, l'API la refuse (POURCENTAGES_INVALIDES).
  */
 export const schemaMaquette = z.object({
-  ueId: identifiant("Choisissez l’UE."),
-  niveauId: identifiant("Choisissez le niveau."),
-  semestreId: identifiant("Choisissez le semestre."),
+  ueId: identifiant("referentiel.validation.choisissezUe"),
+  niveauId: identifiant("referentiel.validation.choisissezNiveau"),
+  semestreId: identifiant("referentiel.validation.choisissezSemestre"),
   obligatoire: z.boolean(),
   filiereIds: z
     .array(z.string().regex(IDENTIFIANT))
-    .min(1, { error: "Choisissez au moins une filière." }),
+    .min(1, { error: "referentiel.validation.choisissezMoinsFiliere" }),
   specialiteIds: z.array(z.string().regex(IDENTIFIANT)),
-  enseignements: z.array(schemaEnseignement).min(1, { error: "Ajoutez au moins un enseignement." }),
+  enseignements: z
+    .array(schemaEnseignement)
+    .min(1, { error: "referentiel.validation.ajoutezMoinsEnseignement" }),
 });
 
 export type ValeursCodeLibelle = ValeursCycle;

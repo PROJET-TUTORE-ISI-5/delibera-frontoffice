@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
 
 import {
   Select,
@@ -39,6 +41,8 @@ export function FiltresAnneeNiveau({
   /** Propose « Tous les niveaux » (classes) ; sinon un niveau est requis (maquettes). */
   tousLesNiveaux?: boolean;
 }) {
+  const texte = useTexte();
+  const t = useTranslations("referentiel.ecrans");
   const options = useMemo(() => optionsNiveaux(niveaux), [niveaux]);
   const valeurNiveau = niveauId === undefined ? (tousLesNiveaux ? TOUS : "") : String(niveauId);
 
@@ -48,13 +52,13 @@ export function FiltresAnneeNiveau({
         value={anneeId === undefined ? "" : String(anneeId)}
         onValueChange={(v) => onChoisirAnnee(Number(v))}
       >
-        <SelectTrigger className="w-56" aria-label="Année académique">
-          <SelectValue placeholder="Choisir l’année" />
+        <SelectTrigger className="w-56" aria-label={t("anneeAcademique")}>
+          <SelectValue placeholder={t("choisirAnnee")} />
         </SelectTrigger>
         <SelectContent>
           {annees.map((a) => (
             <SelectItem key={a.id} value={String(a.id)}>
-              {a.code} · {STATUT_ANNEE[a.statut].libelle}
+              {a.code} · {texte(STATUT_ANNEE[a.statut].libelle)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -63,11 +67,11 @@ export function FiltresAnneeNiveau({
         value={valeurNiveau}
         onValueChange={(v) => onChoisirNiveau(v === TOUS ? undefined : Number(v))}
       >
-        <SelectTrigger className="w-64" aria-label="Niveau">
-          <SelectValue placeholder="Choisir le niveau" />
+        <SelectTrigger className="w-64" aria-label={t("niveau")}>
+          <SelectValue placeholder={t("choisirNiveau")} />
         </SelectTrigger>
         <SelectContent>
-          {tousLesNiveaux ? <SelectItem value={TOUS}>Tous les niveaux</SelectItem> : null}
+          {tousLesNiveaux ? <SelectItem value={TOUS}>{t("tousNiveaux")}</SelectItem> : null}
           {options.map((o) => (
             <SelectItem key={o.value} value={o.value}>
               {o.label}

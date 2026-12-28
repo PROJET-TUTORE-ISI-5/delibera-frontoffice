@@ -1,9 +1,11 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { useMemo, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
+import { useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -88,12 +90,22 @@ export function DialogueNiveau({
   onFermer: () => void;
   onEnregistre: (cycleId: number) => void;
 }) {
+  const texte = useTexte();
+  const t = useTranslations("referentiel.ecrans");
   const [enCours, demarrer] = useTransition();
   const formulaire = useForm<ValeursNiveau, unknown, Sortie>({
-    resolver: zodResolver(schemaNiveau),
+    resolver: useResolveurZod(schemaNiveau),
     defaultValues: valeursInitiales(niveau, cycleId),
   });
-  const options = useMemo(() => optionsNiveauSuivant(niveaux, niveau?.id), [niveaux, niveau?.id]);
+  const options = useMemo(
+    () =>
+      optionsNiveauSuivant(niveaux, niveau?.id).map((o) => ({
+        ...o,
+        label: texte(o.label),
+        description: o.description && texte(o.description),
+      })),
+    [niveaux, niveau?.id, texte],
+  );
   const creation = !niveau;
 
   function envoyer(valeurs: Sortie) {
@@ -108,8 +120,8 @@ export function DialogueNiveau({
       }
       toast.success(
         creation
-          ? `Niveau « ${valeurs.libelle} » créé`
-          : `Niveau « ${valeurs.libelle} » enregistré`,
+          ? t("niveauCree", { libelle: valeurs.libelle })
+          : t("niveauEnregistre", { libelle: valeurs.libelle }),
       );
       onEnregistre(Number(valeurs.cycleId));
     });
@@ -121,11 +133,8 @@ export function DialogueNiveau({
     <Dialog open onOpenChange={(ouvert) => !ouvert && !enCours && onFermer()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{creation ? "Nouveau niveau" : "Modifier le niveau"}</DialogTitle>
-          <DialogDescription>
-            Un niveau appartient à un cycle et peut mener à un niveau suivant, éventuellement d’un
-            autre cycle.
-          </DialogDescription>
+          <DialogTitle>{creation ? t("nouveauNiveau") : t("modifierNiveau")}</DialogTitle>
+          <DialogDescription>{t("niveauAppartientCyclePeut")}</DialogDescription>
         </DialogHeader>
 
         <Form {...formulaire}>
@@ -145,11 +154,11 @@ export function DialogueNiveau({
               name="cycleId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Cycle</FormLabel>
+                  <FormLabel required>{t("cycle")}</FormLabel>
                   <Select value={field.value} onValueChange={field.onChange}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Choisir le cycle" />
+                        <SelectValue placeholder={t("choisirCycle")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -171,7 +180,7 @@ export function DialogueNiveau({
                 name="code"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Code</FormLabel>
+                    <FormLabel required>{t("code")}</FormLabel>
                     <FormControl>
                       <Input autoComplete="off" autoFocus maxLength={20} {...field} />
                     </FormControl>
@@ -184,7 +193,7 @@ export function DialogueNiveau({
                 name="numero"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Numéro</FormLabel>
+                    <FormLabel required>{t("numero")}</FormLabel>
                     <FormControl>
                       <Input inputMode="numeric" autoComplete="off" maxLength={3} {...field} />
                     </FormControl>
@@ -198,7 +207,7 @@ export function DialogueNiveau({
               name="libelle"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Libellé</FormLabel>
+                  <FormLabel required>{t("libelle")}</FormLabel>
                   <FormControl>
                     <Input autoComplete="off" maxLength={150} {...field} />
                   </FormControl>
@@ -212,20 +221,17 @@ export function DialogueNiveau({
               name="niveauSuivantId"
               render={({ field, fieldState }) => (
                 <FormItem>
-                  <FormLabel>Niveau suivant</FormLabel>
+                  <FormLabel>{t("niveauSuivant")}</FormLabel>
                   <FormControl>
                     <Combobox
                       options={options}
                       value={field.value}
                       onValueChange={field.onChange}
-                      searchPlaceholder="Rechercher un niveau…"
+                      searchPlaceholder={t("rechercherNiveau")}
                       aria-invalid={fieldState.invalid}
                     />
                   </FormControl>
-                  <FormDescription>
-                    Il peut appartenir à un autre cycle (L3 → M1). Sans niveau suivant, le niveau
-                    termine le parcours.
-                  </FormDescription>
+                  <FormDescription>{t("ilPeutAppartenirAutre")}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -237,10 +243,8 @@ export function DialogueNiveau({
               render={({ field }) => (
                 <FormItem className="flex flex-row items-center justify-between gap-3 rounded-(--radius-row) border border-border-subtle p-3">
                   <div className="flex flex-col gap-0.5">
-                    <FormLabel>Niveau diplômant</FormLabel>
-                    <FormDescription>
-                      Indépendant du niveau suivant : L3 délivre un diplôme et mène au M1.
-                    </FormDescription>
+                    <FormLabel>{t("niveauDiplomant")}</FormLabel>
+                    <FormDescription>{t("independantNiveauSuivantL3")}</FormDescription>
                   </div>
                   <FormControl>
                     <Switch checked={field.value} onCheckedChange={field.onChange} />
@@ -251,10 +255,10 @@ export function DialogueNiveau({
 
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={onFermer} disabled={enCours}>
-                Annuler
+                {t("annuler")}
               </Button>
               <Button type="submit" variant="primary" loading={enCours}>
-                {creation ? "Créer le niveau" : "Enregistrer"}
+                {creation ? t("creerNiveau") : t("enregistrer")}
               </Button>
             </DialogFooter>
           </form>

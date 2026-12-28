@@ -2,6 +2,9 @@
 
 import { CalendarRange, Plus } from "lucide-react";
 import { useTransition } from "react";
+import { useTranslations } from "next-intl";
+import { useFormatage } from "@/i18n/formatage";
+import { traduireEntree, useTexte } from "@/i18n/texte";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -21,26 +24,19 @@ import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
 import { changerStatutAnnee } from "../actions";
-import {
-  anneeModifiable,
-  formaterJour,
-  STATUT_ANNEE,
-  TRANSITION_SUIVANTE,
-  TYPE_SESSION,
-} from "../libelles";
+import { anneeModifiable, STATUT_ANNEE, TRANSITION_SUIVANTE, TYPE_SESSION } from "../libelles";
 import { TYPES_SESSION, type AnneeVue, type SemestreVue, type SessionVue } from "../types";
 
 /** Confirmation des transitions définitives (clôture, archivage). */
 const CONFIRMATIONS = {
-  cloture:
-    "Une année clôturée ne change plus : ni semestre, ni session, ni classe, ni maquette. Elle ne pourra pas être rouverte.",
-  archivage: "L’année archivée reste consultable. Elle ne pourra pas être rouverte.",
+  cloture: "referentiel.ecrans.confirmations.cloture",
+  archivage: "referentiel.ecrans.confirmations.archivage",
 } as const;
 
 const STATUT_ATTEINT = {
-  ouverture: "ouverte",
-  cloture: "clôturée",
-  archivage: "archivée",
+  ouverture: "referentiel.ecrans.statutAtteint.ouverture",
+  cloture: "referentiel.ecrans.statutAtteint.cloture",
+  archivage: "referentiel.ecrans.statutAtteint.archivage",
 } as const;
 
 /**
@@ -68,16 +64,17 @@ export function OngletAnnees({
   onAjouterSemestre: () => void;
   onAjouterSession: () => void;
 }) {
+  const tx = useTranslations("referentiel.ecrans");
   if (annees.length === 0) {
     return (
       <EmptyState
         icon={<CalendarRange />}
-        title="Aucune année académique"
-        description="Créez la première année (par exemple 2026-2027), ajoutez ses semestres et ses sessions, puis ouvrez-la."
+        title={tx("aucuneAnneeAcademique")}
+        description={tx("creezPremiereAnneeExemple")}
         action={
           <Button variant="primary" onClick={onNouvelleAnnee}>
             <Plus />
-            Créer la première année
+            {tx("creerPremiereAnnee")}
           </Button>
         }
       />
@@ -86,7 +83,7 @@ export function OngletAnnees({
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <nav aria-label="Années académiques">
+      <nav aria-label={tx("anneesAcademiques")}>
         <ul className="flex flex-col gap-2">
           {annees.map((a) => (
             <li key={a.id}>
@@ -126,15 +123,18 @@ function DetailAnnee({
   onAjouterSemestre: () => void;
   onAjouterSession: () => void;
 }) {
+  const texte = useTexte();
+  const { formaterDate } = useFormatage();
+  const tx = useTranslations("referentiel.ecrans");
   const modifiable = anneeModifiable(annee);
-  const statut = STATUT_ANNEE[annee.statut];
+  const statut = traduireEntree(texte, STATUT_ANNEE[annee.statut]);
   const sessionsLibres = TYPES_SESSION.some((t) => !sessions.some((s) => s.type === t));
 
   const colonnesSemestres: DataGridColumn<SemestreVue>[] = [
-    { id: "rang", header: "Rang", accessor: (s) => s.rang, numeric: true },
+    { id: "rang", header: tx("rang"), accessor: (s) => s.rang, numeric: true },
     {
       id: "libelle",
-      header: "Libellé",
+      header: tx("libelle"),
       accessor: (s) => s.libelle,
       cell: (s) => <span className="font-medium text-fg-primary">{s.libelle}</span>,
     },
@@ -142,17 +142,24 @@ function DetailAnnee({
   const colonnesSessions: DataGridColumn<SessionVue>[] = [
     {
       id: "type",
-      header: "Session",
-      accessor: (s) => TYPE_SESSION[s.type],
-      cell: (s) => <span className="font-medium text-fg-primary">{TYPE_SESSION[s.type]}</span>,
+      header: tx("session"),
+      accessor: (s) => texte(TYPE_SESSION[s.type]),
+      cell: (s) => (
+        <span className="font-medium text-fg-primary">{texte(TYPE_SESSION[s.type])}</span>
+      ),
     },
     {
       id: "debut",
-      header: "Début",
+      header: tx("debut"),
       accessor: (s) => s.dateDebut,
-      cell: (s) => formaterJour(s.dateDebut),
+      cell: (s) => formaterDate(s.dateDebut, "UTC"),
     },
-    { id: "fin", header: "Fin", accessor: (s) => s.dateFin, cell: (s) => formaterJour(s.dateFin) },
+    {
+      id: "fin",
+      header: tx("fin"),
+      accessor: (s) => s.dateFin,
+      cell: (s) => formaterDate(s.dateFin, "UTC"),
+    },
   ];
 
   return (
@@ -160,11 +167,14 @@ function DetailAnnee({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            Année {annee.code}
+            {tx("titreAnnee", { code: annee.code })}
             <Badge variant={statut.couleur}>{statut.libelle}</Badge>
           </CardTitle>
           <CardDescription>
-            Du {formaterJour(annee.dateDebut)} au {formaterJour(annee.dateFin)}
+            {tx("duAu", {
+              debut: formaterDate(annee.dateDebut, "UTC"),
+              fin: formaterDate(annee.dateFin, "UTC"),
+            })}
           </CardDescription>
           <CardAction>
             <TransitionAnnee annee={annee} />
@@ -173,25 +183,18 @@ function DetailAnnee({
         <CardContent>
           {annee.statut === "EN_PREPARATION" ? (
             <Alert variant="info">
-              <AlertDescription>
-                Ajoutez les semestres et les sessions, puis ouvrez l’année : les imports
-                (inscriptions, notes) exigent une année ouverte.
-              </AlertDescription>
+              <AlertDescription>{tx("ajoutezSemestresSessionsPuis")}</AlertDescription>
             </Alert>
           ) : null}
           {annee.statut === "OUVERTE" ? (
             <Alert variant="success">
-              <AlertDescription>
-                Année en cours : elle accepte les imports. Semestres, sessions, classes et maquettes
-                peuvent encore être complétés.
-              </AlertDescription>
+              <AlertDescription>{tx("anneeCoursElleAccepte")}</AlertDescription>
             </Alert>
           ) : null}
           {!modifiable ? (
             <Alert variant="warning">
               <AlertDescription>
-                Année {statut.libelle.toLowerCase()} : ses semestres, sessions, classes et maquettes
-                ne changent plus.
+                {tx("anneeNeChangePlus", { statut: statut.libelle })}
               </AlertDescription>
             </Alert>
           ) : null}
@@ -201,13 +204,13 @@ function DetailAnnee({
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Semestres</CardTitle>
-            <CardDescription>Ni modifiables, ni supprimables après l’ajout.</CardDescription>
+            <CardTitle>{tx("semestres")}</CardTitle>
+            <CardDescription>{tx("niModifiablesNiSupprimables")}</CardDescription>
             {modifiable ? (
               <CardAction>
                 <Button variant="secondary" size="sm" onClick={onAjouterSemestre}>
                   <Plus />
-                  Ajouter un semestre
+                  {tx("ajouterSemestre")}
                 </Button>
               </CardAction>
             ) : null}
@@ -217,20 +220,20 @@ function DetailAnnee({
               data={[...semestres]}
               columns={colonnesSemestres}
               getRowId={(s) => String(s.id)}
-              emptyTitle="Aucun semestre"
-              emptyDescription={modifiable ? "Ajoutez le premier semestre de l’année." : undefined}
+              emptyTitle={tx("aucunSemestre")}
+              emptyDescription={modifiable ? tx("ajoutezPremierSemestreAnnee") : undefined}
             />
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Sessions d’évaluation</CardTitle>
-            <CardDescription>Une session normale et une de rattrapage au plus.</CardDescription>
+            <CardTitle>{tx("sessionsEvaluation")}</CardTitle>
+            <CardDescription>{tx("sessionNormaleRattrapagePlus")}</CardDescription>
             {modifiable && sessionsLibres ? (
               <CardAction>
                 <Button variant="secondary" size="sm" onClick={onAjouterSession}>
                   <Plus />
-                  Ajouter une session
+                  {tx("ajouterSession")}
                 </Button>
               </CardAction>
             ) : null}
@@ -240,8 +243,8 @@ function DetailAnnee({
               data={[...sessions]}
               columns={colonnesSessions}
               getRowId={(s) => String(s.id)}
-              emptyTitle="Aucune session"
-              emptyDescription={modifiable ? "Ajoutez la session normale de l’année." : undefined}
+              emptyTitle={tx("aucuneSession")}
+              emptyDescription={modifiable ? tx("ajoutezSessionNormaleAnnee") : undefined}
             />
           </CardContent>
         </Card>
@@ -252,15 +255,21 @@ function DetailAnnee({
 
 /** Action vers le statut suivant ; clôturer et archiver demandent une confirmation. */
 function TransitionAnnee({ annee }: { annee: AnneeVue }) {
+  const texte = useTexte();
+  const tx = useTranslations("referentiel.ecrans");
   const [enCours, demarrer] = useTransition();
   const suivante = TRANSITION_SUIVANTE[annee.statut];
   if (!suivante) return null;
-  const { transition, libelle } = suivante;
+  const { transition } = suivante;
+  const libelle = texte(suivante.libelle);
 
   function appliquer() {
     demarrer(async () => {
       const resultat = await changerStatutAnnee(annee.id, transition);
-      if (resultat.ok) toast.success(`Année ${annee.code} ${STATUT_ATTEINT[transition]}`);
+      if (resultat.ok)
+        toast.success(
+          tx("annee", { code: annee.code, transition: texte(STATUT_ATTEINT[transition]) }),
+        );
       else toast.error(resultat.message);
     });
   }
@@ -278,7 +287,7 @@ function TransitionAnnee({ annee }: { annee: AnneeVue }) {
       variant={transition === "cloture" ? "destructive" : "secondary"}
       loading={enCours}
       title={`${libelle} ${annee.code} ?`}
-      description={CONFIRMATIONS[transition]}
+      description={texte(CONFIRMATIONS[transition])}
       confirmLabel={libelle}
       onConfirm={appliquer}
     >
@@ -296,7 +305,9 @@ function CarteAnnee({
   active: boolean;
   onClick: () => void;
 }) {
-  const statut = STATUT_ANNEE[annee.statut];
+  const { formaterDate } = useFormatage();
+  const texte = useTexte();
+  const statut = traduireEntree(texte, STATUT_ANNEE[annee.statut]);
   return (
     <button
       type="button"
@@ -312,7 +323,7 @@ function CarteAnnee({
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium text-fg-primary">{annee.code}</span>
         <span className="truncate text-xs text-fg-tertiary">
-          {formaterJour(annee.dateDebut)} – {formaterJour(annee.dateFin)}
+          {formaterDate(annee.dateDebut, "UTC")} – {formaterDate(annee.dateFin, "UTC")}
         </span>
       </span>
       <Badge variant={statut.couleur}>{statut.libelle}</Badge>

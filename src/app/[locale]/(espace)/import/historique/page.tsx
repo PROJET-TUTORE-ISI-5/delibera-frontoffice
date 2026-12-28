@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -14,21 +15,24 @@ import { TableauHistorique } from "@/modules/importation/composants/tableau-hist
 import { lireImports } from "@/modules/importation/serveur";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Historique des imports" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("importation.pages"))("titres.historique") };
+}
 
 /** M5 – CU03 : historique des imports, sans le contenu des fichiers. */
-export default function PageHistoriqueImports({
+export default async function PageHistoriqueImports({
   searchParams,
 }: PageProps<"/[locale]/import/historique">) {
+  const t = await getTranslations("importation.pages");
   return (
     <PageContainer>
       <PageHeader
-        title="Historique des imports"
-        description="Fichiers téléversés, les plus récents d’abord, avec leur rapport. Le contenu d’un fichier est effacé après sa validation."
+        title={t("titres.historique")}
+        description={t("historiqueDetail")}
         actions={
           <Link href={ROUTES.importation} className={buttonVariants({ variant: "secondary" })}>
             <ArrowLeft />
-            Nouvel import
+            {t("nouvelImport")}
           </Link>
         }
       />

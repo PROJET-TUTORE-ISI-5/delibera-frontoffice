@@ -1,5 +1,6 @@
 import { SearchX } from "lucide-react";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -20,7 +21,9 @@ import { SqueletteEditeur } from "@/modules/regles/composants/squelette-editeur"
 import { lireRegles } from "@/modules/regles/serveur";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Règle de passage" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("regles.pages"))("titres.regle") };
+}
 
 /**
  * M4 – CU02 : une version d'une règle de passage. Un brouillon se reprend, une règle active donne
@@ -50,14 +53,15 @@ async function Editeur({ params }: Pick<PageProps<"/[locale]/regles/[id]">, "par
   ]);
   const regle = /^\d{1,15}$/.test(id) ? regles.find((r) => r.id === Number(id)) : undefined;
   if (!regle) {
+    const t = await getTranslations("regles.pages");
     return (
       <EmptyState
         icon={<SearchX />}
-        title="Règle introuvable"
-        description="Cette règle de passage n’existe pas ou plus."
+        title={t("regleIntrouvable")}
+        description={t("regleIntrouvableDetail")}
         action={
           <Link href={ROUTES.regles} className={buttonVariants({ variant: "secondary" })}>
-            Retour aux règles
+            {t("retourRegles")}
           </Link>
         }
       />

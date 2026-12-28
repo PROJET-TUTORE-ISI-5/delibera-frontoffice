@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { ExigerPermission } from "@/components/espace/acces";
@@ -7,7 +8,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EcranEcoles } from "@/modules/ecoles/composants/ecran-ecoles";
 import { lireEcoles } from "@/modules/ecoles/serveur";
 
-export const metadata: Metadata = { title: "Écoles clientes" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("ecoles.pages"))("titres.ecoles") };
+}
 
 /**
  * M2 – CU15 : écoles clientes de la plateforme (SPEC.md du module ecoles). Réservé à

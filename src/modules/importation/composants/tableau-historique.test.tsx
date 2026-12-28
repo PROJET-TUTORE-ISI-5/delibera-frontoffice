@@ -38,7 +38,7 @@ describe("TableauHistorique", () => {
     render(<TableauHistorique page={1} donnees={pageApi(42, 3)} fuseau="Africa/Douala" />);
 
     expect(screen.getByText("maquette-fictive.xlsx")).toBeInTheDocument();
-    expect(screen.getByText("42 import(s)")).toBeInTheDocument();
+    expect(screen.getByText("42 imports")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Page suivante" })).toHaveAttribute(
       "href",
       expect.stringContaining("page=2"),
