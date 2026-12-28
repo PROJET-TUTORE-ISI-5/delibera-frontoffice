@@ -75,6 +75,7 @@ export function FicheCompte({
   const libre = tout as unknown as TraducteurLibre;
   const f = useFormatage();
   const echecs = compte.nbEchecs;
+  const invite = compte.statut === "INVITATION_ENVOYEE";
   const finVerrou =
     compte.statut === "VERROUILLE" ? heureDans(compte.verrouilleJusqua, fuseau) : undefined;
   return (
@@ -84,7 +85,9 @@ export function FicheCompte({
           {compte.prenom} {compte.nom}
         </SheetTitle>
         <SheetDescription>
-          {t("creeLe", { email: compte.email, date: f.formaterDate(compte.creeLe, fuseau) })}
+          {compte.creeLe
+            ? t("creeLe", { email: compte.email, date: f.formaterDate(compte.creeLe, fuseau) })
+            : compte.email}
         </SheetDescription>
       </SheetHeader>
       <SheetBody className="pb-5">
@@ -100,18 +103,26 @@ export function FicheCompte({
                 : libelleStatut(libre, compte.statut)
             }
           />
-          <Ligne
-            libelle={t("derniereConnexion")}
-            aide={compte.derniereConnexion ? t("echecs", { nombre: echecs }) : undefined}
-            valeur={libelleDerniereConnexion(
-              libre,
-              f,
-              compte.derniereConnexion,
-              maintenant,
-              fuseau,
-            )}
-          />
-          <Ligne libelle={t("sessions")} valeur={compte.sessionsOuvertes} />
+          {invite ? <p className="py-2.5 text-sm text-fg-tertiary">{t("invitation")}</p> : null}
+          {compte.partage && !invite ? (
+            <p className="py-2.5 text-sm text-fg-tertiary">{t("partage")}</p>
+          ) : null}
+          {invite ? null : (
+            <>
+              <Ligne
+                libelle={t("derniereConnexion")}
+                aide={compte.derniereConnexion ? t("echecs", { nombre: echecs }) : undefined}
+                valeur={libelleDerniereConnexion(
+                  libre,
+                  f,
+                  compte.derniereConnexion,
+                  maintenant,
+                  fuseau,
+                )}
+              />
+              <Ligne libelle={t("sessions")} valeur={compte.sessionsOuvertes} />
+            </>
+          )}
         </Section>
 
         <Section titre={t("roles")}>
@@ -133,42 +144,47 @@ export function FicheCompte({
           )}
         </Section>
 
-        <Section titre={t("jurys")}>
-          {compte.jurys.length === 0 ? (
-            <p className="py-2.5 text-sm text-fg-tertiary">{t("aucunJury")}</p>
-          ) : (
-            compte.jurys.map((j) => (
-              <Ligne
-                key={j.deliberationId}
-                libelle={t(j.qualite === "PRESIDENT" ? "presidence" : "membre", {
-                  libelle: j.libelle,
-                })}
-                valeur={libelleEtatDeliberation(libre, j.etat)}
-              />
-            ))
-          )}
-        </Section>
+        {/* Invitation en attente : ni jurys ni sécurité du compte (décision 0044). */}
+        {invite ? null : (
+          <>
+            <Section titre={t("jurys")}>
+              {compte.jurys.length === 0 ? (
+                <p className="py-2.5 text-sm text-fg-tertiary">{t("aucunJury")}</p>
+              ) : (
+                compte.jurys.map((j) => (
+                  <Ligne
+                    key={j.deliberationId}
+                    libelle={t(j.qualite === "PRESIDENT" ? "presidence" : "membre", {
+                      libelle: j.libelle,
+                    })}
+                    valeur={libelleEtatDeliberation(libre, j.etat)}
+                  />
+                ))
+              )}
+            </Section>
 
-        <Section titre={t("double")}>
-          <Ligne
-            libelle={t("application")}
-            aide={compte.doubleAuthentificationExigee ? t("exigee") : t("facultative")}
-            valeur={
-              compte.totpEnregistreLe
-                ? t("enregistreeLe", { date: f.formaterDate(compte.totpEnregistreLe, fuseau) })
-                : t("nonEnregistree")
-            }
-          />
-        </Section>
-        {compte.totpEnregistreLe ? (
-          <div className="flex flex-col items-start gap-2 pt-3">
-            <Button variant="secondary" onClick={onReinitialiserDoubleAuthentification}>
-              <RefreshCw />
-              {tout("securite.utilisateurs.menu.reinitialiser")}
-            </Button>
-            <p className="text-xs text-fg-tertiary">{t("reinitialiserAide")}</p>
-          </div>
-        ) : null}
+            <Section titre={t("double")}>
+              <Ligne
+                libelle={t("application")}
+                aide={compte.doubleAuthentificationExigee ? t("exigee") : t("facultative")}
+                valeur={
+                  compte.totpEnregistreLe
+                    ? t("enregistreeLe", { date: f.formaterDate(compte.totpEnregistreLe, fuseau) })
+                    : t("nonEnregistree")
+                }
+              />
+            </Section>
+            {compte.totpEnregistreLe ? (
+              <div className="flex flex-col items-start gap-2 pt-3">
+                <Button variant="secondary" onClick={onReinitialiserDoubleAuthentification}>
+                  <RefreshCw />
+                  {tout("securite.utilisateurs.menu.reinitialiser")}
+                </Button>
+                <p className="text-xs text-fg-tertiary">{t("reinitialiserAide")}</p>
+              </div>
+            ) : null}
+          </>
+        )}
       </SheetBody>
       <SheetFooter>
         <Button variant="secondary" onClick={onFermer}>

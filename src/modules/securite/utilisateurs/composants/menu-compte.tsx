@@ -9,6 +9,7 @@ import {
   Pencil,
   ShieldCheck,
   UserCheck,
+  UserMinus,
   UserX,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,7 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ROUTES } from "@/lib/routes";
 
-import { peutDesactiver } from "../libelles";
+import { peutDesactiver, peutRetirer } from "../libelles";
 import type { CompteResume } from "../types";
 
 export type ActionCompte =
@@ -35,7 +36,8 @@ export type ActionCompte =
   | "deverrouiller"
   | "reinitialiser-2fa"
   | "desactiver"
-  | "reactiver";
+  | "reactiver"
+  | "retirer";
 
 /** Menu « … » d'une ligne : actions selon le statut du compte (maquettes « actions d’un compte »). */
 export function MenuCompte({
@@ -50,6 +52,7 @@ export function MenuCompte({
   const t = useTranslations("securite.utilisateurs.menu");
   const nom = `${compte.prenom} ${compte.nom}`;
   const desactive = compte.statut === "DESACTIVE";
+  const invite = compte.statut === "INVITATION_ENVOYEE";
 
   return (
     <DropdownMenu>
@@ -73,10 +76,10 @@ export function MenuCompte({
             {t("modifier")}
           </DropdownMenuItem>
         ) : null}
-        {compte.statut === "EN_ATTENTE_ACTIVATION" ? (
+        {compte.statut === "EN_ATTENTE_ACTIVATION" || invite ? (
           <DropdownMenuItem onSelect={() => onAction("lien")}>
             <Mail />
-            {t("lien")}
+            {invite ? t("lienInvitation") : t("lien")}
           </DropdownMenuItem>
         ) : null}
         {compte.statut === "VERROUILLE" ? (
@@ -103,14 +106,20 @@ export function MenuCompte({
             {t("journal")}
           </Link>
         </DropdownMenuItem>
+        {peutDesactiver(compte, moiId) || peutRetirer(compte, moiId) || invite ? (
+          <DropdownMenuSeparator />
+        ) : null}
+        {peutRetirer(compte, moiId) || invite ? (
+          <DropdownMenuItem destructive onSelect={() => onAction("retirer")}>
+            <UserMinus />
+            {invite ? t("retirerInvitation") : t("retirer")}
+          </DropdownMenuItem>
+        ) : null}
         {peutDesactiver(compte, moiId) ? (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem destructive onSelect={() => onAction("desactiver")}>
-              <UserX />
-              {t("desactiver")}
-            </DropdownMenuItem>
-          </>
+          <DropdownMenuItem destructive onSelect={() => onAction("desactiver")}>
+            <UserX />
+            {t("desactiver")}
+          </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>
     </DropdownMenu>

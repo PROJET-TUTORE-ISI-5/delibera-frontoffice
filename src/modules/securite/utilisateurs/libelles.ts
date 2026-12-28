@@ -33,6 +33,7 @@ export const STATUT: Record<
   EN_ATTENTE_ACTIVATION: { variant: "orange", ton: "warning" },
   VERROUILLE: { variant: "red", ton: "danger" },
   DESACTIVE: { variant: "neutral", ton: "neutral" },
+  INVITATION_ENVOYEE: { variant: "blue", ton: "neutral" },
 };
 
 export function libelleStatut(t: TraducteurLibre, statut: StatutCompte): string {
@@ -152,6 +153,7 @@ export function compterParStatut(comptes: readonly CompteResume[]): Record<Statu
     EN_ATTENTE_ACTIVATION: 0,
     VERROUILLE: 0,
     DESACTIVE: 0,
+    INVITATION_ENVOYEE: 0,
   };
   for (const c of comptes) compte[c.statut] += 1;
   return compte;
@@ -198,7 +200,20 @@ export function peutDesactiver(
   compte: Pick<CompteResume, "id" | "statut">,
   moiId: number,
 ): boolean {
-  return compte.id !== moiId && compte.statut !== "DESACTIVE";
+  return (
+    compte.id !== moiId && compte.statut !== "DESACTIVE" && compte.statut !== "INVITATION_ENVOYEE"
+  );
+}
+
+/**
+ * « Retirer de l'école » (décision 0044) : pour un compte aussi rattaché à une autre école, sauf
+ * soi-même ; une invitation en attente se retire par « Retirer l'invitation ».
+ */
+export function peutRetirer(
+  compte: Pick<CompteResume, "id" | "statut" | "partage">,
+  moiId: number,
+): boolean {
+  return compte.id !== moiId && compte.partage === true && compte.statut !== "INVITATION_ENVOYEE";
 }
 
 /**

@@ -94,6 +94,18 @@ Maquettes : Figma, sections « Écrans – Gestion des utilisateurs » et « Éc
 - Un mot de passe actuel ou un code faux compte dans les 5 échecs du verrouillage (15 minutes) : l'erreur le rappelle, puis 423 affiche l'heure de fin.
 - Sessions : appareil lu dans l'en-tête `User-Agent` (« Chrome · Windows »), ouverture et dernière activité ; « Session actuelle » sans bouton ; « Fermer les autres sessions » n'apparaît que s'il y en a. Le client web transmet à l'API le `User-Agent` et l'adresse du navigateur à l'ouverture de la session (sans quoi l'API verrait ceux du serveur Next.js).
 
+### 3.3 ter. Un compte, plusieurs écoles (décision 0044 de l'API)
+
+- **Sélecteur d'école** : si `/moi` renvoie des `autresEcoles`, la vignette de l'école dans la barre supérieure ouvre un menu. Choisir une école appelle `POST /moi/ecole-active`. Seul le cookie du jeton d'accès est remplacé, la session et le jeton de renouvellement restent les mêmes. L'écran revient ensuite au tableau de bord. La connexion suivante s'ouvre dans la dernière école choisie.
+- **Invitation** : à la création, si l'adresse saisie est celle d'un compte d'une autre école, l'API invite ce compte au lieu de le créer (réponse au statut `INVITATION_ENVOYEE`, message dédié).
+  - Le menu propose « Renvoyer l'invitation » et « Retirer l'invitation », sans désactivation.
+  - La fiche ne montre que le nom, l'adresse et les rôles préparés.
+- **Page publique `/invitation?jeton=`** : elle s'ouvre avec ou sans session. Elle présente l'école qui invite et propose « Accepter » ou « Refuser » (`/auth/invitation/{contexte,acceptation,refus}`). Un lien expiré, déjà utilisé ou retiré affiche un écran dédié.
+- **Compte partagé** (`partage`) :
+  - le nom et l'adresse sont figés dans le formulaire ;
+  - l'identité n'est envoyée (PATCH) que si elle a changé, pour que les rôles restent modifiables ;
+  - « Retirer de l'école » appelle `DELETE /utilisateurs/{id}/rattachement`.
+
 ### 3.4. Rôles et permissions (CU16, aligné sur l'API)
 - Liste des rôles (prédéfinis d'abord) avec leur nombre de permissions ; éditeur du rôle ouvert : code sous le titre, libellé, matrice des permissions (`CheckboxTree` groupé par module, titré par le nom du module du cahier de conception, tableau 5 ; deux colonnes).
 - Rôles prédéfinis en lecture seule, avec l'action « Dupliquer ». Rôles personnalisés : code (saisi à la création, en majuscules, puis figé), libellé, permissions cochées.
