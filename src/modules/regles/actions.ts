@@ -1,5 +1,7 @@
 "use server";
 
+import { lireTraducteurLibre, traduireResultat } from "@/i18n/serveur";
+
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -43,7 +45,7 @@ import type {
  * codes d'erreur **proposés** (SPEC.md § 4 et § 5) ; la session fictive lève les mêmes erreurs.
  */
 
-const MESSAGE_INVALIDE = "Certaines informations sont invalides.";
+const MESSAGE_INVALIDE = "regles.serveur.certainesInformationsInvalides";
 
 type Traduction = { champ?: string; message: string; detail?: true };
 
@@ -52,52 +54,52 @@ const TRADUCTIONS: Readonly<Partial<Record<string, Traduction>>> = {
   // Règles
   CODE_REGLE_DEJA_UTILISE: {
     champ: "code",
-    message: "Ce code est déjà utilisé par une autre règle de l’école.",
+    message: "regles.serveur.codeDejaUtiliseAutre",
   },
   FILIERE_NE_COUVRE_PAS_NIVEAU: {
     champ: "filiereId",
-    message: "La filière ne couvre pas le niveau de départ.",
+    message: "regles.serveur.filiereCouvreNiveauDepart",
     detail: true,
   },
   SPECIALITE_HORS_FILIERE: {
     champ: "filiereId",
-    message: "La spécialité n’appartient pas à la filière.",
+    message: "regles.serveur.specialiteAppartientFiliere",
     detail: true,
   },
-  CONDITIONS_OBLIGATOIRES: { message: "Ajoutez au moins une condition." },
-  CONDITION_INCOMPLETE: { message: "Une condition est incomplète.", detail: true },
+  CONDITIONS_OBLIGATOIRES: { message: "regles.serveur.ajoutezMoinsCondition" },
+  CONDITION_INCOMPLETE: { message: "regles.serveur.conditionIncomplete", detail: true },
   SEUIL_LIMITE_INVALIDE: {
-    message: "Un seuil limite doit rester en deçà de la valeur de sa condition.",
+    message: "regles.serveur.seuilLimiteDoitRester",
     detail: true,
   },
   SEUIL_LIMITE_SANS_DEROGATION: {
-    message: "Un seuil limite ne vaut que pour une condition dérogeable.",
+    message: "regles.serveur.seuilLimiteVautCondition",
     detail: true,
   },
   REGLE_NON_MODIFIABLE: {
-    message: "Cette version ne se modifie plus : la page a été rechargée.",
+    message: "regles.serveur.versionSeModifiePlus",
     detail: true,
   },
-  REGLE_NON_ACTIVABLE: { message: "Seul un brouillon s’active.", detail: true },
+  REGLE_NON_ACTIVABLE: { message: "regles.serveur.seulBrouillonActive", detail: true },
   // Paramètres
   NOTE_ELIMINATOIRE_INVALIDE: {
     champ: "noteEliminatoire",
-    message: "La note éliminatoire doit être inférieure à la note de validation.",
+    message: "regles.serveur.noteEliminatoireDoitEtre",
   },
-  PORTEE_INVALIDE: { message: "La portée du jeu est invalide.", detail: true },
+  PORTEE_INVALIDE: { message: "regles.serveur.porteeJeuInvalide", detail: true },
   PORTEE_DEJA_COUVERTE: {
-    message: "Un jeu existe déjà pour cette portée et cette année.",
+    message: "regles.serveur.jeuExisteDejaPortee",
     detail: true,
   },
   PARAMETRES_NON_MODIFIABLES: {
-    message: "Ce jeu est figé par une délibération : la page a été rechargée.",
+    message: "regles.serveur.jeuFigeDeliberationPage",
     detail: true,
   },
-  PARAMETRES_NON_ACTIVABLES: { message: "Seul un brouillon s’active.", detail: true },
+  PARAMETRES_NON_ACTIVABLES: { message: "regles.serveur.seulBrouillonActive", detail: true },
   // Les deux
-  BROUILLON_EXISTANT: { message: "Une nouvelle version est déjà en brouillon.", detail: true },
+  BROUILLON_EXISTANT: { message: "regles.serveur.nouvelleVersionDejaBrouillon", detail: true },
   RESSOURCE_INTROUVABLE: {
-    message: "Cet élément n’existe plus. La page a été rechargée.",
+    message: "regles.serveur.cetElementExistePlus",
     detail: true,
   },
 };
@@ -109,7 +111,7 @@ function cheminFormulaire(champ: string): string {
 
 function echec(erreur: unknown): Extract<ResultatRegles, { ok: false }> {
   if (!estErreurApi(erreur)) {
-    return { ok: false, message: "Une erreur inattendue est survenue. Réessayez." };
+    return { ok: false, message: "regles.serveur.erreurInattendueSurvenueReessayez" };
   }
   const traduction = erreur.code ? TRADUCTIONS[erreur.code] : undefined;
   if (traduction) {
@@ -124,7 +126,11 @@ function echec(erreur: unknown): Extract<ResultatRegles, { ok: false }> {
     Object.entries(erreur.erreursParChamp).map(([champ, m]) => [cheminFormulaire(champ), m]),
   );
   if (erreur.status === 400) return { ok: false, message: MESSAGE_INVALIDE, erreurs };
-  return { ok: false, message: erreur.messageUtilisateur, erreurs };
+  return {
+    ok: false,
+    message: erreur.probleme.detail ?? `erreursApi.statuts.${erreur.status}`,
+    erreurs,
+  };
 }
 
 function invalide(issues: z.core.$ZodIssue[]): ResultatRegles {
@@ -177,11 +183,19 @@ async function enregistrer<C, N, V extends { id: number }>(
   try {
     await operations.activer(id);
   } catch (erreur) {
-    const refus = echec(erreur);
+    // Message composé : le motif du refus est traduit ici, avant d'être inséré.
+    const refus = await traduireResultat(echec(erreur));
+    const t = await lireTraducteurLibre();
     return {
       ...refus,
       id,
-      message: `Le brouillon est enregistré, mais ${refusActivation} : ${refus.message}`,
+      message: t(
+        "regles.serveur.brouillonEnregistreMais" as never,
+        {
+          refus: t(refusActivation as never),
+          motif: refus.message,
+        } as never,
+      ),
     };
   }
   revalidatePath(page, "layout");
@@ -227,13 +241,13 @@ function versNouvelleVersionRegle({
 }
 
 /** Enregistre une règle de passage (brouillon), puis l'active si `activer`. */
-export async function enregistrerRegle(
+async function enregistrerRegleBrut(
   cible: CibleEnregistrement,
   valeurs: ValeursRegle,
   activer: boolean,
 ): Promise<ResultatRegles> {
   const lectureCible = schemaCible.safeParse(cible);
-  if (!lectureCible.success) return { ok: false, message: "Cette règle est introuvable." };
+  if (!lectureCible.success) return { ok: false, message: "regles.serveur.regleIntrouvable" };
   const lecture = schemaRegle.safeParse(valeurs);
   if (!lecture.success) return invalide(lecture.error.issues);
   return enregistrer(
@@ -243,7 +257,7 @@ export async function enregistrerRegle(
     activer === true,
     API_REGLES,
     ROUTES.regles,
-    "la règle ne peut pas être activée",
+    "regles.serveur.reglePeutEtreActivee",
   );
 }
 
@@ -289,13 +303,14 @@ function versNouvelleVersionParametres({
 }
 
 /** Enregistre un jeu de paramètres (brouillon ou jeu modifiable), puis l'active si `activer`. */
-export async function enregistrerJeuParametres(
+async function enregistrerJeuParametresBrut(
   cible: CibleEnregistrement,
   valeurs: ValeursParametres,
   activer: boolean,
 ): Promise<ResultatRegles> {
   const lectureCible = schemaCible.safeParse(cible);
-  if (!lectureCible.success) return { ok: false, message: "Ce jeu de paramètres est introuvable." };
+  if (!lectureCible.success)
+    return { ok: false, message: "regles.serveur.jeuParametresIntrouvable" };
   const lecture = schemaParametres.safeParse(valeurs);
   if (!lecture.success) return invalide(lecture.error.issues);
   return enregistrer(
@@ -305,6 +320,20 @@ export async function enregistrerJeuParametres(
     activer === true,
     API_PARAMETRES,
     ROUTES.parametres,
-    "le jeu ne peut pas être activé",
+    "regles.serveur.jeuPeutEtreActive",
   );
+}
+
+// --- Points d'entrée : résultats traduits dans la langue de l'interface (décision 0019) ---
+
+export async function enregistrerRegle(
+  ...args: Parameters<typeof enregistrerRegleBrut>
+): Promise<ResultatRegles> {
+  return traduireResultat(await enregistrerRegleBrut(...args));
+}
+
+export async function enregistrerJeuParametres(
+  ...args: Parameters<typeof enregistrerJeuParametresBrut>
+): Promise<ResultatRegles> {
+  return traduireResultat(await enregistrerJeuParametresBrut(...args));
 }

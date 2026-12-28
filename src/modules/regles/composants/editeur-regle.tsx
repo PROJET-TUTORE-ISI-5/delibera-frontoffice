@@ -7,6 +7,9 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { useForm, useWatch, type FieldPath } from "react-hook-form";
 import type { z } from "zod";
+import { useTranslations } from "next-intl";
+import { useTexte, useTraducteurLibre } from "@/i18n/texte";
+import { useFormatage } from "@/i18n/formatage";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -52,7 +55,6 @@ import {
 } from "@/components/ui/select";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
 import { toast } from "@/components/ui/toast";
-import { formaterDate } from "@/lib/format";
 import { routeRegle, ROUTES } from "@/lib/routes";
 import {
   filieresCouvrant,
@@ -185,6 +187,11 @@ export function EditeurRegle({
   ues: readonly ElementCatalogueVue[];
   peutGerer: boolean;
 }) {
+  const texte = useTexte();
+  const traduire = useTexte();
+  const tl = useTraducteurLibre();
+  const { formaterDate } = useFormatage();
+  const t = useTranslations("regles.ecrans");
   const router = useRouter();
   const [enCours, demarrer] = useTransition();
   /** Brouillon enregistré mais activation refusée : titre de l'alerte d'erreur. */
@@ -233,14 +240,14 @@ export function EditeurRegle({
     if (!niveauId) return [];
     const couvrant = filieresCouvrant(filieres, Number(niveauId));
     return [
-      { value: "", label: "Toutes les filières" },
+      { value: "", label: t("toutesFilieres") },
       ...couvrant.map((f) => ({ value: `f:${f.id}`, label: `${f.code} · ${f.libelle}` })),
       ...specialitesDes(
         specialites,
         couvrant.map((f) => f.id),
       ).map((s) => ({ value: `s:${s.id}`, label: `${s.filiere.code} · ${s.libelle}` })),
     ];
-  }, [filieres, specialites, niveauId]);
+  }, [t, filieres, specialites, niveauId]);
 
   const portee = niveauId
     ? {
@@ -257,7 +264,7 @@ export function EditeurRegle({
 
   const libelles = Object.fromEntries(niveaux.map((n) => [String(n.id), n.libelle]));
   const codesUe = Object.fromEntries(ues.map((u) => [String(u.id), u.code]));
-  const lecture = lectureEnClair({
+  const lecture = lectureEnClair(tl, {
     niveau: niveau?.libelle,
     arrivee,
     filiere: filiere?.code,
@@ -275,12 +282,15 @@ export function EditeurRegle({
     .map((c, i) => ({ i, lecture: schemaCondition.safeParse(c) }))
     .filter((c) => !c.lecture.success);
   if (incompletes.length === 0) {
-    controles.push({ etat: "ok", texte: "Toutes les conditions sont complètes" });
+    controles.push({ etat: "ok", texte: t("toutesConditionsCompletes") });
   }
   for (const { i, lecture: l } of incompletes) {
     controles.push({
       etat: "erreur",
-      texte: `Condition ${i + 1} : ${l.error?.issues[0]?.message ?? "incomplète"}`,
+      texte: t("conditionIncomplete", {
+        numero: i + 1,
+        message: traduire(l.error?.issues[0]?.message ?? t("incomplete")),
+      }),
     });
   }
   conditions.forEach((c) => {
@@ -290,22 +300,26 @@ export function EditeurRegle({
     const sens = s < v ? "<" : ">";
     controles.push({
       etat: "ok",
-      texte: `Seuil limite ${sens === "<" ? "inférieur" : "supérieur"} à la valeur (${formaterNombre(s)} ${sens} ${formaterNombre(v)})`,
+      texte: t(sens === "<" ? "seuilInferieur" : "seuilSuperieur", {
+        seuil: formaterNombre(tl, s),
+        sens,
+        valeur: formaterNombre(tl, v),
+      }),
     });
   });
   if (niveau && !lectureSeule) {
-    const nomPortee = `${niveau.libelle} · ${texteFiliere(filiere?.code, specialite?.libelle)}`;
+    const nomPortee = `${niveau.libelle} · ${texteFiliere(tl, filiere?.code, specialite?.libelle)}`;
     if (!remplacee) {
-      controles.push({ etat: "ok", texte: `Aucune règle active pour ${nomPortee}` });
+      controles.push({ etat: "ok", texte: t("aucuneRegleActive", { nomPortee }) });
     } else if (remplacee.code === (regle?.code ?? code.trim().toUpperCase())) {
       controles.push({
         etat: "attention",
-        texte: `La version ${numeroVersion} remplacera la version ${remplacee.version} une fois activée`,
+        texte: t("versionRemplaceraVersionFois", { numeroVersion, version: remplacee.version }),
       });
     } else {
       controles.push({
         etat: "attention",
-        texte: `La règle ${remplacee.code} est active pour ${nomPortee} : l’activer l’archivera.`,
+        texte: t("regleActiveActiverArchivera", { code: remplacee.code, nomPortee }),
       });
     }
   }
@@ -330,13 +344,13 @@ export function EditeurRegle({
       }
       const nom = valeurs.code.toUpperCase();
       if (activer) {
-        toast.success(`Règle ${nom} activée`, {
+        toast.success(t("regleActivee", { nom }), {
           description: `Version ${numeroVersion}, en vigueur au ${formaterDate(valeurs.dateEffet, "UTC")}.`,
         });
         router.push(ROUTES.regles);
         return;
       }
-      toast.success(`Brouillon de ${nom} enregistré`);
+      toast.success(t("brouillonEnregistre2", { nom }));
       if (cible.type === "modification" && cible.id === resultat.id) {
         formulaire.reset(valeurs);
         router.refresh();
@@ -377,20 +391,23 @@ export function EditeurRegle({
 
   const erreurGenerale = formulaire.formState.errors.root?.message;
   const titre = !regle
-    ? "Nouvelle règle de passage"
+    ? t("nouvelleReglePassage")
     : lectureSeule
-      ? `Règle ${regle.code}`
-      : `Modifier la règle ${regle.code}`;
+      ? t("regle", { code: regle.code })
+      : t("modifierRegle", { code: regle.code });
   const description = !regle
-    ? "La règle s’applique aux étudiants du niveau de départ à partir de sa date d’effet."
-    : `${porteeRegle(regle)} · version ${regle.version} ${STATUT_REGLE[regle.statut].libelle.toLowerCase()}${
-        regle.dateActivation ? ` depuis le ${formaterDate(regle.dateActivation)}` : ""
-      }`;
+    ? t("regleAppliqueEtudiantsNiveau")
+    : t("descriptionRegle", {
+        portee: porteeRegle(tl, regle),
+        version: regle.version,
+        statut: texte(STATUT_REGLE[regle.statut].libelle).toLowerCase(),
+        depuis: regle.dateActivation ? formaterDate(regle.dateActivation) : "aucun",
+      });
   /** Statut de la version que l'écran montre : celle ouverte, ou le brouillon à venir. */
   const statutAffiche: StatutVersion =
     regle && numeroVersion === regle.version ? regle.statut : "BROUILLON";
   const libelleActivation =
-    numeroVersion === 1 ? "Activer la règle" : `Activer la version ${numeroVersion}`;
+    numeroVersion === 1 ? t("activerRegle") : t("activerVersion", { numeroVersion });
 
   return (
     <div className="flex flex-col gap-6">
@@ -400,12 +417,12 @@ export function EditeurRegle({
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href={ROUTES.regles}>Règles et paramètres</Link>
+                  <Link href={ROUTES.regles}>{t("reglesParametres")}</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>{regle ? regle.code : "Nouvelle règle"}</BreadcrumbPage>
+                <BreadcrumbPage>{regle ? regle.code : t("nouvelleRegle")}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
@@ -417,31 +434,28 @@ export function EditeurRegle({
       {erreurGenerale ? (
         <Alert variant="danger" role="alert">
           <AlertTitle>
-            {activationRefusee
-              ? "La règle ne peut pas être activée"
-              : "La règle n’a pas été enregistrée"}
+            {activationRefusee ? t("reglePeutEtreActivee") : t("regleEteEnregistree")}
           </AlertTitle>
           <AlertDescription>{erreurGenerale}</AlertDescription>
         </Alert>
       ) : regle?.statut === "ARCHIVEE" ? (
         <Alert variant="info">
-          <AlertTitle>Version archivée</AlertTitle>
-          <AlertDescription>
-            Elle reste rattachée aux délibérations qui l’ont figée et ne se modifie plus.
-          </AlertDescription>
+          <AlertTitle>{t("versionArchivee")}</AlertTitle>
+          <AlertDescription>{t("elleResteRattacheeDeliberations")}</AlertDescription>
         </Alert>
       ) : !peutGerer ? (
         <Alert variant="info">
-          <AlertDescription>
-            Lecture seule : votre rôle ne permet pas de modifier les règles de passage.
-          </AlertDescription>
+          <AlertDescription>{t("lectureSeuleVotreRole")}</AlertDescription>
         </Alert>
       ) : regle?.statut === "ACTIVE" ? (
         <Alert variant="warning">
-          <AlertTitle>Une règle active existe pour cette portée</AlertTitle>
+          <AlertTitle>{t("regleActiveExistePortee")}</AlertTitle>
           <AlertDescription>
-            Enregistrer crée la version {numeroVersion} de {regle.code}. La version {regle.version}{" "}
-            reste rattachée aux délibérations déjà ouvertes.
+            {t("regleActiveDetail", {
+              numero: numeroVersion,
+              code: regle.code,
+              version: regle.version,
+            })}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -455,11 +469,8 @@ export function EditeurRegle({
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:items-start">
             <Card>
               <CardHeader>
-                <CardTitle>Portée</CardTitle>
-                <CardDescription>
-                  Une seule règle active par niveau, filière et spécialité ; le niveau d’arrivée est
-                  le niveau suivant.
-                </CardDescription>
+                <CardTitle>{t("portee")}</CardTitle>
+                <CardDescription>{t("uneSeuleRegleActive")}</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <FormField
@@ -467,7 +478,7 @@ export function EditeurRegle({
                   name="niveauId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel required>Niveau de départ</FormLabel>
+                      <FormLabel required>{t("niveauDepart")}</FormLabel>
                       <Select
                         value={field.value}
                         onValueChange={choisirNiveau}
@@ -475,7 +486,7 @@ export function EditeurRegle({
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Choisir le niveau" />
+                            <SelectValue placeholder={t("choisirNiveau")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -491,44 +502,40 @@ export function EditeurRegle({
                   )}
                 />
                 <FormItem>
-                  <FormLabel>Niveau d’arrivée</FormLabel>
+                  <FormLabel>{t("niveauArrivee")}</FormLabel>
                   <Input
                     disabled
                     value={
                       arrivee === undefined
                         ? ""
                         : arrivee === null
-                          ? "Fin de parcours"
-                          : `${arrivee} (niveau suivant)`
+                          ? t("finParcours")
+                          : t("niveauSuivant", { niveau: arrivee })
                     }
-                    placeholder="Déduit du niveau de départ"
-                    aria-label="Niveau d’arrivée"
+                    placeholder={t("deduitNiveauDepart")}
+                    aria-label={t("niveauArrivee")}
                   />
-                  <FormDescription>Déduit du niveau de départ.</FormDescription>
+                  <FormDescription>{t("deduitNiveauDepart2")}</FormDescription>
                 </FormItem>
                 <FormField
                   control={formulaire.control}
                   name="filiereId"
                   render={({ fieldState }) => (
                     <FormItem>
-                      <FormLabel>Filière ou spécialité</FormLabel>
+                      <FormLabel>{t("filiereOuSpecialite")}</FormLabel>
                       <FormControl>
                         <Combobox
                           options={optionsFiliere}
                           value={choixFiliere(filiereId, specialiteId)}
                           onValueChange={choisirFiliere}
-                          placeholder={
-                            niveauId ? "Toutes les filières" : "Choisissez d’abord le niveau"
-                          }
-                          searchPlaceholder="Rechercher une filière…"
-                          emptyText="Aucune filière ne couvre ce niveau."
+                          placeholder={niveauId ? t("toutesFilieres") : t("choisissezAbordNiveau")}
+                          searchPlaceholder={t("rechercherFiliere")}
+                          emptyText={t("aucuneFiliereCouvreNiveau")}
                           aria-invalid={fieldState.invalid}
                           disabled={lectureSeule || porteeFigee || !niveauId}
                         />
                       </FormControl>
-                      <FormDescription>
-                        Laissez vide pour toutes les filières du niveau.
-                      </FormDescription>
+                      <FormDescription>{t("laissezVideToutesFilieres")}</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -538,18 +545,16 @@ export function EditeurRegle({
                   name="dateEffet"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel required>Date d’effet</FormLabel>
+                      <FormLabel required>{t("dateEffet")}</FormLabel>
                       <FormControl>
                         <DatePicker
                           value={depuisIso(field.value)}
                           onValueChange={(d) => field.onChange(versIso(d))}
-                          placeholder="Choisir la date"
+                          placeholder={t("choisirDate")}
                           disabled={lectureSeule}
                         />
                       </FormControl>
-                      <FormDescription>
-                        Délibérations ouvertes à partir de cette date.
-                      </FormDescription>
+                      <FormDescription>{t("deliberationsOuvertesPartirDate")}</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -559,7 +564,7 @@ export function EditeurRegle({
                   name="code"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel required>Code</FormLabel>
+                      <FormLabel required>{t("code")}</FormLabel>
                       <FormControl>
                         <Input
                           {...field}
@@ -577,7 +582,7 @@ export function EditeurRegle({
                   name="libelle"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel required>Libellé</FormLabel>
+                      <FormLabel required>{t("libelle")}</FormLabel>
                       <FormControl>
                         <Input {...field} autoComplete="off" disabled={lectureSeule} />
                       </FormControl>
@@ -590,9 +595,12 @@ export function EditeurRegle({
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between gap-2">
-                <CardTitle>Lecture en clair</CardTitle>
+                <CardTitle>{t("lectureClair")}</CardTitle>
                 <Badge variant={STATUT_REGLE[statutAffiche].variante}>
-                  Version {numeroVersion} · {STATUT_REGLE[statutAffiche].libelle.toLowerCase()}
+                  {t("versionStatut", {
+                    version: numeroVersion,
+                    statut: texte(STATUT_REGLE[statutAffiche].libelle).toLowerCase(),
+                  })}
                 </Badge>
               </CardHeader>
               <CardContent className="flex flex-col gap-5">
@@ -618,7 +626,7 @@ export function EditeurRegle({
                 </div>
 
                 <section className="flex flex-col gap-2">
-                  <h3 className="text-sm font-medium text-fg-primary">Contrôles de cohérence</h3>
+                  <h3 className="text-sm font-medium text-fg-primary">{t("controlesCoherence")}</h3>
                   <ul className="flex flex-col gap-1.5 text-xs">
                     {controles.map((c, i) => (
                       <li
@@ -640,7 +648,9 @@ export function EditeurRegle({
 
                 {versions.length > 0 ? (
                   <section className="flex flex-col gap-2">
-                    <h3 className="text-sm font-medium text-fg-primary">Historique des versions</h3>
+                    <h3 className="text-sm font-medium text-fg-primary">
+                      {t("historiqueVersions")}
+                    </h3>
                     <Timeline>
                       {versions.map((v) => (
                         <TimelineItem
@@ -649,21 +659,25 @@ export function EditeurRegle({
                           title={
                             v.id === regle?.id ? (
                               <span>
-                                Version {v.version} · {STATUT_REGLE[v.statut].libelle.toLowerCase()}{" "}
-                                <span className="font-normal text-fg-tertiary">(ouverte)</span>
+                                {t("versionStatut", {
+                                  version: v.version,
+                                  statut: texte(STATUT_REGLE[v.statut].libelle).toLowerCase(),
+                                })}{" "}
+                                <span className="font-normal text-fg-tertiary">{t("ouverte")}</span>
                               </span>
                             ) : (
                               <Link href={routeRegle(v.id)} className="hover:underline">
-                                Version {v.version} · {STATUT_REGLE[v.statut].libelle.toLowerCase()}
+                                {t("versionStatut", {
+                                  version: v.version,
+                                  statut: texte(STATUT_REGLE[v.statut].libelle).toLowerCase(),
+                                })}
                               </Link>
                             )
                           }
-                          time={v.dateActivation ? formaterDate(v.dateActivation) : "en cours"}
+                          time={v.dateActivation ? formaterDate(v.dateActivation) : t("enCours")}
                         >
-                          Effet au {formaterDate(v.dateEffet, "UTC")}
-                          {v.deliberations > 0
-                            ? ` · ${v.deliberations} délibération${v.deliberations > 1 ? "s" : ""}`
-                            : ""}
+                          {t("effetAu", { date: formaterDate(v.dateEffet, "UTC") })}
+                          {v.deliberations > 0 ? t("nDeliberations", { n: v.deliberations }) : ""}
                         </TimelineItem>
                       ))}
                     </Timeline>
@@ -680,22 +694,18 @@ export function EditeurRegle({
             lectureSeule={lectureSeule}
           />
 
-          <PageActions
-            start={
-              lectureSeule ? undefined : "Les champs marqués d’un astérisque sont obligatoires."
-            }
-          >
+          <PageActions start={lectureSeule ? undefined : t("champsMarquesAsterisqueObligatoires")}>
             {lectureSeule ? (
               <Link href={ROUTES.regles} className={buttonVariants({ variant: "secondary" })}>
-                Retour aux règles
+                {t("retourRegles")}
               </Link>
             ) : (
               <>
                 <Link href={ROUTES.regles} className={buttonVariants({ variant: "ghost" })}>
-                  Annuler
+                  {t("annuler")}
                 </Link>
                 <Button type="submit" variant="secondary" loading={enCours} disabled={enCours}>
-                  Enregistrer le brouillon
+                  {t("enregistrerBrouillon")}
                 </Button>
                 <Button
                   type="button"
@@ -717,18 +727,26 @@ export function EditeurRegle({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {libelleActivation} de {(aConfirmer?.code ?? code).toUpperCase()} ?
+              {t("activerDe", {
+                action: libelleActivation,
+                code: (aConfirmer?.code ?? code).toUpperCase(),
+              })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Elle s’appliquera aux délibérations de {niveau?.libelle ?? "ce niveau"} ouvertes à
-              partir du {formaterDate(aConfirmer?.dateEffet ?? null, "UTC")}.{" "}
+              {t("sAppliqueraA", {
+                niveau: niveau?.libelle ?? t("ceNiveau"),
+                date: formaterDate(aConfirmer?.dateEffet ?? null, "UTC"),
+              })}{" "}
               {remplacee
-                ? `La règle ${remplacee.code} (version ${remplacee.version}) sera archivée et restera rattachée aux délibérations déjà ouvertes.`
+                ? t("regleVersionSeraArchivee", {
+                    code: remplacee.code,
+                    version: remplacee.version,
+                  })
                 : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel>{t("annuler")}</AlertDialogCancel>
             <AlertDialogAction onClick={() => aConfirmer && envoyer(aConfirmer, true)}>
               {libelleActivation}
             </AlertDialogAction>

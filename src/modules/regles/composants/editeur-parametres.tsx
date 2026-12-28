@@ -7,6 +7,9 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { useForm, useWatch, type FieldPath, type UseFormReturn } from "react-hook-form";
 import type { z } from "zod";
+import { useTranslations } from "next-intl";
+import { useTexte, useTraducteurLibre } from "@/i18n/texte";
+import { useFormatage } from "@/i18n/formatage";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -52,7 +55,6 @@ import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/set
 import { Switch } from "@/components/ui/switch";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
 import { toast } from "@/components/ui/toast";
-import { formaterDate } from "@/lib/format";
 import { routeJeuParametres, ROUTES } from "@/lib/routes";
 import { optionsNiveaux } from "@/modules/referentiel/libelles";
 import type { AnneeVue, Cycle, Niveau } from "@/modules/referentiel/types";
@@ -64,7 +66,6 @@ import {
   MODE_MOYENNE,
   MODE_RATTRAPAGE,
   niveauxAppliques,
-  pluriel,
   PORTEE_PARAMETRES,
   porteeJeu,
   prochaineVersion,
@@ -206,6 +207,7 @@ function ChampChoix<T extends string>({
   libelles: Record<T, string>;
   lectureSeule: boolean;
 }) {
+  const t = useTranslations("regles.ecrans");
   return (
     <FormField
       control={formulaire.control}
@@ -215,7 +217,7 @@ function ChampChoix<T extends string>({
           <Select value={field.value} onValueChange={field.onChange} disabled={lectureSeule}>
             <FormControl>
               <SelectTrigger className="w-60" aria-label={libelle}>
-                <SelectValue placeholder="Choisir…" />
+                <SelectValue placeholder={t("choisir")} />
               </SelectTrigger>
             </FormControl>
             <SelectContent>
@@ -257,6 +259,10 @@ export function EditeurParametres({
   cycles: readonly Cycle[];
   niveaux: readonly Niveau[];
 }) {
+  const texte = useTexte();
+  const tl = useTraducteurLibre();
+  const { formaterDate } = useFormatage();
+  const t = useTranslations("regles.ecrans");
   const router = useRouter();
   const [enCours, demarrer] = useTransition();
   const [cible, setCible] = useState<CibleEnregistrement>(() => cibleInitiale(jeu));
@@ -320,15 +326,15 @@ export function EditeurParametres({
       }
       if (activer || surPlace) {
         toast.success(
-          activer ? `Version ${numeroVersion} activée` : "Jeu de paramètres enregistré",
+          activer ? t("versionActivee", { numeroVersion }) : t("jeuParametresEnregistre"),
           {
-            description: "La modification est inscrite au journal d’audit.",
+            description: t("modificationInscriteJournalAudit"),
           },
         );
         router.push(ROUTES.parametres);
         return;
       }
-      toast.success("Brouillon enregistré");
+      toast.success(t("brouillonEnregistre"));
       if (cible.type === "modification" && cible.id === resultat.id) {
         formulaire.reset(valeurs);
         router.refresh();
@@ -353,19 +359,23 @@ export function EditeurParametres({
   }
 
   const erreurGenerale = formulaire.formState.errors.root?.message;
-  const nomPortee = jeu ? porteeJeu(jeu) : "Nouveau jeu";
-  const titre = jeu ? `Paramètres · ${nomPortee}` : "Nouveau jeu de paramètres";
+  const nomPortee = jeu ? porteeJeu(tl, jeu) : t("nouveauJeu");
+  const titre = jeu ? t("parametres", { nomPortee }) : t("nouveauJeuParametres");
   const description = jeu
-    ? `${jeu.annee.code} · version ${jeu.version} ${STATUT_JEU[jeu.statut].libelle.toLowerCase()}${
-        jeu.dateActivation ? ` depuis le ${formaterDate(jeu.dateActivation)}` : ""
-      }${jeu.niveauxAppliques.length > 0 ? ` · appliqué à ${niveauxAppliques(jeu)}` : ""}`
-    : "Le jeu le plus précis s’applique : niveau, puis cycle, puis école.";
+    ? t("descriptionJeu", {
+        annee: jeu.annee.code,
+        version: jeu.version,
+        statut: texte(STATUT_JEU[jeu.statut].libelle).toLowerCase(),
+        depuis: jeu.dateActivation ? formaterDate(jeu.dateActivation) : "aucun",
+        appliques: jeu.niveauxAppliques.length > 0 ? niveauxAppliques(jeu) : "aucun",
+      })
+    : t("jeuPlusPrecisApplique2");
   const libelleActivation =
     jeu?.statut === "ACTIVE" && !jeu.modifiable
-      ? `Enregistrer la version ${numeroVersion}`
+      ? t("enregistrerVersion", { numeroVersion })
       : numeroVersion === 1
-        ? "Activer le jeu"
-        : `Activer la version ${numeroVersion}`;
+        ? t("activerJeu")
+        : t("activerVersion", { numeroVersion });
 
   return (
     <div className="flex flex-col gap-6">
@@ -375,7 +385,7 @@ export function EditeurParametres({
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href={ROUTES.parametres}>Règles et paramètres</Link>
+                  <Link href={ROUTES.parametres}>{t("reglesParametres")}</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
@@ -392,27 +402,22 @@ export function EditeurParametres({
       {erreurGenerale ? (
         <Alert variant="danger" role="alert">
           <AlertTitle>
-            {activationRefusee
-              ? "Le jeu ne peut pas être activé"
-              : "Le jeu de paramètres n’a pas été enregistré"}
+            {activationRefusee ? t("jeuPeutEtreActive") : t("jeuParametresEteEnregistre")}
           </AlertTitle>
           <AlertDescription>{erreurGenerale}</AlertDescription>
         </Alert>
       ) : jeu?.statut === "ARCHIVEE" ? (
         <Alert variant="info">
-          <AlertTitle>Version remplacée</AlertTitle>
-          <AlertDescription>
-            Elle reste rattachée aux délibérations qui l’ont figée et ne se modifie plus.
-          </AlertDescription>
+          <AlertTitle>{t("versionRemplacee")}</AlertTitle>
+          <AlertDescription>{t("elleResteRattacheeDeliberations")}</AlertDescription>
         </Alert>
       ) : jeu?.statut === "ACTIVE" && !jeu.modifiable ? (
         <Alert variant="info">
           <AlertTitle>
-            Version {jeu.version} figée par {pluriel(jeu.deliberations, "délibération")}
+            {t("versionFigee", { version: jeu.version, n: jeu.deliberations })}
           </AlertTitle>
           <AlertDescription>
-            Enregistrer vos modifications créera la version {numeroVersion}. Ces délibérations
-            gardent la version {jeu.version}.
+            {t("versionFigeeDetail", { numero: numeroVersion, version: jeu.version })}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -426,11 +431,8 @@ export function EditeurParametres({
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:items-start">
             <Card>
               <CardHeader>
-                <CardTitle>Portée</CardTitle>
-                <CardDescription>
-                  Un seul jeu actif par portée et par année. Le jeu le plus précis s’applique :
-                  niveau, puis cycle, puis école.
-                </CardDescription>
+                <CardTitle>{t("portee")}</CardTitle>
+                <CardDescription>{t("unSeulJeuActif")}</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <FormField
@@ -438,7 +440,7 @@ export function EditeurParametres({
                   name="anneeId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel required>Année académique</FormLabel>
+                      <FormLabel required>{t("anneeAcademique")}</FormLabel>
                       <Select
                         value={field.value}
                         onValueChange={field.onChange}
@@ -446,7 +448,7 @@ export function EditeurParametres({
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Choisir l’année" />
+                            <SelectValue placeholder={t("choisirAnnee")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -466,7 +468,7 @@ export function EditeurParametres({
                   name="portee"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel required>Type de portée</FormLabel>
+                      <FormLabel required>{t("typePortee")}</FormLabel>
                       <Select
                         value={field.value}
                         onValueChange={choisirPortee}
@@ -474,18 +476,18 @@ export function EditeurParametres({
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Choisir la portée" />
+                            <SelectValue placeholder={t("choisirPortee")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
                           {PORTEES_PARAMETRES.map((p) => (
                             <SelectItem key={p} value={p}>
-                              {PORTEE_PARAMETRES[p]}
+                              {texte(PORTEE_PARAMETRES[p])}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                      <FormDescription>École entière, un cycle ou un niveau.</FormDescription>
+                      <FormDescription>{t("ecoleEntiereCycleOu")}</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -496,7 +498,7 @@ export function EditeurParametres({
                     name="cycleId"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel required>Cycle</FormLabel>
+                        <FormLabel required>{t("cycle")}</FormLabel>
                         <Select
                           value={field.value}
                           onValueChange={field.onChange}
@@ -504,7 +506,7 @@ export function EditeurParametres({
                         >
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="Choisir le cycle" />
+                              <SelectValue placeholder={t("choisirCycle")} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
@@ -516,7 +518,9 @@ export function EditeurParametres({
                           </SelectContent>
                         </Select>
                         {jeu ? (
-                          <FormDescription>Appliqué à : {niveauxAppliques(jeu)}</FormDescription>
+                          <FormDescription>
+                            {t("applique2", { niveauxAppliques: niveauxAppliques(jeu) })}
+                          </FormDescription>
                         ) : null}
                         <FormMessage />
                       </FormItem>
@@ -528,7 +532,7 @@ export function EditeurParametres({
                     name="niveauId"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel required>Niveau</FormLabel>
+                        <FormLabel required>{t("niveau")}</FormLabel>
                         <Select
                           value={field.value}
                           onValueChange={field.onChange}
@@ -536,7 +540,7 @@ export function EditeurParametres({
                         >
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="Choisir le niveau" />
+                              <SelectValue placeholder={t("choisirNiveau")} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
@@ -557,22 +561,26 @@ export function EditeurParametres({
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between gap-2">
-                <CardTitle>Versions du jeu</CardTitle>
+                <CardTitle>{t("versionsJeu")}</CardTitle>
                 <Badge variant={STATUT_JEU[statutAffiche].variante}>
-                  Version {numeroVersion} · {STATUT_JEU[statutAffiche].libelle.toLowerCase()}
+                  {t("versionStatut", {
+                    version: numeroVersion,
+                    statut: texte(STATUT_JEU[statutAffiche].libelle).toLowerCase(),
+                  })}
                 </Badge>
               </CardHeader>
               <CardContent>
                 {versions.length === 0 ? (
-                  <p className="text-sm text-fg-tertiary">
-                    La version 1 sera créée à l’enregistrement.
-                  </p>
+                  <p className="text-sm text-fg-tertiary">{t("version1SeraCreee")}</p>
                 ) : (
                   <Timeline>
                     {versions.map((v, i) => {
                       const precedente = versions[i + 1];
-                      const changements = precedente ? differences(precedente, v) : [];
-                      const titreVersion = `Version ${v.version} · ${STATUT_JEU[v.statut].libelle.toLowerCase()}`;
+                      const changements = precedente ? differences(tl, precedente, v) : [];
+                      const titreVersion = t("versionStatut", {
+                        version: v.version,
+                        statut: texte(STATUT_JEU[v.statut].libelle).toLowerCase(),
+                      });
                       return (
                         <TimelineItem
                           key={v.id}
@@ -581,7 +589,7 @@ export function EditeurParametres({
                             v.id === jeu?.id ? (
                               <span>
                                 {titreVersion}{" "}
-                                <span className="font-normal text-fg-tertiary">(ouverte)</span>
+                                <span className="font-normal text-fg-tertiary">{t("ouverte")}</span>
                               </span>
                             ) : (
                               <Link href={routeJeuParametres(v.id)} className="hover:underline">
@@ -594,8 +602,8 @@ export function EditeurParametres({
                           {precedente
                             ? changements.length > 0
                               ? changements.join(" · ")
-                              : "Aucun réglage changé"
-                            : "Création du jeu"}
+                              : t("aucunReglageChange")
+                            : t("creationJeu")}
                         </TimelineItem>
                       );
                     })}
@@ -606,50 +614,41 @@ export function EditeurParametres({
           </div>
 
           <SettingsPanel>
-            <SettingsSection title="Crédits et notes" description="Sur 20, appliquées à chaque EC.">
-              <Reglage libelle="Crédits d’une année" description="Total des crédits d’un niveau.">
+            <SettingsSection title={t("creditsNotes")} description={t("t20AppliqueesChaqueEc")}>
+              <Reglage libelle={t("creditsAnnee")} description={t("totalCreditsNiveau")}>
                 <ChampNombre
                   formulaire={formulaire}
                   nom="creditsAnnee"
-                  libelle="Crédits d’une année"
-                  unite="crédits"
+                  libelle={t("creditsAnnee")}
+                  unite={t("unite.credits")}
                   lectureSeule={lectureSeule}
                 />
               </Reglage>
-              <Reglage
-                libelle="Note de validation"
-                description="Un EC est validé à partir de cette note."
-              >
+              <Reglage libelle={t("noteValidation")} description={t("ecValidePartirNote")}>
                 <ChampNombre
                   formulaire={formulaire}
                   nom="noteValidation"
-                  libelle="Note de validation"
+                  libelle={t("noteValidation")}
                   unite="/ 20"
                   lectureSeule={lectureSeule}
                 />
               </Reglage>
               <Reglage
-                libelle="Note éliminatoire"
-                description="Inférieure à la note de validation. En dessous, l’EC n’est pas validé, même si l’UE a la moyenne."
+                libelle={t("noteEliminatoire")}
+                description={t("inferieureNoteValidationDessous")}
               >
                 <ChampNombre
                   formulaire={formulaire}
                   nom="noteEliminatoire"
-                  libelle="Note éliminatoire"
+                  libelle={t("noteEliminatoire")}
                   unite="/ 20"
                   lectureSeule={lectureSeule}
                 />
               </Reglage>
             </SettingsSection>
 
-            <SettingsSection
-              title="Calcul"
-              description="Comment la plateforme retient les notes et attribue les crédits."
-            >
-              <Reglage
-                libelle="Capitalisation des EC"
-                description="Les EC validés d’une UE non validée gardent leurs crédits."
-              >
+            <SettingsSection title={t("calcul")} description={t("commentPlateformeRetientNotes")}>
+              <Reglage libelle={t("capitalisationEc")} description={t("ecValidesUeNon")}>
                 <FormField
                   control={formulaire.control}
                   name="capitalisationEC"
@@ -659,59 +658,53 @@ export function EditeurParametres({
                         checked={field.value}
                         onCheckedChange={field.onChange}
                         disabled={lectureSeule}
-                        aria-label="Capitalisation des EC"
+                        aria-label={t("capitalisationEc")}
                       />
                     </FormControl>
                   )}
                 />
               </Reglage>
-              <Reglage
-                libelle="Mode de rattrapage"
-                description="Note retenue pour un EC passé au rattrapage."
-              >
+              <Reglage libelle={t("modeRattrapage")} description={t("noteRetenueEcPasse")}>
                 <ChampChoix
                   formulaire={formulaire}
                   nom="modeRattrapage"
-                  libelle="Mode de rattrapage"
+                  libelle={t("modeRattrapage")}
                   valeurs={MODES_RATTRAPAGE}
                   libelles={MODE_RATTRAPAGE}
                   lectureSeule={lectureSeule}
                 />
               </Reglage>
-              <Reglage
-                libelle="Mode de moyenne"
-                description="Calcul de la note d’une UE à partir de ses EC."
-              >
+              <Reglage libelle={t("modeMoyenne")} description={t("calculNoteUePartir")}>
                 <ChampChoix
                   formulaire={formulaire}
                   nom="modeMoyenne"
-                  libelle="Mode de moyenne"
+                  libelle={t("modeMoyenne")}
                   valeurs={MODES_MOYENNE}
                   libelles={MODE_MOYENNE}
                   lectureSeule={lectureSeule}
                 />
               </Reglage>
               <Reglage
-                libelle="Combinaison des contrôles continus"
-                description="Quand un EC compte plusieurs CC."
+                libelle={t("combinaisonControlesContinus")}
+                description={t("quandEcComptePlusieurs")}
               >
                 <ChampChoix
                   formulaire={formulaire}
                   nom="combinaisonCC"
-                  libelle="Combinaison des contrôles continus"
+                  libelle={t("combinaisonControlesContinus")}
                   valeurs={COMBINAISONS_CC}
                   libelles={COMBINAISON_CC}
                   lectureSeule={lectureSeule}
                 />
               </Reglage>
               <Reglage
-                libelle="Traitement des absences"
-                description="Absence à une évaluation, sans justificatif."
+                libelle={t("traitementAbsences")}
+                description={t("absenceEvaluationSansJustificatif")}
               >
                 <ChampChoix
                   formulaire={formulaire}
                   nom="traitementAbsence"
-                  libelle="Traitement des absences"
+                  libelle={t("traitementAbsences")}
                   valeurs={TRAITEMENTS_ABSENCE}
                   libelles={TRAITEMENT_ABSENCE}
                   lectureSeule={lectureSeule}
@@ -720,36 +713,36 @@ export function EditeurParametres({
             </SettingsSection>
 
             <SettingsSection
-              title="Réclamations et historique"
-              description="Ce qui suit la publication des résultats."
+              title={t("reclamationsHistorique")}
+              description={t("suitPublicationResultats")}
             >
               <Reglage
-                libelle="Délai de réclamation"
-                description="Compté en jours à partir de la publication des résultats."
+                libelle={t("delaiReclamation")}
+                description={t("compteJoursPartirPublication")}
               >
                 <ChampNombre
                   formulaire={formulaire}
                   nom="delaiReclamationJours"
-                  libelle="Délai de réclamation"
+                  libelle={t("delaiReclamation")}
                   unite="jours"
                   lectureSeule={lectureSeule}
                 />
               </Reglage>
               <Reglage
-                libelle="Profondeur de l’historique"
-                description="Années d’acquis importées pour calculer les crédits cumulés et les dettes."
+                libelle={t("profondeurHistorique")}
+                description={t("anneesAcquisImporteesCalculer")}
               >
                 <ChampNombre
                   formulaire={formulaire}
                   nom="historiqueAnnees"
-                  libelle="Profondeur de l’historique"
+                  libelle={t("profondeurHistorique")}
                   unite="ans"
                   lectureSeule={lectureSeule}
                 />
               </Reglage>
               <Reglage
-                libelle="Crédits réputés acquis"
-                description="Sans historique importé : les niveaux d’avant l’année précédente comptent au cumul, et un redoublant garde les EC qu’il ne repasse pas. Au cumul seulement."
+                libelle={t("creditsReputesAcquis")}
+                description={t("sansHistoriqueImporteNiveaux")}
               >
                 <FormField
                   control={formulaire.control}
@@ -760,15 +753,15 @@ export function EditeurParametres({
                         checked={field.value}
                         onCheckedChange={field.onChange}
                         disabled={lectureSeule}
-                        aria-label="Crédits réputés acquis"
+                        aria-label={t("creditsReputesAcquis")}
                       />
                     </FormControl>
                   )}
                 />
               </Reglage>
               <Reglage
-                libelle="Tronc commun réputé acquis"
-                description="Au premier niveau de sa filière (par exemple ING3 pour ISI), l’étudiant est réputé avoir tous les niveaux précédents du cycle, sauf ses dettes et ses reprises. Au cumul seulement."
+                libelle={t("troncCommunReputeAcquis")}
+                description={t("premierNiveauSaFiliere")}
               >
                 <FormField
                   control={formulaire.control}
@@ -779,7 +772,7 @@ export function EditeurParametres({
                         checked={field.value}
                         onCheckedChange={field.onChange}
                         disabled={lectureSeule}
-                        aria-label="Tronc commun réputé acquis"
+                        aria-label={t("troncCommunReputeAcquis")}
                       />
                     </FormControl>
                   )}
@@ -788,29 +781,25 @@ export function EditeurParametres({
             </SettingsSection>
           </SettingsPanel>
 
-          <PageActions
-            start={
-              lectureSeule ? undefined : "Les champs marqués d’un astérisque sont obligatoires."
-            }
-          >
+          <PageActions start={lectureSeule ? undefined : t("champsMarquesAsterisqueObligatoires")}>
             {lectureSeule ? (
               <Link href={ROUTES.parametres} className={buttonVariants({ variant: "secondary" })}>
-                Retour aux paramètres
+                {t("retourParametres")}
               </Link>
             ) : (
               <>
                 <Link href={ROUTES.parametres} className={buttonVariants({ variant: "ghost" })}>
-                  Annuler
+                  {t("annuler")}
                 </Link>
                 {surPlace ? (
                   <Button type="submit" variant="primary" loading={enCours} disabled={enCours}>
                     <Check />
-                    Enregistrer
+                    {t("enregistrer")}
                   </Button>
                 ) : (
                   <>
                     <Button type="submit" variant="secondary" loading={enCours} disabled={enCours}>
-                      Enregistrer le brouillon
+                      {t("enregistrerBrouillon")}
                     </Button>
                     <Button
                       type="button"
@@ -833,19 +822,26 @@ export function EditeurParametres({
       <AlertDialog open={aConfirmer !== null} onOpenChange={(o) => !o && setAConfirmer(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{libelleActivation} ?</AlertDialogTitle>
+            <AlertDialogTitle>{t("confirmationQ", { action: libelleActivation })}</AlertDialogTitle>
             <AlertDialogDescription>
               {remplace
-                ? `Elle remplacera la version ${remplace.version} du jeu ${porteeJeu(remplace)} (${remplace.annee.code}) pour les délibérations à venir. ${
+                ? `${t("remplaceraJeu", {
+                    version: remplace.version,
+                    portee: porteeJeu(tl, remplace),
+                    annee: remplace.annee.code,
+                  })} ${
                     remplace.deliberations > 0
-                      ? `Les ${pluriel(remplace.deliberations, "délibération")} qui l’ont figée gardent la version ${remplace.version}.`
+                      ? t("deliberationsGardent", {
+                          n: remplace.deliberations,
+                          version: remplace.version,
+                        })
                       : ""
                   }`
                 : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel>{t("annuler")}</AlertDialogCancel>
             <AlertDialogAction onClick={() => aConfirmer && envoyer(aConfirmer, true)}>
               {libelleActivation}
             </AlertDialogAction>

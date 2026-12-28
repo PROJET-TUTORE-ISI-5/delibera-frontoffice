@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -15,7 +16,9 @@ import { EcranRegles } from "@/modules/regles/composants/ecran-regles";
 import { lireRegles } from "@/modules/regles/serveur";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Règles de passage" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("regles.pages"))("titres.regles") };
+}
 
 /**
  * M4 – CU02 : règles de passage (SPEC.md du module regles). Gestion avec REGLE_GERER ; lecture
@@ -34,16 +37,17 @@ export default function PageRegles() {
 async function Contenu() {
   const moi = await lireMoi();
   const peutGerer = aUneDesPermissions(moi, ["REGLE_GERER"]);
+  const t = await getTranslations("regles.pages");
   return (
     <>
       <PageHeader
-        title="Règles et paramètres"
-        description="Règles de passage d’un niveau au suivant et paramètres de délibération."
+        title={t("reglesEtParametres")}
+        description={t("description")}
         actions={
           peutGerer ? (
             <Link href={ROUTES.nouvelleRegle} className={buttonVariants({ variant: "primary" })}>
               <Plus />
-              Nouvelle règle
+              {t("nouvelleRegle")}
             </Link>
           ) : null
         }

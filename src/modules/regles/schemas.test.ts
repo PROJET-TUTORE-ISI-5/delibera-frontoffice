@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { texte } from "@/test/langue";
+
 import {
   nouvelleCondition,
   schemaCondition,
@@ -37,7 +39,7 @@ function messages(valeurs: ValeursCondition): Record<string, string> {
   const lecture = schemaCondition.safeParse(valeurs);
   return lecture.success
     ? {}
-    : Object.fromEntries(lecture.error.issues.map((i) => [i.path.join("."), i.message]));
+    : Object.fromEntries(lecture.error.issues.map((i) => [i.path.join("."), texte(i.message)]));
 }
 
 describe("nouvelleCondition", () => {
@@ -111,7 +113,7 @@ describe("seuilLimiteValide", () => {
   it("explique le refus d'un seuil limite sur ≠", () => {
     const res = schemaCondition.safeParse({ ...CREDITS, operateur: "DIFFERENT" });
     expect(res.success).toBe(false);
-    expect(res.error?.issues.map((i) => i.message)).toContain(
+    expect(res.error?.issues.map((i) => texte(i.message))).toContain(
       "Une condition « ≠ » n’a pas de marge, donc pas de seuil limite.",
     );
   });
