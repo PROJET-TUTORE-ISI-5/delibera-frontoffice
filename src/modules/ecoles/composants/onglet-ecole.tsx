@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { type ReactNode, useMemo, useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
@@ -95,7 +95,7 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
   const [confirmation, setConfirmation] = useState(false);
   const [logo, setLogo] = useState({ present: ecole.logo, version: 0 });
   const formulaire = useForm<ValeursReglagesEcole, unknown, Sortie>({
-    resolver: zodResolver(schemaReglagesEcole),
+    resolver: useResolveurZod(schemaReglagesEcole),
     defaultValues: reference,
   });
   const [nom, sigle] = useWatch({ control: formulaire.control, name: ["nom", "sigle"] });

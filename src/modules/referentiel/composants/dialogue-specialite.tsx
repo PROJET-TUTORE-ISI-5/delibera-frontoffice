@@ -1,9 +1,10 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -58,10 +59,11 @@ export function DialogueSpecialite({
   filieres: readonly FiliereVue[];
   onFermer: () => void;
 }) {
+  const t = useTranslations("referentiel.ecrans");
   const [enCours, demarrer] = useTransition();
   const creation = !specialite;
   const formulaire = useForm<ValeursSpecialite, unknown, Sortie>({
-    resolver: zodResolver(schemaSpecialite),
+    resolver: useResolveurZod(schemaSpecialite),
     defaultValues: specialite
       ? {
           filiereId: String(specialite.filiere.id),
@@ -83,8 +85,8 @@ export function DialogueSpecialite({
       }
       toast.success(
         creation
-          ? `Spécialité « ${valeurs.libelle} » créée`
-          : `Spécialité « ${valeurs.libelle} » enregistrée`,
+          ? t("specialiteCreee", { libelle: valeurs.libelle })
+          : t("specialiteEnregistree", { libelle: valeurs.libelle }),
       );
       onFermer();
     });
@@ -101,10 +103,8 @@ export function DialogueSpecialite({
     <Dialog open onOpenChange={(ouvert) => !ouvert && !enCours && onFermer()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{creation ? "Nouvelle spécialité" : "Modifier la spécialité"}</DialogTitle>
-          <DialogDescription>
-            Une spécialité précise une filière (ISI : Génie logiciel, Science des données).
-          </DialogDescription>
+          <DialogTitle>{creation ? t("nouvelleSpecialite") : t("modifierSpecialite")}</DialogTitle>
+          <DialogDescription>{t("specialitePreciseFiliereIsi")}</DialogDescription>
         </DialogHeader>
 
         <Form {...formulaire}>
@@ -124,11 +124,11 @@ export function DialogueSpecialite({
               name="filiereId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Filière</FormLabel>
+                  <FormLabel required>{t("filiere")}</FormLabel>
                   <Select value={field.value} onValueChange={field.onChange} disabled={!creation}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Choisir la filière" />
+                        <SelectValue placeholder={t("choisirFiliere")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -140,7 +140,7 @@ export function DialogueSpecialite({
                     </SelectContent>
                   </Select>
                   {!creation ? (
-                    <FormDescription>La filière d’une spécialité ne change pas.</FormDescription>
+                    <FormDescription>{t("filiereSpecialiteChange")}</FormDescription>
                   ) : null}
                   <FormMessage />
                 </FormItem>
@@ -152,7 +152,7 @@ export function DialogueSpecialite({
                 name="code"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Code</FormLabel>
+                    <FormLabel required>{t("code")}</FormLabel>
                     <FormControl>
                       <Input autoComplete="off" autoFocus maxLength={20} {...field} />
                     </FormControl>
@@ -165,7 +165,7 @@ export function DialogueSpecialite({
                 name="libelle"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Libellé</FormLabel>
+                    <FormLabel required>{t("libelle")}</FormLabel>
                     <FormControl>
                       <Input autoComplete="off" maxLength={150} {...field} />
                     </FormControl>
@@ -177,10 +177,10 @@ export function DialogueSpecialite({
 
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={onFermer} disabled={enCours}>
-                Annuler
+                {t("annuler")}
               </Button>
               <Button type="submit" variant="primary" loading={enCours}>
-                {creation ? "Créer la spécialité" : "Enregistrer"}
+                {creation ? t("creerSpecialite") : t("enregistrer")}
               </Button>
             </DialogFooter>
           </form>

@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { Check, CircleAlert, CircleCheck, CircleX } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -192,7 +192,7 @@ export function EditeurRegle({
   const [cible, setCible] = useState<CibleEnregistrement>(() => cibleInitiale(regle));
   const [aConfirmer, setAConfirmer] = useState<Sortie | null>(null);
   const formulaire = useForm<ValeursRegle, unknown, Sortie>({
-    resolver: zodResolver(schemaRegle),
+    resolver: useResolveurZod(schemaRegle),
     defaultValues: valeursInitiales(regle),
   });
 

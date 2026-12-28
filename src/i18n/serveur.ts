@@ -53,3 +53,27 @@ export async function messageErreurApi(erreur: unknown, parDefaut: string): Prom
   }
   return erreur.probleme.detail ?? parDefaut;
 }
+
+/**
+ * Traduit le message et les erreurs par champ d'un résultat de Server Function, quand ils portent
+ * des clés du catalogue (une clé `erreursApi.statuts.*` inconnue devient le message inattendu) ;
+ * un texte de l'API passe tel quel.
+ */
+export async function traduireResultat<
+  R extends { ok: true } | { ok: false; message: string; erreurs?: Record<string, string> },
+>(resultat: R): Promise<R> {
+  if (resultat.ok) return resultat;
+  const texte = await lireTexte();
+  const traduire = (m: string) => {
+    const v = texte(m);
+    return v.startsWith("erreursApi.statuts.") ? texte("erreursApi.inattendue") : v;
+  };
+  const r = resultat as Extract<R, { ok: false }>;
+  return {
+    ...r,
+    message: traduire(r.message),
+    ...(r.erreurs
+      ? { erreurs: Object.fromEntries(Object.entries(r.erreurs).map(([k, v]) => [k, traduire(v)])) }
+      : {}),
+  };
+}

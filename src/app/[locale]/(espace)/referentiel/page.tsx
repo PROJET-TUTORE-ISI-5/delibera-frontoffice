@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { ExigerPermission } from "@/components/espace/acces";
@@ -25,7 +26,9 @@ import {
 import type { AnneeVue } from "@/modules/referentiel/types";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Référentiel académique" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("referentiel.ecrans"))("referentielAcademique") };
+}
 
 /**
  * M3 – CU01 : référentiel académique de l'école (SPEC.md du module referentiel) : structure,

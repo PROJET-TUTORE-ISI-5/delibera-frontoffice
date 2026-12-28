@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { useMemo, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
@@ -74,7 +74,7 @@ export function DialogueNouvelleEcole({
   const [etape, setEtape] = useState(0);
   const [enCours, demarrer] = useTransition();
   const formulaire = useForm<ValeursNouvelleEcole, unknown, Sortie>({
-    resolver: zodResolver(schemaNouvelleEcole),
+    resolver: useResolveurZod(schemaNouvelleEcole),
     defaultValues: VALEURS_INITIALES,
   });
   const fuseaux = useMemo(() => fuseauxHoraires().map((f) => ({ value: f, label: f })), []);

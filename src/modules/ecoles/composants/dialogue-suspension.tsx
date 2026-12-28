@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
@@ -39,7 +39,7 @@ type Sortie = z.output<typeof schemaSuspension>;
 export function DialogueSuspension({ ecole, onFermer }: { ecole: Ecole; onFermer: () => void }) {
   const [enCours, demarrer] = useTransition();
   const formulaire = useForm<ValeursSuspension, unknown, Sortie>({
-    resolver: zodResolver(schemaSuspension),
+    resolver: useResolveurZod(schemaSuspension),
     defaultValues: { motif: "" },
   });
 

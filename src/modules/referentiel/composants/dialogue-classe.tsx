@@ -1,9 +1,10 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { useMemo, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -91,10 +92,11 @@ export function DialogueClasse({
   specialites: readonly SpecialiteVue[];
   onFermer: () => void;
 }) {
+  const t = useTranslations("referentiel.ecrans");
   const [enCours, demarrer] = useTransition();
   const creation = !classe;
   const formulaire = useForm<ValeursClasse, unknown, Sortie>({
-    resolver: zodResolver(schemaClasse),
+    resolver: useResolveurZod(schemaClasse),
     defaultValues: valeursInitiales(classe, annee.id, niveauId),
   });
   const [niveauSaisi, filiereSaisie] = useWatch({
@@ -140,8 +142,8 @@ export function DialogueClasse({
       }
       toast.success(
         creation
-          ? `Classe « ${valeurs.libelle} » créée`
-          : `Classe « ${valeurs.libelle} » enregistrée`,
+          ? t("classeCreee", { libelle: valeurs.libelle })
+          : t("classeEnregistree", { libelle: valeurs.libelle }),
       );
       onFermer();
     });
@@ -153,11 +155,8 @@ export function DialogueClasse({
     <Dialog open onOpenChange={(ouvert) => !ouvert && !enCours && onFermer()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{creation ? "Nouvelle classe" : "Modifier la classe"}</DialogTitle>
-          <DialogDescription>
-            Année {annee.code}. Le libellé est unique dans l’année ; l’année d’une classe ne change
-            pas.
-          </DialogDescription>
+          <DialogTitle>{creation ? t("nouvelleClasse") : t("modifierClasse")}</DialogTitle>
+          <DialogDescription>{t("descClasse", { code: annee.code })}</DialogDescription>
         </DialogHeader>
 
         <Form {...formulaire}>
@@ -177,13 +176,13 @@ export function DialogueClasse({
               name="libelle"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Libellé</FormLabel>
+                  <FormLabel required>{t("libelle")}</FormLabel>
                   <FormControl>
                     <Input
                       autoComplete="off"
                       autoFocus
                       maxLength={150}
-                      placeholder="Ing 3 ISI"
+                      placeholder={t("ing3Isi")}
                       {...field}
                     />
                   </FormControl>
@@ -196,11 +195,11 @@ export function DialogueClasse({
               name="niveauId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Niveau</FormLabel>
+                  <FormLabel required>{t("niveau")}</FormLabel>
                   <Select value={field.value} onValueChange={choisirNiveau}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Choisir le niveau" />
+                        <SelectValue placeholder={t("choisirNiveau")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -220,7 +219,7 @@ export function DialogueClasse({
               name="filiereId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Filière</FormLabel>
+                  <FormLabel required>{t("filiere")}</FormLabel>
                   <Select
                     value={field.value}
                     onValueChange={choisirFiliere}
@@ -232,9 +231,9 @@ export function DialogueClasse({
                           placeholder={
                             niveauSaisi
                               ? filieresProposees.length === 0
-                                ? "Aucune filière ne couvre ce niveau"
-                                : "Choisir la filière"
-                              : "Choisissez d’abord le niveau"
+                                ? t("aucuneFiliereCouvreNiveau")
+                                : t("choisirFiliere")
+                              : t("choisissezAbordNiveau")
                           }
                         />
                       </SelectTrigger>
@@ -247,7 +246,7 @@ export function DialogueClasse({
                       ))}
                     </SelectContent>
                   </Select>
-                  <FormDescription>Seules les filières qui couvrent le niveau.</FormDescription>
+                  <FormDescription>{t("seulesFilieresCouvrentNiveau")}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -257,7 +256,7 @@ export function DialogueClasse({
               name="specialiteId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Spécialité</FormLabel>
+                  <FormLabel>{t("specialite")}</FormLabel>
                   <Select
                     value={field.value}
                     onValueChange={(v) => field.onChange(v === SANS_SPECIALITE ? "" : v)}
@@ -265,11 +264,11 @@ export function DialogueClasse({
                   >
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Aucune spécialité" />
+                        <SelectValue placeholder={t("aucuneSpecialite")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value={SANS_SPECIALITE}>Aucune spécialité</SelectItem>
+                      <SelectItem value={SANS_SPECIALITE}>{t("aucuneSpecialite")}</SelectItem>
                       {specialitesProposees.map((s) => (
                         <SelectItem key={s.id} value={String(s.id)}>
                           {s.libelle} ({s.code})
@@ -284,10 +283,10 @@ export function DialogueClasse({
 
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={onFermer} disabled={enCours}>
-                Annuler
+                {t("annuler")}
               </Button>
               <Button type="submit" variant="primary" loading={enCours}>
-                {creation ? "Créer la classe" : "Enregistrer"}
+                {creation ? t("creerClasse") : t("enregistrer")}
               </Button>
             </DialogFooter>
           </form>

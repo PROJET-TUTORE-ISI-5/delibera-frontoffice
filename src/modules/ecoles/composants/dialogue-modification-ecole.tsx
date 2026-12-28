@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { useMemo, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
@@ -54,7 +54,7 @@ export function DialogueModificationEcole({
     doubleAuthentification: ecole.doubleAuthentification,
   };
   const formulaire = useForm<ValeursModificationEcole, unknown, Sortie>({
-    resolver: zodResolver(schemaModificationEcole),
+    resolver: useResolveurZod(schemaModificationEcole),
     defaultValues: initiales,
   });
   const fuseaux = useMemo(() => {

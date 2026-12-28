@@ -98,14 +98,18 @@ export function optionsNiveauSuivant(
       description: n.cycleLibelle,
     }));
   return [
-    { value: SANS_SUIVANT, label: "Aucun : fin de parcours", description: "Sortie de parcours" },
+    {
+      value: SANS_SUIVANT,
+      label: "referentiel.libelles.aucunFinParcours",
+      description: "referentiel.libelles.sortieParcours",
+    },
     ...autres,
   ];
 }
 
 /** Libellé du niveau suivant dans le tableau. */
 export function libelleSuivant(niveau: Niveau, niveaux: readonly Niveau[]): string {
-  if (niveau.niveauSuivantId === null) return "Fin de parcours";
+  if (niveau.niveauSuivantId === null) return "referentiel.libelles.finParcours";
   const suivant = niveaux.find((n) => n.id === niveau.niveauSuivantId);
   if (!suivant) return niveau.niveauSuivantCode ?? "—";
   return suivant.cycleId === niveau.cycleId
@@ -121,10 +125,10 @@ export function libelleSuivant(niveau: Niveau, niveaux: readonly Niveau[]): stri
 type CouleurBadge = "neutral" | "blue" | "green" | "orange";
 
 export const STATUT_ANNEE: Record<StatutAnnee, { libelle: string; couleur: CouleurBadge }> = {
-  EN_PREPARATION: { libelle: "En préparation", couleur: "blue" },
-  OUVERTE: { libelle: "Ouverte", couleur: "green" },
-  CLOTUREE: { libelle: "Clôturée", couleur: "orange" },
-  ARCHIVEE: { libelle: "Archivée", couleur: "neutral" },
+  EN_PREPARATION: { libelle: "referentiel.libelles.preparation", couleur: "blue" },
+  OUVERTE: { libelle: "referentiel.libelles.ouverte", couleur: "green" },
+  CLOTUREE: { libelle: "referentiel.libelles.cloturee", couleur: "orange" },
+  ARCHIVEE: { libelle: "referentiel.libelles.archivee", couleur: "neutral" },
 };
 
 /**
@@ -141,9 +145,21 @@ export const TRANSITION_SUIVANTE: Record<
   StatutAnnee,
   { transition: TransitionAnnee; libelle: string; confirmation: boolean } | null
 > = {
-  EN_PREPARATION: { transition: "ouverture", libelle: "Ouvrir l’année", confirmation: false },
-  OUVERTE: { transition: "cloture", libelle: "Clôturer l’année", confirmation: true },
-  CLOTUREE: { transition: "archivage", libelle: "Archiver l’année", confirmation: true },
+  EN_PREPARATION: {
+    transition: "ouverture",
+    libelle: "referentiel.libelles.ouvrirAnnee",
+    confirmation: false,
+  },
+  OUVERTE: {
+    transition: "cloture",
+    libelle: "referentiel.libelles.cloturerAnnee",
+    confirmation: true,
+  },
+  CLOTUREE: {
+    transition: "archivage",
+    libelle: "referentiel.libelles.archiverAnnee",
+    confirmation: true,
+  },
   ARCHIVEE: null,
 };
 
@@ -161,15 +177,15 @@ export function anneeParDefaut(
 }
 
 export const TYPE_SESSION: Record<TypeSession, string> = {
-  NORMALE: "Session normale",
-  RATTRAPAGE: "Session de rattrapage",
+  NORMALE: "referentiel.libelles.sessionNormale",
+  RATTRAPAGE: "referentiel.libelles.sessionRattrapage",
 };
 
 export const NATURE_EVALUATION: Record<NatureEvaluation, string> = {
-  CC: "Contrôle continu (CC)",
-  TP: "Travaux pratiques (TP)",
-  SN: "Session normale (SN)",
-  RAT: "Rattrapage (RAT)",
+  CC: "referentiel.libelles.controleContinuCc",
+  TP: "referentiel.libelles.travauxPratiquesTp",
+  SN: "referentiel.libelles.sessionNormaleSn",
+  RAT: "referentiel.libelles.rattrapageRat",
 };
 
 /** Date ISO « aaaa-mm-jj » de l'API (sans heure) → « 01/10/2026 », sans décalage de fuseau. */
@@ -177,11 +193,10 @@ export function formaterJour(iso: string): string {
   return formaterDate(iso, "UTC");
 }
 
-const FORMAT_POURCENTAGE = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
-
-/** 40 → « 40 % » ; 33.33 → « 33,33 % ». */
-export function formaterPourcentage(pourcentage: number): string {
-  return `${FORMAT_POURCENTAGE.format(pourcentage)} %`;
+/** 40 → « 40 % » ; 33.33 → « 33,33 % » (fr) ou « 33.33% » (en). */
+export function formaterPourcentage(pourcentage: number, langue = "fr"): string {
+  const nombre = new Intl.NumberFormat(langue, { maximumFractionDigits: 2 }).format(pourcentage);
+  return langue === "fr" ? `${nombre} %` : `${nombre}%`;
 }
 
 export function parCode<T extends { code: string }>(liste: readonly T[]): T[] {

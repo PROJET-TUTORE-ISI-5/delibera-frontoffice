@@ -2,6 +2,8 @@
 
 import { ArrowRight, GraduationCap, Layers, Pencil, Plus } from "lucide-react";
 import { Fragment, useMemo } from "react";
+import { useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -58,16 +60,17 @@ export function OngletStructure({
   onNouvelleSpecialite: (filiere: FiliereVue) => void;
   onModifierSpecialite: (specialite: SpecialiteVue) => void;
 }) {
+  const t = useTranslations("referentiel.ecrans");
   if (cycles.length === 0) {
     return (
       <EmptyState
         icon={<Layers />}
-        title="Aucun cycle"
-        description="Commencez par créer les cycles de l’école (Licence, Master, Cycle Ingénieur…), puis leurs niveaux."
+        title={t("aucunCycle")}
+        description={t("commencezCreerCyclesEcole")}
         action={
           <Button variant="primary" onClick={onNouveauCycle}>
             <Plus />
-            Créer le premier cycle
+            {t("creerPremierCycle")}
           </Button>
         }
       />
@@ -76,7 +79,7 @@ export function OngletStructure({
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <nav aria-label="Cycles de l’école">
+      <nav aria-label={t("cyclesEcole")}>
         <ul className="flex flex-col gap-2">
           {cycles.map((c) => (
             <li key={c.id}>
@@ -128,36 +131,38 @@ function NiveauxDuCycle({
   onNouveauNiveau: () => void;
   onModifierNiveau: (niveau: Niveau) => void;
 }) {
+  const texte = useTexte();
+  const t = useTranslations("referentiel.ecrans");
   const duCycle = useMemo(() => niveauxDuCycle(niveaux, cycle.id), [niveaux, cycle.id]);
   const parcours = useMemo(() => parcoursDuCycle(niveaux, cycle.id), [niveaux, cycle.id]);
 
   const colonnes: DataGridColumn<Niveau>[] = [
-    { id: "numero", header: "N°", accessor: (n) => n.numero, numeric: true },
-    { id: "code", header: "Code", accessor: (n) => n.code },
+    { id: "numero", header: t("numeroCourt"), accessor: (n) => n.numero, numeric: true },
+    { id: "code", header: t("code"), accessor: (n) => n.code },
     {
       id: "libelle",
-      header: "Libellé",
+      header: t("libelle"),
       accessor: (n) => n.libelle,
       cell: (n) => <span className="font-medium text-fg-primary">{n.libelle}</span>,
     },
     {
       id: "diplomant",
-      header: "Diplômant",
+      header: t("diplomant"),
       accessor: (n) => (n.diplomant ? 1 : 0),
       cell: (n) =>
         n.diplomant ? (
-          <Badge variant="green">Diplômant</Badge>
+          <Badge variant="green">{t("diplomant2")}</Badge>
         ) : (
-          <span className="text-fg-tertiary">Non</span>
+          <span className="text-fg-tertiary">{t("non")}</span>
         ),
     },
     {
       id: "suivant",
-      header: "Niveau suivant",
-      accessor: (n) => libelleSuivant(n, niveaux),
+      header: t("niveauSuivant"),
+      accessor: (n) => texte(libelleSuivant(n, niveaux)),
       cell: (n) => (
         <span className={cn(n.niveauSuivantId === null && "text-fg-tertiary")}>
-          {libelleSuivant(n, niveaux)}
+          {texte(libelleSuivant(n, niveaux))}
         </span>
       ),
     },
@@ -171,23 +176,23 @@ function NiveauxDuCycle({
         </CardTitle>
         <CardDescription>
           {duCycle.length === 0
-            ? "Aucun niveau pour l’instant."
+            ? t("aucunNiveauInstant")
             : `${duCycle.length} niveau${duCycle.length > 1 ? "x" : ""} · cliquez sur un niveau pour le modifier`}
         </CardDescription>
         <CardAction className="flex gap-2">
           <Button variant="secondary" size="sm" onClick={onModifierCycle}>
             <Pencil />
-            Modifier le cycle
+            {t("modifierCycle")}
           </Button>
           <Button variant="primary" size="sm" onClick={onNouveauNiveau}>
             <Plus />
-            Nouveau niveau
+            {t("nouveauNiveau")}
           </Button>
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {parcours.length > 0 ? (
-          <section aria-label="Parcours du cycle" className="flex flex-col gap-1.5">
+          <section aria-label={t("parcoursCycle")} className="flex flex-col gap-1.5">
             {parcours.map((etapes) => (
               <ol
                 key={etapes[0]!.id}
@@ -206,7 +211,7 @@ function NiveauxDuCycle({
                       {e.diplomant ? (
                         <GraduationCap
                           className="size-3.5 text-brand-blue"
-                          aria-label="diplômant"
+                          aria-label={t("diplomantMin")}
                         />
                       ) : null}
                     </li>
@@ -221,8 +226,8 @@ function NiveauxDuCycle({
           columns={colonnes}
           getRowId={(n) => String(n.id)}
           onRowClick={onModifierNiveau}
-          emptyTitle="Aucun niveau"
-          emptyDescription="Ajoutez le premier niveau de ce cycle."
+          emptyTitle={t("aucunNiveau")}
+          emptyDescription={t("ajoutezPremierNiveauCycle")}
         />
       </CardContent>
     </Card>

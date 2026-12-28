@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 
 /**
  * Formulaires validés (react-hook-form + zod) : messages d'erreur sous le champ, libellés liés.
- * const form = useForm({ resolver: zodResolver(schema) }) puis <Form {...form}> … </Form>
+ * const form = useForm({ resolver: useResolveurZod(schema) }) puis <Form {...form}> … </Form>
  */
 const Form = FormProvider;
 

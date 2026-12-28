@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -263,7 +263,7 @@ export function EditeurParametres({
   const [activationRefusee, setActivationRefusee] = useState(false);
   const [aConfirmer, setAConfirmer] = useState<Sortie | null>(null);
   const formulaire = useForm<ValeursParametres, unknown, Sortie>({
-    resolver: zodResolver(schemaParametres),
+    resolver: useResolveurZod(schemaParametres),
     defaultValues: valeursInitiales(jeu, anneeParDefaut),
   });
   const [anneeId, portee, cycleId, niveauId] = useWatch({

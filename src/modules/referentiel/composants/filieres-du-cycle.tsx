@@ -2,6 +2,7 @@
 
 import { Pencil, Plus } from "lucide-react";
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,19 +40,20 @@ export function FilieresDuCycle({
   onNouvelleSpecialite: (filiere: FiliereVue) => void;
   onModifierSpecialite: (specialite: SpecialiteVue) => void;
 }) {
+  const t = useTranslations("referentiel.ecrans");
   const duCycle = useMemo(() => filieresDuCycle(filieres, cycle.id), [filieres, cycle.id]);
 
   const colonnes: DataGridColumn<FiliereVue>[] = [
-    { id: "code", header: "Code", accessor: (f) => f.code },
+    { id: "code", header: t("code"), accessor: (f) => f.code },
     {
       id: "libelle",
-      header: "Libellé",
+      header: t("libelle"),
       accessor: (f) => f.libelle,
       cell: (f) => <span className="font-medium text-fg-primary">{f.libelle}</span>,
     },
     {
       id: "niveaux",
-      header: "Niveaux couverts",
+      header: t("niveauxCouverts"),
       accessor: (f) => f.niveaux.map((n) => n.libelle).join(", "),
       cell: (f) => (
         <span className="flex flex-wrap gap-1">
@@ -65,7 +67,7 @@ export function FilieresDuCycle({
     },
     {
       id: "specialites",
-      header: "Spécialités",
+      header: t("specialites"),
       sortable: false,
       accessor: (f) =>
         specialitesDes(specialites, [f.id])
@@ -78,7 +80,7 @@ export function FilieresDuCycle({
               key={s.id}
               variant="soft"
               size="xs"
-              title={`Modifier la spécialité ${s.libelle}`}
+              title={t("modifierSpecialite2", { libelle: s.libelle })}
               onClick={() => onModifierSpecialite(s)}
             >
               {s.code}
@@ -87,29 +89,29 @@ export function FilieresDuCycle({
           <Button
             variant="ghost"
             size="xs"
-            aria-label={`Ajouter une spécialité à ${f.libelle}`}
+            aria-label={t("ajouterSpecialite", { libelle: f.libelle })}
             onClick={() => onNouvelleSpecialite(f)}
           >
             <Plus />
-            Spécialité
+            {t("specialite")}
           </Button>
         </span>
       ),
     },
     {
       id: "actions",
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only">{t("actions")}</span>,
       sortable: false,
       accessor: () => null,
       cell: (f) => (
         <Button
           variant="ghost"
           size="xs"
-          aria-label={`Modifier la filière ${f.libelle}`}
+          aria-label={t("modifierFiliere2", { libelle: f.libelle })}
           onClick={() => onModifierFiliere(f)}
         >
           <Pencil />
-          Modifier
+          {t("modifier")}
         </Button>
       ),
     },
@@ -118,16 +120,16 @@ export function FilieresDuCycle({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Filières</CardTitle>
+        <CardTitle>{t("filieres")}</CardTitle>
         <CardDescription>
           {duCycle.length === 0
-            ? "Aucune filière dans ce cycle."
-            : `${duCycle.length} filière${duCycle.length > 1 ? "s" : ""} · une filière ne couvre que des niveaux du cycle`}
+            ? t("aucuneFiliereDansCycle")
+            : t("filieresDuCycle", { n: duCycle.length })}
         </CardDescription>
         <CardAction>
           <Button variant="secondary" size="sm" onClick={onNouvelleFiliere}>
             <Plus />
-            Nouvelle filière
+            {t("nouvelleFiliere")}
           </Button>
         </CardAction>
       </CardHeader>
@@ -136,8 +138,8 @@ export function FilieresDuCycle({
           data={duCycle}
           columns={colonnes}
           getRowId={(f) => String(f.id)}
-          emptyTitle="Aucune filière"
-          emptyDescription="Créez les filières du cycle (Tronc commun, ISI…) et les niveaux qu’elles couvrent."
+          emptyTitle={t("aucuneFiliere")}
+          emptyDescription={t("creezFilieresCycleTronc")}
         />
       </CardContent>
     </Card>

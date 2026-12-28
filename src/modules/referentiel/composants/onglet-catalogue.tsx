@@ -2,6 +2,8 @@
 
 import { Pencil, Plus } from "lucide-react";
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
+import { traduireEntree, useTexte } from "@/i18n/texte";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -22,18 +24,18 @@ const SECTIONS: Record<
   { titre: string; description: string; nouveau: string; vide: string; nom: string }
 > = {
   ues: {
-    titre: "Unités d’enseignement (UE)",
-    description: "Programmées dans les maquettes de chaque année.",
-    nouveau: "Nouvelle UE",
-    vide: "Aucune UE",
-    nom: "l’UE",
+    titre: "referentiel.ecrans.sections.ues.titre",
+    description: "referentiel.ecrans.sections.ues.description",
+    nouveau: "referentiel.ecrans.sections.ues.nouveau",
+    vide: "referentiel.ecrans.sections.ues.vide",
+    nom: "referentiel.ecrans.sections.ues.nom",
   },
   ecs: {
-    titre: "Éléments constitutifs (EC)",
-    description: "Enseignements rattachés aux UE dans les maquettes.",
-    nouveau: "Nouvel EC",
-    vide: "Aucun EC",
-    nom: "l’EC",
+    titre: "referentiel.ecrans.sections.ecs.titre",
+    description: "referentiel.ecrans.sections.ecs.description",
+    nouveau: "referentiel.ecrans.sections.ecs.nouveau",
+    vide: "referentiel.ecrans.sections.ecs.vide",
+    nom: "referentiel.ecrans.sections.ecs.nom",
   },
 };
 
@@ -81,31 +83,33 @@ function SectionCatalogue({
   onNouveau: () => void;
   onModifier: (element: ElementCatalogueVue) => void;
 }) {
-  const section = SECTIONS[catalogue];
+  const texte = useTexte();
+  const t = useTranslations("referentiel.ecrans");
+  const section = traduireEntree(texte, SECTIONS[catalogue]);
   const tries = useMemo(() => parCode(elements), [elements]);
   const colonnes: DataGridColumn<ElementCatalogueVue>[] = [
-    { id: "code", header: "Code", accessor: (e) => e.code, filterable: true },
+    { id: "code", header: t("code"), accessor: (e) => e.code, filterable: true },
     {
       id: "libelle",
-      header: "Libellé",
+      header: t("libelle"),
       accessor: (e) => e.libelle,
       cell: (e) => <span className="font-medium text-fg-primary">{e.libelle}</span>,
       filterable: true,
     },
     {
       id: "actions",
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only">{t("actions")}</span>,
       sortable: false,
       accessor: () => null,
       cell: (e) => (
         <Button
           variant="ghost"
           size="xs"
-          aria-label={`Modifier ${section.nom} ${e.code}`}
+          aria-label={t("modifierElement", { nom: section.nom, code: e.code })}
           onClick={() => onModifier(e)}
         >
           <Pencil />
-          Modifier
+          {t("modifier")}
         </Button>
       ),
     },
@@ -132,7 +136,7 @@ function SectionCatalogue({
           getRowId={(e) => String(e.id)}
           pageSize={20}
           emptyTitle={section.vide}
-          emptyDescription="Le catalogue est commun à toutes les années de l’école."
+          emptyDescription={t("catalogueCommunToutesAnnees")}
         />
       </CardContent>
     </Card>
