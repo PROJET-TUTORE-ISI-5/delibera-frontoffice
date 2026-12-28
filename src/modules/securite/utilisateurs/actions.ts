@@ -117,19 +117,25 @@ export async function enregistrerCompte(
       nom,
       affectations: affectations.map(versDonneesAffectation),
     };
+    let invitation = false;
     try {
       if (config.sessionFictive) {
         if (!creerCompteFictif(donnees)) {
           return emailPris();
         }
       } else {
-        await appelerApi("/utilisateurs", { methode: "POST", corps: donnees });
+        // L'adresse d'un compte d'une autre école l'invite au lieu de créer (décision 0044).
+        const cree = await appelerApi<Partial<CompteDetail> | undefined>("/utilisateurs", {
+          methode: "POST",
+          corps: donnees,
+        });
+        invitation = cree?.statut === "INVITATION_ENVOYEE";
       }
     } catch (erreur) {
       return echec(erreur);
     }
     revalidatePath(ROUTES.utilisateurs);
-    return { ok: true };
+    return invitation ? { ok: true, invitation } : { ok: true };
   }
 
   // L'adresse sert d'identifiant de connexion : elle ne change pas ici.
@@ -147,7 +153,11 @@ export async function enregistrerCompte(
 
   try {
     const actuel = await appelerApi<CompteDetail>(`/utilisateurs/${id}`);
-    await appelerApi(`/utilisateurs/${id}`, { methode: "PATCH", corps: identite });
+    // L'identité d'un compte partagé avec une autre école ne se modifie pas d'ici (0044) : on ne
+    // l'envoie que si elle a changé, pour que les rôles restent modifiables.
+    if (actuel.prenom !== prenom || actuel.nom !== nom) {
+      await appelerApi(`/utilisateurs/${id}`, { methode: "PATCH", corps: identite });
+    }
     const plan = planifierAffectations(actuel.affectations, demandees);
     // Les ajouts d'abord : un rôle refusé n'a pas fait perdre ceux que la ligne remplaçait.
     for (const { index, donnees } of plan.aAjouter) {
@@ -217,6 +227,23 @@ export async function deverrouillerCompte(id: number): Promise<ResultatAction> {
 /** Nouveau lien d'activation (72 h) ; l'ancien cesse de fonctionner. */
 export async function renvoyerLienActivation(id: number): Promise<ResultatAction> {
   return operer(id, "lien-activation");
+}
+
+/**
+ * Retire le compte de l'école, ou retire une invitation en attente (décision 0044) : ses rôles et
+ * ses sessions dans l'école prennent fin, ses autres écoles ne changent pas.
+ */
+export async function retirerDeLEcole(id: number): Promise<ResultatAction> {
+  if (!identifiant.safeParse(id).success) return introuvable();
+  if (!config.sessionFictive) {
+    try {
+      await appelerApi(`/utilisateurs/${id}/rattachement`, { methode: "DELETE" });
+    } catch (erreur) {
+      return echec(erreur);
+    }
+  }
+  revalidatePath(ROUTES.utilisateurs);
+  return { ok: true };
 }
 
 /** L'application d'authentification actuelle n'est plus acceptée ; nouveau QR code à la connexion. */

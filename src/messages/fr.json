@@ -92,7 +92,11 @@
       "SESSION_EXPIREE": "Votre session a expiré. Reconnectez-vous.",
       "MODIFICATION_CONCURRENTE": "Ces données ont été modifiées par un autre utilisateur. Rechargez-les puis recommencez.",
       "ACCES_REFUSE": "Vous n'avez pas la permission d'effectuer cette action.",
-      "ERREUR_INTERNE": "Une erreur imprévue est survenue. Réessayez ou contactez l'administrateur."
+      "ERREUR_INTERNE": "Une erreur imprévue est survenue. Réessayez ou contactez l'administrateur.",
+      "ECOLE_INACCESSIBLE": "Cette école n’est pas, ou plus, accessible avec votre compte.",
+      "COMPTE_PARTAGE": "Ce compte appartient aussi à une autre école : son nom et son adresse ne se modifient pas ici.",
+      "INVITATION_EN_ATTENTE": "Cette personne n’a pas encore accepté l’invitation : son compte ne se gère pas encore depuis cette école.",
+      "DERNIER_RATTACHEMENT": "Ce compte n’appartient qu’à cette école : désactivez-le plutôt que de le retirer."
     }
   },
   "validation": {
@@ -318,7 +322,8 @@
       "connexion": "Connexion",
       "oubli": "Mot de passe oublié",
       "reinitialisation": "Nouveau mot de passe",
-      "monCompte": "Mon compte"
+      "monCompte": "Mon compte",
+      "invitation": "Invitation"
     },
     "plusDAcces": {
       "titre": "Plus d’accès à votre application ?",
@@ -332,13 +337,15 @@
         "ACTIF": "Actif",
         "EN_ATTENTE_ACTIVATION": "En attente d’activation",
         "VERROUILLE": "Verrouillé",
-        "DESACTIVE": "Désactivé"
+        "DESACTIVE": "Désactivé",
+        "INVITATION_ENVOYEE": "Invitation envoyée"
       },
       "compteurs": {
         "ACTIF": "Comptes actifs",
         "EN_ATTENTE_ACTIVATION": "En attente d’activation",
         "VERROUILLE": "Verrouillé",
-        "DESACTIVE": "Désactivés"
+        "DESACTIVE": "Désactivés",
+        "INVITATION_ENVOYEE": "Invitations envoyées"
       },
       "typesPerimetre": {
         "ECOLE": "École",
@@ -369,7 +376,10 @@
         "reinitialiser": "Réinitialiser la double authentification",
         "reactiver": "Réactiver le compte",
         "journal": "Voir le journal du compte",
-        "desactiver": "Désactiver le compte"
+        "desactiver": "Désactiver le compte",
+        "lienInvitation": "Renvoyer l’invitation",
+        "retirerInvitation": "Retirer l’invitation",
+        "retirer": "Retirer de l’école"
       },
       "fiche": {
         "creeLe": "{email} · compte créé le {date}",
@@ -392,7 +402,9 @@
         "facultative": "Facultative",
         "enregistreeLe": "Enregistrée le {date}",
         "nonEnregistree": "Non enregistrée",
-        "reinitialiserAide": "À utiliser si la personne n’a plus accès à son application, après avoir vérifié son identité."
+        "reinitialiserAide": "À utiliser si la personne n’a plus accès à son application, après avoir vérifié son identité.",
+        "invitation": "Invitation envoyée : la personne doit l’accepter depuis le lien reçu par e-mail. L’école ne voit que son nom, son adresse et les rôles préparés.",
+        "partage": "Ce compte appartient aussi à une autre école : son nom et son adresse ne se modifient pas ici."
       },
       "ecran": {
         "lienEnvoye": "Nouveau lien envoyé à {email}",
@@ -425,7 +437,17 @@
         "desactiverDetail": "La personne ne pourra plus se connecter et ses sessions ouvertes seront fermées. Ses rôles sont conservés et ses actions restent dans le journal d’audit. Vous pourrez réactiver le compte.",
         "reinitialiserTitre": "Réinitialiser la double authentification de {nom} ?",
         "reinitialiserDetail": "Vérifiez d’abord son identité, en personne ou par téléphone. Son application actuelle ne sera plus acceptée et ses sessions ouvertes seront fermées. À sa prochaine connexion, un nouveau QR code lui sera demandé.",
-        "reinitialiser": "Réinitialiser"
+        "reinitialiser": "Réinitialiser",
+        "invitationRenvoyee": "Invitation renvoyée à {email}",
+        "invitationRenvoyeeDetail": "Le nouveau lien vaut 7 jours ; l’ancien ne fonctionne plus.",
+        "retirerTitre": "Retirer {nom} de l’école ?",
+        "retirerDetail": "Ses rôles et ses sessions dans cette école prennent fin. Son compte et ses autres écoles ne changent pas. L’action est inscrite au journal d’audit.",
+        "retirerInvitationTitre": "Retirer l’invitation de {nom} ?",
+        "retirerInvitationDetail": "Le lien reçu ne fonctionnera plus et les rôles préparés sont supprimés.",
+        "retire": "{nom} est retiré de l’école",
+        "retireDetail": "Ses autres écoles ne changent pas.",
+        "invitationRetiree": "Invitation de {nom} retirée",
+        "invitationRetireeDetail": "Le lien reçu ne fonctionne plus."
       },
       "dialogue": {
         "cree": "Compte de {nom} créé",
@@ -461,7 +483,9 @@
         "au": "au",
         "debut": "Début du rôle {numero}",
         "fin": "Fin du rôle {numero} (facultative)",
-        "sansFin": "Sans fin"
+        "sansFin": "Sans fin",
+        "invite": "{nom} est invité dans l’école",
+        "inviteDetail": "Cette adresse est celle d’un compte d’une autre école : un lien d’invitation valable 7 jours a été envoyé à {email}. Ses rôles prendront effet à l’acceptation."
       }
     },
     "monCompte": {
@@ -617,6 +641,22 @@
         "libelleChamp": "Libellé",
         "creer": "Créer la copie"
       }
+    },
+    "invitation": {
+      "titre": "Rejoindre une autre école",
+      "intro": "{ecole} vous invite à rejoindre son espace Delibera avec votre compte {email}.",
+      "aide": "Vous gardez le même compte et le même mot de passe. Après l’acceptation, un sélecteur dans la barre supérieure permet de passer d’une école à l’autre.",
+      "validite": "Lien valable jusqu’au {date}.",
+      "accepter": "Accepter l’invitation",
+      "refuser": "Refuser",
+      "accepteeTitre": "Invitation acceptée",
+      "acceptee": "Vous pouvez maintenant travailler dans {ecole} : choisissez-la dans le sélecteur d’école de la barre supérieure.",
+      "refuseeTitre": "Invitation refusée",
+      "refusee": "Votre compte ne change pas et aucun accès n’a été ouvert dans {ecole}.",
+      "ouvrir": "Ouvrir Delibera",
+      "invalideTitre": "Lien d’invitation invalide",
+      "invalide": "Ce lien a expiré, a déjà servi ou l’invitation a été retirée. Demandez à l’administrateur de l’école de vous renvoyer une invitation.",
+      "echec": "La réponse n’a pas pu être enregistrée. Réessayez dans un instant."
     }
   },
   "vitrine": {
@@ -637,5 +677,10 @@
     "M8": "Documents et statistiques",
     "M9": "Audit",
     "M10": "Notifications"
+  },
+  "selecteurEcole": {
+    "titre": "Changer d’école",
+    "changer": "École active : {ecole}. Changer d’école",
+    "echec": "Impossible d’ouvrir cette école. Réessayez dans un instant."
   }
 }

@@ -8,7 +8,8 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath: (chemin: string) => revalidatePath(chemin) }));
 
-const { enregistrerCompte, reinitialiserDoubleAuthentification } = await import("./actions");
+const { enregistrerCompte, reinitialiserDoubleAuthentification, retirerDeLEcole } =
+  await import("./actions");
 const { affectationVide } = await import("./schemas");
 type Valeurs = import("./schemas").ValeursCompte;
 type Fiche = import("./types").CompteDetail;
@@ -117,6 +118,13 @@ describe("enregistrerCompte : création", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/utilisateurs");
   });
 
+  it("signale qu'un compte d'une autre école a été invité (décision 0044)", async () => {
+    fetchApi.mockResolvedValue(
+      Response.json({ ...FICHE, id: 9, statut: "INVITATION_ENVOYEE" }, { status: 201 }),
+    );
+    expect(await enregistrerCompte(null, NOUVEAU)).toEqual({ ok: true, invitation: true });
+  });
+
   it("place EMAIL_DEJA_UTILISE sous l'adresse", async () => {
     fetchApi.mockResolvedValue(probleme(409, "EMAIL_DEJA_UTILISE"));
     expect(await enregistrerCompte(null, NOUVEAU)).toMatchObject({
@@ -169,6 +177,22 @@ describe("enregistrerCompte : modification", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/utilisateurs");
   });
 
+  it("n'envoie pas l'identité inchangée : les rôles d'un compte partagé restent modifiables", async () => {
+    // Étant donné un compte partagé avec une autre école, dont seul un rôle change
+    fetchApi
+      .mockResolvedValueOnce(Response.json({ ...FICHE, partage: true }))
+      .mockResolvedValueOnce(Response.json({ id: 303 }, { status: 201 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    expect(await enregistrerCompte(4, { ...MODIFIE, nom: FICHE.nom })).toEqual({ ok: true });
+    // Alors aucun PATCH n'est envoyé (l'API le refuserait : COMPTE_PARTAGE)
+    expect(appels().map((a) => a.requete)).toEqual([
+      "GET /utilisateurs/4",
+      "POST /utilisateurs/4/affectations",
+      "DELETE /utilisateurs/4/affectations/302",
+    ]);
+  });
+
   it("n'appelle pas l'API pour un formulaire invalide", async () => {
     const resultat = await enregistrerCompte(4, { ...MODIFIE, prenom: " " });
     expect(resultat).toMatchObject({ ok: false, erreurs: { prenom: "Saisissez le prénom." } });
@@ -186,5 +210,22 @@ describe("opérations sur un compte", () => {
         corps: undefined,
       },
     ]);
+  });
+
+  it("retire le compte de l'école par la route de l'API (décision 0044)", async () => {
+    fetchApi.mockResolvedValue(new Response(null, { status: 204 }));
+    expect(await retirerDeLEcole(4)).toEqual({ ok: true });
+    expect(appels()).toEqual([
+      { requete: "DELETE /utilisateurs/4/rattachement", corps: undefined },
+    ]);
+    expect(revalidatePath).toHaveBeenCalledWith("/utilisateurs");
+  });
+
+  it("traduit le refus du retrait du dernier rattachement", async () => {
+    fetchApi.mockResolvedValue(probleme(409, "DERNIER_RATTACHEMENT"));
+    expect(await retirerDeLEcole(4)).toMatchObject({
+      ok: false,
+      message: "Ce compte n’appartient qu’à cette école : désactivez-le plutôt que de le retirer.",
+    });
   });
 });

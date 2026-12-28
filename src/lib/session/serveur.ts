@@ -29,6 +29,22 @@ export async function ouvrirSession(jetons: JetonsSession): Promise<void> {
   magasin.delete({ name: COOKIE_ETAPE, path: config.basePath || "/" });
 }
 
+/**
+ * Remplace le seul jeton d'accès (changement d'école, décision 0044) : la session et son jeton de
+ * renouvellement restent les mêmes.
+ */
+export async function remplacerJetonAcces(jetonAcces: string, expireDans: number): Promise<void> {
+  const [acces] = cookiesDeSession(
+    { jetonAcces, jetonRenouvellement: "", expireDans },
+    {
+      basePath: config.basePath,
+      secure: config.cookiesSecurises,
+      dureeRenouvellement: config.dureeRenouvellement,
+    },
+  );
+  (await cookies()).set(acces.name, acces.value, acces.options);
+}
+
 /** Ferme la session côté navigateur (la révocation côté API est faite par deconnecter()). */
 export async function fermerSession(): Promise<void> {
   const magasin = await cookies();

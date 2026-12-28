@@ -27,7 +27,7 @@ import { NavigationLaterale } from "./navigation-laterale";
 import { FournisseurModeMenu } from "./element-menu";
 import { SelecteurDeliberation } from "./selecteur-deliberation";
 import { TiroirMenu } from "./tiroir-menu";
-import { VignetteEcole } from "./vignette-ecole";
+import { SelecteurEcole } from "./selecteur-ecole";
 
 /**
  * Coquille de l'espace connecté (charte §6.3) : barre supérieure bleue avec le logo, l'école et
@@ -124,7 +124,7 @@ async function BadgeEcole() {
   const moi = await lireMoi();
   if (!moi.ecole) return null;
   const logo = await logoEcole();
-  return <VignetteEcole code={moi.ecole.code} nom={moi.ecole.nom} logo={logo} />;
+  return <SelecteurEcole ecole={moi.ecole} logo={logo} autres={moi.autresEcoles} />;
 }
 
 /**
