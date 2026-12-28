@@ -1,6 +1,6 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 
 import { dupliquerRole } from "../actions";
 import { schemaCopie, type ValeursCopie } from "../schemas";
@@ -33,12 +34,15 @@ import type { RoleResponse } from "../types";
 
 type Sortie = z.output<typeof schemaCopie>;
 
-/** Valeurs proposées : « AUDITEUR_COPIE », « Copie de Auditeur » (coupées aux longueurs de l'API). */
-export function valeursCopie(role: Pick<RoleResponse, "code" | "libelle">): ValeursCopie {
-  return {
-    code: `${role.code}_COPIE`.slice(0, 40),
-    libelle: `Copie de ${role.libelle}`.slice(0, 100),
-  };
+/**
+ * Valeurs proposées : « AUDITEUR_COPIE », et le libellé traduit (« Copie de Auditeur »), coupés aux
+ * longueurs de l'API.
+ */
+export function valeursCopie(
+  role: Pick<RoleResponse, "code" | "libelle">,
+  libelleCopie: string,
+): ValeursCopie {
+  return { code: `${role.code}_COPIE`.slice(0, 40), libelle: libelleCopie.slice(0, 100) };
 }
 
 /**
@@ -54,10 +58,13 @@ export function DialogueCopie({
   onFermer: () => void;
   onCopie: (id: number) => void;
 }) {
+  const t = useTranslations("securite.roles.copie");
+  const tRoles = useTranslations("securite.roles");
+  const tCommun = useTranslations("commun");
   const [enCours, demarrer] = useTransition();
   const formulaire = useForm<ValeursCopie, unknown, Sortie>({
-    resolver: zodResolver(schemaCopie),
-    defaultValues: valeursCopie(role),
+    resolver: useResolveurZod(schemaCopie),
+    defaultValues: valeursCopie(role, t("libelle", { libelle: role.libelle })),
   });
 
   function envoyer(valeurs: Sortie) {
@@ -70,8 +77,8 @@ export function DialogueCopie({
         formulaire.setError("root", { message: resultat.message });
         return;
       }
-      toast.success(`Rôle « ${valeurs.libelle} » créé`, {
-        description: `Copie de « ${role.libelle} » : ajustez ses permissions.`,
+      toast.success(tRoles("cree", { libelle: valeurs.libelle }), {
+        description: t("creeDetail", { libelle: role.libelle }),
       });
       if (resultat.id !== undefined) onCopie(resultat.id);
       else onFermer();
@@ -84,10 +91,9 @@ export function DialogueCopie({
     <Dialog open onOpenChange={(ouvert) => !ouvert && !enCours && onFermer()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Dupliquer « {role.libelle} »</DialogTitle>
+          <DialogTitle>{t("titre", { libelle: role.libelle })}</DialogTitle>
           <DialogDescription>
-            La copie reprend ses {role.permissions.length} permission
-            {role.permissions.length > 1 ? "s" : ""} et reste modifiable.
+            {t("description", { nombre: role.permissions.length })}
           </DialogDescription>
         </DialogHeader>
 
@@ -108,7 +114,7 @@ export function DialogueCopie({
               name="code"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Code</FormLabel>
+                  <FormLabel required>{t("code")}</FormLabel>
                   <FormControl>
                     <Input
                       autoComplete="off"
@@ -118,9 +124,7 @@ export function DialogueCopie({
                       onChange={(e) => field.onChange(e.target.value.toUpperCase())}
                     />
                   </FormControl>
-                  <FormDescription>
-                    Unique parmi les rôles de l’école et les rôles prédéfinis ; il ne change plus.
-                  </FormDescription>
+                  <FormDescription>{t("codeAide")}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -130,7 +134,7 @@ export function DialogueCopie({
               name="libelle"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Libellé</FormLabel>
+                  <FormLabel required>{t("libelleChamp")}</FormLabel>
                   <FormControl>
                     <Input autoComplete="off" maxLength={100} {...field} />
                   </FormControl>
@@ -141,10 +145,10 @@ export function DialogueCopie({
 
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={onFermer} disabled={enCours}>
-                Annuler
+                {tCommun("annuler")}
               </Button>
               <Button type="submit" variant="primary" loading={enCours}>
-                Créer la copie
+                {t("creer")}
               </Button>
             </DialogFooter>
           </form>

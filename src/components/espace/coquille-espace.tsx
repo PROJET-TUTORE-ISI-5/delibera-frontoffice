@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
@@ -26,7 +27,7 @@ import { NavigationLaterale } from "./navigation-laterale";
 import { FournisseurModeMenu } from "./element-menu";
 import { SelecteurDeliberation } from "./selecteur-deliberation";
 import { TiroirMenu } from "./tiroir-menu";
-import { VignetteEcole } from "./vignette-ecole";
+import { SelecteurEcole } from "./selecteur-ecole";
 
 /**
  * Coquille de l'espace connecté (charte §6.3) : barre supérieure bleue avec le logo, l'école et
@@ -42,6 +43,7 @@ import { VignetteEcole } from "./vignette-ecole";
  * s'affiche tout de suite, l'école, l'utilisateur et le menu arrivent ensuite.
  */
 export function CoquilleEspace({ children }: { children: React.ReactNode }) {
+  const t = useTranslations();
   return (
     <AppShell
       topbar={
@@ -54,7 +56,7 @@ export function CoquilleEspace({ children }: { children: React.ReactNode }) {
                   <Menu />
                 </Suspense>
               </TiroirMenu>
-              <Link href={ROUTES.accueil} aria-label="Delibera, accueil">
+              <Link href={ROUTES.accueil} aria-label={t("navigation.accueil")}>
                 <BrandLogo name="Delibera" inverse />
               </Link>
               <Separator orientation="vertical" className="h-6 bg-white/15" />
@@ -80,7 +82,7 @@ export function CoquilleEspace({ children }: { children: React.ReactNode }) {
         <Sidebar
           data-barre="reductible"
           className="hidden lg:flex lg:max-xl:w-16"
-          aria-label="Menu principal"
+          aria-label={t("navigation.menuPrincipal")}
         >
           <SidebarContent className="barre-reduite:px-0">
             <FournisseurModeMenu mode="barre">
@@ -91,7 +93,7 @@ export function CoquilleEspace({ children }: { children: React.ReactNode }) {
           </SidebarContent>
           <SidebarFooter className="barre-reduite:hidden">
             <p className="px-2 text-xs text-fg-tertiary">
-              Version {process.env.NEXT_PUBLIC_DELIBERA_VERSION}
+              {t("commun.version", { version: process.env.NEXT_PUBLIC_DELIBERA_VERSION ?? "dev" })}
             </p>
           </SidebarFooter>
         </Sidebar>
@@ -122,7 +124,7 @@ async function BadgeEcole() {
   const moi = await lireMoi();
   if (!moi.ecole) return null;
   const logo = await logoEcole();
-  return <VignetteEcole code={moi.ecole.code} nom={moi.ecole.nom} logo={logo} />;
+  return <SelecteurEcole ecole={moi.ecole} logo={logo} autres={moi.autresEcoles} />;
 }
 
 /**

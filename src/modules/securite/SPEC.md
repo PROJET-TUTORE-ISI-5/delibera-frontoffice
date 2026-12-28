@@ -87,12 +87,24 @@ Maquettes : Figma, sections « Écrans – Gestion des utilisateurs » et « Éc
 
 ### 3.3 bis. Menu de l'utilisateur et « Mon compte » (en place, branché sur l'API)
 - Barre supérieure : logo et sigle de l'école (repli : sigle dans un carré si aucun logo) ; le nom complet de l'école est dans le menu de l'utilisateur.
-- Menu : nom, e-mail, rôle et périmètre, école ; « Mon compte » ; « Se déconnecter ».
-- « Mon compte » : informations en lecture seule (nom, e-mail, école, création du compte), rôles et périmètres, jurys ; mot de passe (date de dernière modification, « Changer le mot de passe ») ; application d'authentification (date d'enregistrement, « Changer d'application ») ; sessions ouvertes (appareil, début, dernière activité, « Fermer », « Fermer les autres sessions »).
+- Menu : nom, e-mail, rôle et périmètre, école ; « Mon compte » ; « Changer de thème » (bascule clair / sombre, fiche 0018) ; « Se déconnecter ».
+- « Mon compte » : informations en lecture seule (nom, e-mail, école, création du compte), rôles et périmètres, jurys ; mot de passe (date de dernière modification, « Changer le mot de passe ») ; application d'authentification (date d'enregistrement, « Changer d'application ») ; sessions ouvertes (appareil, début, dernière activité, « Fermer », « Fermer les autres sessions ») ; apparence (thème Clair, Sombre ou Système, retenu dans le navigateur, fiche 0018).
 - Changer le mot de passe (`Dialog`) : actuel, nouveau avec robustesse et règles, confirmation ; « Enregistrer » désactivé tant que le formulaire n'est pas valide ; rappel que les autres sessions seront fermées.
 - Changer d'application : code de l'application actuelle, puis QR code et code de la nouvelle application (mêmes composants que l'enrôlement de la première connexion). L'ancienne application reste seule valable jusqu'à la confirmation ; « Changer d'application » n'est proposé que si une application est enregistrée.
 - Un mot de passe actuel ou un code faux compte dans les 5 échecs du verrouillage (15 minutes) : l'erreur le rappelle, puis 423 affiche l'heure de fin.
 - Sessions : appareil lu dans l'en-tête `User-Agent` (« Chrome · Windows »), ouverture et dernière activité ; « Session actuelle » sans bouton ; « Fermer les autres sessions » n'apparaît que s'il y en a. Le client web transmet à l'API le `User-Agent` et l'adresse du navigateur à l'ouverture de la session (sans quoi l'API verrait ceux du serveur Next.js).
+
+### 3.3 ter. Un compte, plusieurs écoles (décision 0044 de l'API)
+
+- **Sélecteur d'école** : si `/moi` renvoie des `autresEcoles`, la vignette de l'école dans la barre supérieure ouvre un menu. Choisir une école appelle `POST /moi/ecole-active`. Seul le cookie du jeton d'accès est remplacé, la session et le jeton de renouvellement restent les mêmes. L'écran revient ensuite au tableau de bord. La connexion suivante s'ouvre dans la dernière école choisie.
+- **Invitation** : à la création, si l'adresse saisie est celle d'un compte d'une autre école, l'API invite ce compte au lieu de le créer (réponse au statut `INVITATION_ENVOYEE`, message dédié).
+  - Le menu propose « Renvoyer l'invitation » et « Retirer l'invitation », sans désactivation.
+  - La fiche ne montre que le nom, l'adresse et les rôles préparés.
+- **Page publique `/invitation?jeton=`** : elle s'ouvre avec ou sans session. Elle présente l'école qui invite et propose « Accepter » ou « Refuser » (`/auth/invitation/{contexte,acceptation,refus}`). Un lien expiré, déjà utilisé ou retiré affiche un écran dédié.
+- **Compte partagé** (`partage`) :
+  - le nom et l'adresse sont figés dans le formulaire ;
+  - l'identité n'est envoyée (PATCH) que si elle a changé, pour que les rôles restent modifiables ;
+  - « Retirer de l'école » appelle `DELETE /utilisateurs/{id}/rattachement`.
 
 ### 3.4. Rôles et permissions (CU16, aligné sur l'API)
 - Liste des rôles (prédéfinis d'abord) avec leur nombre de permissions ; éditeur du rôle ouvert : code sous le titre, libellé, matrice des permissions (`CheckboxTree` groupé par module, titré par le nom du module du cahier de conception, tableau 5 ; deux colonnes).

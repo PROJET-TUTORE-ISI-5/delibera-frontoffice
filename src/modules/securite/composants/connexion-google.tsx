@@ -1,6 +1,7 @@
 "use client";
 
 import { RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -105,16 +106,14 @@ export function LogoGoogle() {
 
 /** Écran d'attente pendant que la personne se connecte dans la fenêtre Google. */
 export function EcranGoogleEnCours({ onAnnuler }: { onAnnuler: () => void }) {
+  const t = useTranslations("securite.google");
   return (
     <div className="flex flex-col gap-5" aria-live="polite">
-      <EnTeteEcran titre="Connexion avec Google" icone={<RefreshCw className="animate-spin" />}>
-        <p>
-          Terminez la connexion dans la fenêtre Google. Si votre école l’exige, un code de
-          vérification vous sera ensuite demandé.
-        </p>
+      <EnTeteEcran titre={t("enCours")} icone={<RefreshCw className="animate-spin" />}>
+        <p>{t("enCoursAide")}</p>
       </EnTeteEcran>
       <Button variant="ghost" className="self-center" onClick={onAnnuler}>
-        ← Annuler
+        {t("annuler")}
       </Button>
     </div>
   );

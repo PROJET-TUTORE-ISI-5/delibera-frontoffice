@@ -5,16 +5,30 @@ import {
   compterParStatut,
   filtrerComptes,
   FILTRES_VIDES,
-  libelleDerniereConnexion,
-  libellePerimetre,
-  libellePeriode,
+  libelleDerniereConnexion as derniereConnexion,
+  libellePerimetre as perimetre,
+  libellePeriode as periode,
   peutDesactiver,
+  peutRetirer,
   varianteRole,
   versPerimetres,
 } from "./libelles";
 import type { Cycle, Niveau } from "@/modules/referentiel/types";
 
+import { formatage, traducteur } from "@/test/langue";
+
 import type { Affectation, CompteResume } from "./types";
+
+const t = traducteur();
+const f = formatage();
+const libellePerimetre = (a: Parameters<typeof perimetre>[1]) => perimetre(t, a);
+const libellePeriode = (a: Parameters<typeof periode>[2], fuseau?: string) =>
+  periode(t, f, a, fuseau);
+const libelleDerniereConnexion = (
+  iso: string | null | undefined,
+  maintenant: Date,
+  fuseau?: string,
+) => derniereConnexion(t, f, iso, maintenant, fuseau);
 
 const FUSEAU = "Africa/Douala";
 
@@ -115,6 +129,7 @@ describe("compterParStatut", () => {
       EN_ATTENTE_ACTIVATION: 0,
       VERROUILLE: 1,
       DESACTIVE: 0,
+      INVITATION_ENVOYEE: 0,
     });
   });
 });
@@ -162,6 +177,20 @@ describe("peutDesactiver", () => {
     expect(peutDesactiver({ id: 4, statut: "ACTIF" }, 4)).toBe(false);
     expect(peutDesactiver({ id: 5, statut: "DESACTIVE" }, 4)).toBe(false);
     expect(peutDesactiver({ id: 5, statut: "VERROUILLE" }, 4)).toBe(true);
+  });
+
+  it("ne désactive pas une invitation en attente : elle se retire", () => {
+    expect(peutDesactiver({ id: 5, statut: "INVITATION_ENVOYEE" }, 4)).toBe(false);
+  });
+});
+
+describe("peutRetirer", () => {
+  it("retire de l'école un compte partagé avec une autre école, jamais soi-même", () => {
+    expect(peutRetirer({ id: 5, statut: "ACTIF", partage: true }, 4)).toBe(true);
+    expect(peutRetirer({ id: 4, statut: "ACTIF", partage: true }, 4)).toBe(false);
+    expect(peutRetirer({ id: 5, statut: "ACTIF", partage: false }, 4)).toBe(false);
+    expect(peutRetirer({ id: 5, statut: "ACTIF" }, 4)).toBe(false);
+    expect(peutRetirer({ id: 5, statut: "INVITATION_ENVOYEE", partage: true }, 4)).toBe(false);
   });
 });
 

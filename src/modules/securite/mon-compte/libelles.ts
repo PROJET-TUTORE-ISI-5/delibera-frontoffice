@@ -1,4 +1,5 @@
-import { FUSEAU_PAR_DEFAUT } from "@/lib/format";
+import type { TraducteurLibre } from "@/i18n/cles";
+import { FUSEAU_PAR_DEFAUT, type Formatage } from "@/lib/format";
 
 import { dateUtc } from "../etape";
 import { heureDans, libelleDerniereConnexion } from "../utilisateurs/libelles";
@@ -6,8 +7,11 @@ import type { SessionReponse } from "./types";
 
 /**
  * Textes de l'écran « Mon compte » (maquette Figma « Mon compte »). Fonctions pures, partagées par
- * les composants, les Server Functions et les tests.
+ * les composants, les Server Functions et les tests ; textes du catalogue « securite.monCompte »
+ * (décision 0019).
  */
+
+const cle = (suite: string) => `securite.monCompte.${suite}` as never;
 
 const NAVIGATEURS: readonly [RegExp, string][] = [
   [/Edg(A|iOS)?\//, "Edge"],
@@ -31,12 +35,12 @@ const SYSTEMES: readonly [RegExp, string][] = [
  * Navigateur et système d'une session, d'après l'en-tête User-Agent enregistré à la connexion
  * (« Chrome · Windows »). Un en-tête absent ou illisible donne « Appareil inconnu ».
  */
-export function libelleAppareil(userAgent: string | null | undefined): string {
-  if (!userAgent) return "Appareil inconnu";
+export function libelleAppareil(t: TraducteurLibre, userAgent: string | null | undefined): string {
+  if (!userAgent) return t(cle("appareilInconnu"));
   const navigateur = NAVIGATEURS.find(([motif]) => motif.test(userAgent))?.[1];
   const systeme = SYSTEMES.find(([motif]) => motif.test(userAgent))?.[1];
   const parties = [navigateur, systeme].filter(Boolean);
-  return parties.length > 0 ? parties.join(" · ") : "Appareil inconnu";
+  return parties.length > 0 ? parties.join(" · ") : t(cle("appareilInconnu"));
 }
 
 function minuscule(texte: string): string {
@@ -48,33 +52,33 @@ function minuscule(texte: string): string {
  * session courante, « Depuis hier, 17:40 · dernière activité aujourd’hui, 08:10 » pour une autre.
  */
 export function detailSession(
+  t: TraducteurLibre,
+  f: Formatage,
   session: Pick<SessionReponse, "ouverteLe" | "derniereActivite" | "courante">,
   maintenant: Date,
   fuseau = FUSEAU_PAR_DEFAUT,
 ): string {
-  const depuis = minuscule(libelleDerniereConnexion(session.ouverteLe, maintenant, fuseau));
-  if (session.courante) return `Cet appareil · depuis ${depuis}`;
-  const activite = minuscule(
-    libelleDerniereConnexion(session.derniereActivite, maintenant, fuseau),
-  );
-  return `Depuis ${depuis} · dernière activité ${activite}`;
+  const relatif = (iso: string | null | undefined) =>
+    minuscule(libelleDerniereConnexion(t, f, iso, maintenant, fuseau));
+  const depuis = relatif(session.ouverteLe);
+  if (session.courante) return t(cle("cetAppareil"), { depuis } as never);
+  return t(cle("autreSession"), { depuis, activite: relatif(session.derniereActivite) } as never);
 }
 
 /** Nombre de sessions fermées, pour la notification. */
-export function messageSessionsFermees(nombre: number): string {
-  if (nombre <= 0) return "Aucune autre session n’était ouverte.";
-  return nombre === 1
-    ? "1 autre session a été fermée."
-    : `${nombre} autres sessions ont été fermées.`;
+export function messageSessionsFermees(t: TraducteurLibre, nombre: number): string {
+  return t(cle("sessionsFermees"), { nombre: Math.max(0, nombre) } as never);
 }
 
 /**
  * Compte verrouillé (423 COMPTE_VERROUILLE) : trop de mots de passe actuels ou de codes faux.
  * `verrouilleJusqua` est en UTC, parfois sans fuseau (LocalDateTime de l'API).
  */
-export function messageVerrouillage(verrouilleJusqua: unknown, fuseau = FUSEAU_PAR_DEFAUT): string {
+export function messageVerrouillage(
+  t: TraducteurLibre,
+  verrouilleJusqua: unknown,
+  fuseau = FUSEAU_PAR_DEFAUT,
+): string {
   const heure = heureDans(dateUtc(verrouilleJusqua), fuseau);
-  return heure
-    ? `Trop d’essais : votre compte est verrouillé jusqu’à ${heure}. Réessayez ensuite.`
-    : "Trop d’essais : votre compte est verrouillé pour quelques minutes. Réessayez ensuite.";
+  return heure ? t(cle("verrouilleJusqua"), { heure } as never) : t(cle("verrouille"));
 }

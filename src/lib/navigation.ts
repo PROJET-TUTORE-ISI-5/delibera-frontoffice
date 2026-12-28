@@ -15,6 +15,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import type messages from "@/messages/fr.json";
+
 import {
   aUneDesPermissions,
   estDansUnJury,
@@ -23,8 +25,14 @@ import {
 } from "./permissions";
 import { ROUTES } from "./routes";
 
+/** Clé du libellé dans le catalogue de messages (navigation.elements, décision 0019). */
+export type CleElementNavigation = keyof typeof messages.navigation.elements;
+
+/** Clé du libellé d'un groupe (navigation.groupes). */
+export type CleGroupeNavigation = keyof typeof messages.navigation.groupes;
+
 export type ElementNavigation = {
-  libelle: string;
+  cle: CleElementNavigation;
   href: string;
   icone: LucideIcon;
   /** Module du cahier de conception (tableau 5). */
@@ -43,7 +51,10 @@ export type ElementNavigation = {
 /** Ce que le menu lit de l'utilisateur : ses habilitations et son école (absente : plateforme). */
 export type UtilisateurNavigation = Habilitations & { ecole?: unknown };
 
-export type GroupeNavigation = { libelle: string; elements: readonly ElementNavigation[] };
+export type GroupeNavigation = {
+  cle: CleGroupeNavigation;
+  elements: readonly ElementNavigation[];
+};
 
 /**
  * Menu latéral. Une entrée par espace du client web ; l'ordre suit le déroulé d'une année :
@@ -51,17 +62,17 @@ export type GroupeNavigation = { libelle: string; elements: readonly ElementNavi
  */
 export const NAVIGATION: readonly GroupeNavigation[] = [
   {
-    libelle: "Délibérations",
+    cle: "deliberations",
     elements: [
       {
-        libelle: "Tableau de bord",
+        cle: "tableauDeBord",
         href: ROUTES.accueil,
         icone: LayoutDashboard,
         module: "—",
         ecoleSeulement: true,
       },
       {
-        libelle: "Délibérations",
+        cle: "deliberations",
         href: ROUTES.deliberations,
         icone: Gavel,
         module: "M7",
@@ -69,7 +80,7 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
         jury: true,
       },
       {
-        libelle: "Import des données",
+        cle: "importation",
         href: ROUTES.importation,
         icone: FileUp,
         module: "M5",
@@ -78,17 +89,17 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
     ],
   },
   {
-    libelle: "Paramétrage",
+    cle: "parametrage",
     elements: [
       {
-        libelle: "Référentiel académique",
+        cle: "referentiel",
         href: ROUTES.referentiel,
         icone: Settings2,
         module: "M3",
         permissions: ["REFERENTIEL_GERER"],
       },
       {
-        libelle: "Règles de passage",
+        cle: "regles",
         href: ROUTES.regles,
         icone: ListChecks,
         module: "M4",
@@ -96,7 +107,7 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
         permissions: ["REGLE_GERER", "DOSSIER_CONSULTER"],
       },
       {
-        libelle: "Paramètres de délibération",
+        cle: "parametres",
         href: ROUTES.parametres,
         icone: SlidersHorizontal,
         module: "M4",
@@ -105,17 +116,17 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
     ],
   },
   {
-    libelle: "Suivi",
+    cle: "suivi",
     elements: [
       {
-        libelle: "Statistiques",
+        cle: "statistiques",
         href: ROUTES.statistiques,
         icone: BarChart3,
         module: "M8",
         permissions: ["STATS_CONSULTER"],
       },
       {
-        libelle: "Délibérations précédentes",
+        cle: "deliberationsPrecedentes",
         href: ROUTES.deliberationsPrecedentes,
         icone: Archive,
         module: "M7",
@@ -123,7 +134,7 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
         jury: true,
       },
       {
-        libelle: "Journal d'audit",
+        cle: "audit",
         href: ROUTES.audit,
         icone: ScrollText,
         module: "M9",
@@ -132,24 +143,24 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
     ],
   },
   {
-    libelle: "Administration",
+    cle: "administration",
     elements: [
       {
-        libelle: "Utilisateurs",
+        cle: "utilisateurs",
         href: ROUTES.utilisateurs,
         icone: Users,
         module: "M1",
         permissions: ["UTILISATEUR_GERER"],
       },
       {
-        libelle: "Rôles et permissions",
+        cle: "roles",
         href: ROUTES.roles,
         icone: KeyRound,
         module: "M1",
         permissions: ["ROLE_GERER"],
       },
       {
-        libelle: "Composition des jurys",
+        cle: "jurys",
         href: ROUTES.jurys,
         icone: ShieldCheck,
         module: "M7",
@@ -158,17 +169,17 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
     ],
   },
   {
-    libelle: "Plateforme",
+    cle: "plateforme",
     elements: [
       {
-        libelle: "Tableau de bord",
+        cle: "tableauDeBordPlateforme",
         href: ROUTES.plateforme,
         icone: LayoutDashboard,
         module: "M2",
         permissions: ["ECOLE_GERER"],
       },
       {
-        libelle: "Écoles clientes",
+        cle: "ecoles",
         href: ROUTES.ecoles,
         icone: Building2,
         module: "M2",

@@ -199,7 +199,7 @@ export function DossierEtudiant({
                     href={cheminDossier(dossier.deliberationId, v.situationId)}
                     aria-current={v.situationId === s.id ? "page" : undefined}
                     className={cn(
-                      "flex items-center justify-between gap-2 rounded-md px-2 py-1.5 hover:bg-black/4",
+                      "flex items-center justify-between gap-2 rounded-md px-2 py-1.5 hover:bg-black/4 dark:hover:bg-white/6",
                       v.situationId === s.id && "bg-brand-blue-tint font-medium",
                     )}
                   >
@@ -363,7 +363,7 @@ function TableauUE({
 }) {
   return (
     <div className="overflow-hidden rounded-(--radius-card) border border-border-subtle bg-bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-black/2 px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-black/2 px-4 py-2.5 dark:bg-white/4">
         <span className="text-sm font-medium text-fg-primary">
           {ue.code} · {ue.libelle}
         </span>

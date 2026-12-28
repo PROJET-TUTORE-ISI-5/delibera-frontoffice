@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { cleMessage } from "@/i18n/cles";
+
 /**
  * Formulaires des rôles (CU16) : validés dans le navigateur et dans la Server Function. Longueurs
  * reprises de l'API (CreerRoleRequete : code 40, libellé 100) ; l'API reste juge (code déjà
@@ -9,15 +11,15 @@ import { z } from "zod";
 const libelle = z
   .string()
   .trim()
-  .min(1, "Saisissez le libellé du rôle.")
-  .max(100, "Le libellé ne doit pas dépasser 100 caractères.");
+  .min(1, "validation.libelleRoleRequis")
+  .max(100, cleMessage("validation.libelleMax", { max: 100 }));
 
 // L'API met le code en majuscules : le client fait de même pour l'afficher tel qu'il sera.
 const code = z
   .string()
   .trim()
-  .min(1, "Saisissez le code du rôle.")
-  .max(40, "Le code ne doit pas dépasser 40 caractères.")
+  .min(1, "validation.codeRoleRequis")
+  .max(40, cleMessage("validation.codeMax", { max: 40 }))
   .transform((c) => c.toUpperCase());
 
 /** Modification d'un rôle de l'école : le code ne change pas. */

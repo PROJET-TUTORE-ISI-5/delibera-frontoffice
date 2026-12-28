@@ -101,9 +101,19 @@ describe("schemaCondition", () => {
 });
 
 describe("seuilLimiteValide", () => {
-  it("laisse l'API trancher pour = et ≠", () => {
-    expect(seuilLimiteValide("EGAL", 0, 1)).toBe(true);
+  it("accepte un seuil limite différent pour =, le refuse pour ≠ (décision 0043)", () => {
+    expect(seuilLimiteValide("EGAL", 120, 115)).toBe(true);
+    expect(seuilLimiteValide("EGAL", 120, 120)).toBe(false);
+    expect(seuilLimiteValide("DIFFERENT", 0, 1)).toBe(false);
     expect(seuilLimiteValide("SUP", 45, 45)).toBe(false);
+  });
+
+  it("explique le refus d'un seuil limite sur ≠", () => {
+    const res = schemaCondition.safeParse({ ...CREDITS, operateur: "DIFFERENT" });
+    expect(res.success).toBe(false);
+    expect(res.error?.issues.map((i) => i.message)).toContain(
+      "Une condition « ≠ » n’a pas de marge, donc pas de seuil limite.",
+    );
   });
 });
 

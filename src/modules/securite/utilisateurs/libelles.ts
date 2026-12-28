@@ -1,5 +1,6 @@
 import type { BadgeProps } from "@/components/ui/badge";
-import { formaterDate, FUSEAU_PAR_DEFAUT } from "@/lib/format";
+import type { TraducteurLibre } from "@/i18n/cles";
+import { FUSEAU_PAR_DEFAUT, type Formatage } from "@/lib/format";
 import type { Cycle, Niveau } from "@/modules/referentiel/types";
 
 import type {
@@ -12,39 +13,46 @@ import type {
   TypePerimetre,
 } from "./types";
 
-/** Fonctions pures d'affichage de l'écran « Utilisateurs » (testées dans libelles.test.ts). */
+/**
+ * Fonctions pures d'affichage de l'écran « Utilisateurs » (testées dans libelles.test.ts). Les
+ * textes viennent du catalogue « securite.utilisateurs » (décision 0019) : `t` est le traducteur
+ * racine, `f` la mise en forme de la langue.
+ */
 
+const cle = (suite: string) => `securite.utilisateurs.${suite}` as never;
+
+/** Couleurs d'un statut de compte ; libellés : « statuts » et « compteurs » du catalogue. */
 export const STATUT: Record<
   StatutCompte,
   {
-    libelle: string;
     variant: NonNullable<BadgeProps["variant"]>;
     ton: "success" | "warning" | "danger" | "neutral";
-    compteur: string;
   }
 > = {
-  ACTIF: { libelle: "Actif", variant: "green", ton: "success", compteur: "Comptes actifs" },
-  EN_ATTENTE_ACTIVATION: {
-    libelle: "En attente d’activation",
-    variant: "orange",
-    ton: "warning",
-    compteur: "En attente d’activation",
-  },
-  VERROUILLE: { libelle: "Verrouillé", variant: "red", ton: "danger", compteur: "Verrouillé" },
-  DESACTIVE: { libelle: "Désactivé", variant: "neutral", ton: "neutral", compteur: "Désactivés" },
+  ACTIF: { variant: "green", ton: "success" },
+  EN_ATTENTE_ACTIVATION: { variant: "orange", ton: "warning" },
+  VERROUILLE: { variant: "red", ton: "danger" },
+  DESACTIVE: { variant: "neutral", ton: "neutral" },
+  INVITATION_ENVOYEE: { variant: "blue", ton: "neutral" },
 };
 
-export const TYPES_PERIMETRE: Record<TypePerimetre, string> = {
-  ECOLE: "École",
-  CYCLE: "Cycle",
-  NIVEAU: "Niveau",
-};
+export function libelleStatut(t: TraducteurLibre, statut: StatutCompte): string {
+  return t(cle(`statuts.${statut}`));
+}
 
-export const ETAT_DELIBERATION: Record<EtatDeliberation, string> = {
-  EN_PREPARATION: "En préparation",
-  EN_COURS: "En cours",
-  CLOTUREE: "Clôturée",
-};
+export function compteurStatut(t: TraducteurLibre, statut: StatutCompte): string {
+  return t(cle(`compteurs.${statut}`));
+}
+
+export const TYPES_PERIMETRE: readonly TypePerimetre[] = ["ECOLE", "CYCLE", "NIVEAU"];
+
+export function libelleTypePerimetre(t: TraducteurLibre, type: TypePerimetre): string {
+  return t(cle(`typesPerimetre.${type}`));
+}
+
+export function libelleEtatDeliberation(t: TraducteurLibre, etat: EtatDeliberation): string {
+  return t(cle(`etatsDeliberation.${etat}`));
+}
 
 /** Couleur du badge d'un rôle : violet pour l'administrateur, gris pour l'auditeur, bleu sinon. */
 export function varianteRole(roleCode: string | undefined): NonNullable<BadgeProps["variant"]> {
@@ -66,21 +74,26 @@ export function codeDuRole(
 
 /** « Toute l’école », ou le cycle ou niveau visé (« niveau · cycle », tel que l'API le nomme). */
 export function libellePerimetre(
+  t: TraducteurLibre,
   a: Pick<Affectation, "typePerimetre" | "perimetreLibelle">,
 ): string {
-  if (a.typePerimetre === "ECOLE") return "Toute l’école";
+  if (a.typePerimetre === "ECOLE") return t(cle("perimetreEcole"));
   return (
-    a.perimetreLibelle ?? (a.typePerimetre === "CYCLE" ? "Un cycle supprimé" : "Un niveau supprimé")
+    a.perimetreLibelle ?? t(cle(a.typePerimetre === "CYCLE" ? "cycleSupprime" : "niveauSupprime"))
   );
 }
 
 /** Période d'une affectation sur la fiche : « Depuis le 01/09/2025 » ou « Du … au … ». */
 export function libellePeriode(
+  t: TraducteurLibre,
+  f: Formatage,
   a: Pick<Affectation, "dateDebut" | "dateFin">,
   fuseau = FUSEAU_PAR_DEFAUT,
 ): string {
-  const debut = formaterDate(a.dateDebut, fuseau);
-  return a.dateFin ? `Du ${debut} au ${formaterDate(a.dateFin, fuseau)}` : `Depuis le ${debut}`;
+  const debut = f.formaterDate(a.dateDebut, fuseau);
+  return a.dateFin
+    ? t(cle("periode"), { debut, fin: f.formaterDate(a.dateFin, fuseau) } as never)
+    : t(cle("depuis"), { debut } as never);
 }
 
 function jourDans(date: Date, fuseau: string): string {
@@ -97,11 +110,13 @@ function jourDans(date: Date, fuseau: string): string {
  * « 24/11/2026, 16:02 », ou « Jamais connecté ».
  */
 export function libelleDerniereConnexion(
+  t: TraducteurLibre,
+  f: Formatage,
   iso: string | null | undefined,
   maintenant: Date,
   fuseau = FUSEAU_PAR_DEFAUT,
 ): string {
-  if (!iso) return "Jamais connecté";
+  if (!iso) return t(cle("jamaisConnecte"));
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
   const heure = new Intl.DateTimeFormat("fr-FR", {
@@ -110,10 +125,10 @@ export function libelleDerniereConnexion(
     minute: "2-digit",
   }).format(date);
   const jour = jourDans(date, fuseau);
-  if (jour === jourDans(maintenant, fuseau)) return `Aujourd’hui, ${heure}`;
+  if (jour === jourDans(maintenant, fuseau)) return t(cle("aujourdhui"), { heure } as never);
   const hier = new Date(maintenant.getTime() - 24 * 60 * 60 * 1000);
-  if (jour === jourDans(hier, fuseau)) return `Hier, ${heure}`;
-  return `${formaterDate(iso, fuseau)}, ${heure}`;
+  if (jour === jourDans(hier, fuseau)) return t(cle("hier"), { heure } as never);
+  return t(cle("jourHeure"), { jour: f.formaterDate(iso, fuseau), heure } as never);
 }
 
 /** « 10:47 » dans le fuseau de l'école (fin d'un verrouillage). */
@@ -138,6 +153,7 @@ export function compterParStatut(comptes: readonly CompteResume[]): Record<Statu
     EN_ATTENTE_ACTIVATION: 0,
     VERROUILLE: 0,
     DESACTIVE: 0,
+    INVITATION_ENVOYEE: 0,
   };
   for (const c of comptes) compte[c.statut] += 1;
   return compte;
@@ -184,7 +200,20 @@ export function peutDesactiver(
   compte: Pick<CompteResume, "id" | "statut">,
   moiId: number,
 ): boolean {
-  return compte.id !== moiId && compte.statut !== "DESACTIVE";
+  return (
+    compte.id !== moiId && compte.statut !== "DESACTIVE" && compte.statut !== "INVITATION_ENVOYEE"
+  );
+}
+
+/**
+ * « Retirer de l'école » (décision 0044) : pour un compte aussi rattaché à une autre école, sauf
+ * soi-même ; une invitation en attente se retire par « Retirer l'invitation ».
+ */
+export function peutRetirer(
+  compte: Pick<CompteResume, "id" | "statut" | "partage">,
+  moiId: number,
+): boolean {
+  return compte.id !== moiId && compte.partage === true && compte.statut !== "INVITATION_ENVOYEE";
 }
 
 /**

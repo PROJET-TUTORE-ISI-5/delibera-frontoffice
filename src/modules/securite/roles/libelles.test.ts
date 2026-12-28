@@ -1,16 +1,25 @@
 import { describe, expect, it } from "vitest";
 
+import { traducteur } from "@/test/langue";
+
 import {
-  compteurPermissions,
-  grouperPermissions,
-  nomModule,
+  compteurPermissions as compteur,
+  grouperPermissions as grouper,
+  nomModule as module,
   permissionsProposees,
   repartirEnColonnes,
-  resumeRole,
-  sousTitreRole,
+  resumeRole as resume,
+  sousTitreRole as sousTitre,
   trierRoles,
 } from "./libelles";
 import type { PermissionResponse, RoleResponse } from "./types";
+
+const t = traducteur();
+const compteurPermissions = (accordees: number, total: number) => compteur(t, accordees, total);
+const grouperPermissions = (liste: Parameters<typeof grouper>[1]) => grouper(t, liste);
+const nomModule = (code: string) => module(t, code);
+const resumeRole = (r: Parameters<typeof resume>[1]) => resume(t, r);
+const sousTitreRole = (r: Parameters<typeof sousTitre>[1]) => sousTitre(t, r);
 
 function permission(code: string, module: string): PermissionResponse {
   return { code, libelle: code.toLowerCase(), module };

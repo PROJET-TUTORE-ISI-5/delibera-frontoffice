@@ -495,7 +495,7 @@ function EtapeType({
               "flex flex-col items-start gap-0.5 rounded-(--radius-row) border px-4 py-3 text-left transition-colors outline-none focus-visible:shadow-(--shadow-focus)",
               type === t
                 ? "border-brand-blue bg-brand-blue-tint"
-                : "border-border-subtle hover:bg-black/3",
+                : "border-border-subtle hover:bg-black/3 dark:hover:bg-white/5",
             )}
           >
             <span className="text-sm font-medium text-fg-primary">{TYPES[t].libelle}</span>

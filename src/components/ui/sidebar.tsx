@@ -20,7 +20,7 @@ const SidebarHeader = withRef(function SidebarHeader({ className, ...props }: Re
 });
 
 const SidebarContent = withRef(function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="sidebar-content" className={cn("flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 py-2", className)} {...props} />;
+  return <div data-slot="sidebar-content" className={cn("relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 py-2", className)} {...props} />;
 });
 
 const SidebarFooter = withRef(function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
@@ -79,7 +79,7 @@ const SidebarLayout = withRef(function SidebarLayout({ className, sidebar, child
   return (
     <div data-slot="sidebar-layout" className={cn("flex h-svh w-full bg-bg-app", className)} {...props}>
       {sidebar}
-      <main className="min-w-0 flex-1 overflow-y-auto">{children}</main>
+      <main className="relative min-w-0 flex-1 overflow-y-auto">{children}</main>
     </div>
   );
 });

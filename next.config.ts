@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
 /**
  * Chemin sous lequel le client web est servi. Sur l'EC2, Nginx sert le design system sur « / »,
@@ -45,4 +46,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+/** Messages de l'interface (décision 0018) : configuration lue par next-intl à chaque requête. */
+const avecLangues = createNextIntlPlugin("./src/i18n/request.ts");
+
+export default avecLangues(nextConfig);

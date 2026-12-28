@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -51,15 +52,16 @@ export function EnTeteEcran({
 /** Lien discret « ← Retour à la connexion » (ou autre destination). */
 export function LienRetour({
   href = ROUTES.connexion,
-  children = "Retour à la connexion",
+  children,
 }: {
   href?: string;
   children?: ReactNode;
 }) {
+  const t = useTranslations("securite.connexion");
   return (
     <Link href={href} className={cn(buttonVariants({ variant: "ghost" }), "self-center")}>
       <ArrowLeft aria-hidden />
-      {children}
+      {children ?? t("retour")}
     </Link>
   );
 }

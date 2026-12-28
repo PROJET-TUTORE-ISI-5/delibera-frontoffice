@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Suspense, useActionState, useEffect, useState, useTransition } from "react";
 
 import { BoutonEnvoi, MessageFormulaire } from "@/components/espace/formulaire";
@@ -37,14 +38,13 @@ export function DialogueSessionExpiree(props: Props) {
 }
 
 function Contenu({ prenom, nom, email }: Props) {
+  const t = useTranslations();
   const chemin = usePathname();
   const recherche = useSearchParams().toString();
   const [etat, action] = useActionState<EtatFormulaire, FormData>(connecter, {});
   const [deconnexion, demarrer] = useTransition();
   const suite = recherche ? `${chemin}?${recherche}` : chemin;
-  const message = etat.ecran
-    ? "Ce compte ne peut plus se connecter. Déconnectez-vous pour en savoir plus."
-    : etat.message;
+  const message = etat.ecran ? t("securite.sessionExpiree.compteBloque") : etat.message;
 
   return (
     <Dialog open>
@@ -59,10 +59,9 @@ function Contenu({ prenom, nom, email }: Props) {
           <Avatar>
             <AvatarFallback>{initiales(prenom, nom)}</AvatarFallback>
           </Avatar>
-          <DialogTitle>Session expirée</DialogTitle>
+          <DialogTitle>{t("securite.sessionExpiree.titre")}</DialogTitle>
           <DialogDescription>
-            {prenom} {nom} · session fermée après une période d’inactivité. Reconnectez-vous pour
-            revenir à cette page.
+            {t("securite.sessionExpiree.description", { nom: `${prenom} ${nom}` })}
           </DialogDescription>
         </DialogHeader>
         <form action={action} className="flex flex-col gap-4" noValidate>
@@ -70,17 +69,17 @@ function Contenu({ prenom, nom, email }: Props) {
           <input type="hidden" name="suite" value={suite} />
           <MessageFormulaire message={message} />
           <ChampMotDePasse
-            label="Mot de passe"
+            label={t("securite.connexion.motDePasse")}
             name="motDePasse"
             autoComplete="current-password"
-            placeholder="Votre mot de passe"
+            placeholder={t("securite.connexion.motDePasseAide")}
             autoFocus
             required
             error={etat.erreurs?.motDePasse}
           />
-          <BoutonEnvoi className="w-full">Se reconnecter</BoutonEnvoi>
+          <BoutonEnvoi className="w-full">{t("securite.code.seReconnecter")}</BoutonEnvoi>
           <p className="text-center text-xs text-fg-tertiary">
-            Si votre école l’exige, un code de vérification vous sera ensuite demandé.
+            {t("securite.sessionExpiree.codeEnsuite")}
           </p>
         </form>
         <Button
@@ -89,7 +88,7 @@ function Contenu({ prenom, nom, email }: Props) {
           loading={deconnexion}
           onClick={() => demarrer(() => deconnecter())}
         >
-          Se déconnecter
+          {t("utilisateur.seDeconnecter")}
         </Button>
       </DialogContent>
     </Dialog>

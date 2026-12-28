@@ -36,14 +36,14 @@ describe("schemaCompte", () => {
   it("exige le cycle ou le niveau quand le périmètre n'est pas l'école", () => {
     const [a] = valide.affectations;
     expect(erreurs({ ...valide, affectations: [{ ...a, perimetreId: "" }] })).toEqual({
-      "affectations.0.perimetreId": "Choisissez le cycle ou le niveau.",
+      "affectations.0.perimetreId": "validation.perimetreRequis",
     });
   });
 
   it("refuse une fin antérieure au début", () => {
     const [a] = valide.affectations;
     expect(erreurs({ ...valide, affectations: [{ ...a, fin: "2026-01-01" }] })).toEqual({
-      "affectations.0.fin": "La fin doit suivre le début.",
+      "affectations.0.fin": "validation.finApresDebut",
     });
   });
 

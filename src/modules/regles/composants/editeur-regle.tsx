@@ -597,7 +597,7 @@ export function EditeurRegle({
               </CardHeader>
               <CardContent className="flex flex-col gap-5">
                 <div
-                  className="flex flex-col gap-2 rounded-(--radius-card) bg-black/4 p-4 text-sm"
+                  className="flex flex-col gap-2 rounded-(--radius-card) bg-black/4 p-4 text-sm dark:bg-white/6"
                   aria-live="polite"
                 >
                   <p className="font-medium text-fg-primary">{lecture.titre}</p>
