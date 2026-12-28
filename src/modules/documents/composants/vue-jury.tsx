@@ -1,6 +1,11 @@
 "use client";
 
+import { useMemo } from "react";
+
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { useTranslations } from "next-intl";
+
+import { traduireConfig, useTexte } from "@/i18n/texte";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,26 +31,34 @@ import { formaterDate } from "@/lib/format";
 
 import { taux } from "../statistiques";
 import type { SeuilStatistiques, StatistiquesJury } from "../types";
-import { decimal, NOMBRE, pourcent } from "./format-statistiques";
+import { type FormatsStatistiques, useFormatsStatistiques } from "./format-statistiques";
 
 /** Issue des cas à délibérer ; les admis après rattrapage comptent parmi les admis. */
 const SERIES = {
-  admis: { label: "Admis", color: "var(--color-status-success)" },
-  sousCondition: { label: "Sous condition", color: "var(--color-status-warning)" },
-  bloque: { label: "Bloqué pour dette", color: "var(--color-badge-violet)" },
-  ajourne: { label: "Ajourné", color: "var(--color-status-danger)" },
-  aDeliberer: { label: "À délibérer", color: "var(--color-chart-2)" },
+  admis: { label: "ui.decisions.ADMIS", color: "var(--color-status-success)" },
+  sousCondition: { label: "ui.decisions.SOUS_CONDITION", color: "var(--color-status-warning)" },
+  bloque: { label: "ui.decisions.BLOQUE_POUR_DETTE", color: "var(--color-badge-violet)" },
+  ajourne: { label: "ui.decisions.AJOURNE", color: "var(--color-status-danger)" },
+  aDeliberer: { label: "ui.decisions.A_DELIBERER", color: "var(--color-chart-2)" },
 } satisfies ChartConfig;
 type Serie = keyof typeof SERIES;
 
 /** « 45 » ou « 45 / 50 » : seuils distincts des règles figées. */
-function valeurs(seuils: SeuilStatistiques[], cle: keyof SeuilStatistiques): string {
+function valeurs(
+  decimal: FormatsStatistiques["decimal"],
+  seuils: SeuilStatistiques[],
+  cle: keyof SeuilStatistiques,
+): string {
   const distincts = [...new Set(seuils.map((s) => s[cle]).filter((v) => v !== null))];
-  return distincts.length === 0 ? "—" : distincts.map(decimal).join(" / ");
+  return distincts.length === 0 ? "—" : distincts.map((v) => decimal(v)).join(" / ");
 }
 
 /** Onglet « Décisions du jury » (maquette « Statistiques – décisions du jury », décision 0031). */
 export function VueJury({ stats, fuseau }: { stats: StatistiquesJury; fuseau: string }) {
+  const t = useTranslations("documents.ecrans");
+  const texte = useTexte();
+  const { NOMBRE, pourcent, decimal } = useFormatsStatistiques();
+  const configSeries = useMemo(() => traduireConfig(texte, SERIES), [texte]);
   const plusieursAnnees = new Set(stats.casParNiveau.map((c) => c.annee)).size > 1;
   const barres = stats.casParNiveau
     .map((c) => {
@@ -63,61 +76,65 @@ export function VueJury({ stats, fuseau }: { stats: StatistiquesJury; fuseau: st
   const series = (Object.keys(SERIES) as Serie[]).filter((k) => barres.some((b) => b[k] > 0));
   const sansRelevement = stats.propositionsModifiees - stats.modifieesAvecRelevement;
   const natures = [
-    { libelle: "Avec relèvement d’une note d’EC", n: stats.modifieesAvecRelevement },
-    { libelle: "Sans relèvement de note", n: sansRelevement },
+    { libelle: t("avecRelevementNoteEc"), n: stats.modifieesAvecRelevement },
+    { libelle: t("sansRelevementNote"), n: sansRelevement },
   ];
 
   return (
     <>
       {stats.provisoire ? (
         <Alert variant="info">
-          <AlertDescription>
-            Chiffres provisoires : au moins une délibération de la sélection n’est pas clôturée.
-          </AlertDescription>
+          <AlertDescription>{t("chiffresProvisoiresMoinsDeliberation")}</AlertDescription>
         </Alert>
       ) : null}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           tone="brand"
           value={NOMBRE.format(stats.casADeliberer)}
-          label="Cas à délibérer"
-          hint={`${pourcent(taux(stats.casADeliberer, stats.deliberes))} des délibérés, statués en séance`}
+          label={t("casDeliberer")}
+          hint={t("deliberesStatuesSeance", {
+            pourcent: pourcent(taux(stats.casADeliberer, stats.deliberes)),
+          })}
         />
         <StatCard
           tone="success"
           value={NOMBRE.format(stats.propositionsConfirmees)}
-          label="Propositions confirmées"
-          hint={`${pourcent(taux(stats.propositionsConfirmees, stats.propositionsDefinitives))} des propositions définitives`}
+          label={t("propositionsConfirmees")}
+          hint={t("propositionsDefinitives", {
+            pourcent: pourcent(taux(stats.propositionsConfirmees, stats.propositionsDefinitives)),
+          })}
         />
         <StatCard
           tone="warning"
           value={NOMBRE.format(stats.propositionsModifiees)}
-          label="Propositions modifiées"
-          hint="chacune avec un motif obligatoire"
+          label={t("propositionsModifiees")}
+          hint={t("motifObligatoire")}
         />
         <StatCard
           value={NOMBRE.format(stats.relevements)}
-          label="Relèvements de note d’EC"
-          hint={`pour ${NOMBRE.format(stats.etudiantsReleves)} étudiant${stats.etudiantsReleves > 1 ? "s" : ""}`}
+          label={t("relevementsNoteEc")}
+          hint={t("pourEtudiants", { n: stats.etudiantsReleves })}
         />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
         <Card>
           <CardHeader>
-            <CardTitle>Décisions sur les cas à délibérer</CardTitle>
-            <CardDescription>
-              {NOMBRE.format(stats.casADeliberer)} étudiants proches du seuil, statués par le jury
-            </CardDescription>
+            <CardTitle>{t("decisionsCasDeliberer")}</CardTitle>
+            <CardDescription>{t("prochesSeuil", { n: stats.casADeliberer })}</CardDescription>
           </CardHeader>
           <CardContent>
             {barres.length === 0 ? (
-              <p className="text-sm text-fg-tertiary">Aucun cas à délibérer.</p>
+              <p className="text-sm text-fg-tertiary">{t("aucunCasDeliberer")}</p>
             ) : (
               <>
                 {/* La hauteur suit le nombre de délibérations ; ChartContainer garde son style. */}
                 <div style={{ height: Math.max(160, barres.length * 36 + 80) }}>
-                  <ChartContainer config={SERIES} className="aspect-auto h-full w-full" aria-hidden>
+                  <ChartContainer
+                    config={configSeries}
+                    className="aspect-auto h-full w-full"
+                    aria-hidden
+                  >
                     <BarChart data={barres} layout="vertical" margin={{ left: 8, right: 16 }}>
                       <CartesianGrid horizontal={false} />
                       <XAxis
@@ -151,13 +168,13 @@ export function VueJury({ stats, fuseau }: { stats: StatistiquesJury; fuseau: st
                   </ChartContainer>
                 </div>
                 <table className="sr-only">
-                  <caption>Décisions sur les cas à délibérer</caption>
+                  <caption>{t("decisionsCasDeliberer")}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">Délibération</th>
+                      <th scope="col">{t("deliberation")}</th>
                       {series.map((k) => (
                         <th key={k} scope="col">
-                          {SERIES[k].label}
+                          {configSeries[k].label}
                         </th>
                       ))}
                     </tr>
@@ -180,13 +197,13 @@ export function VueJury({ stats, fuseau }: { stats: StatistiquesJury; fuseau: st
 
         <Card>
           <CardHeader>
-            <CardTitle>Nature des modifications</CardTitle>
+            <CardTitle>{t("natureModifications")}</CardTitle>
             <CardDescription>
-              {NOMBRE.format(stats.propositionsModifiees)} propositions modifiées par le jury
+              {t("propositionsModifieesJury", { n: stats.propositionsModifiees })}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <ul className="flex flex-col gap-4" aria-label="Nature des modifications">
+            <ul className="flex flex-col gap-4" aria-label={t("natureModifications")}>
               {natures.map(({ libelle, n }) => {
                 const p = taux(n, stats.propositionsModifiees);
                 return (
@@ -203,30 +220,27 @@ export function VueJury({ stats, fuseau }: { stats: StatistiquesJury; fuseau: st
                 );
               })}
             </ul>
-            <p className="text-xs text-fg-tertiary">
-              Chaque modification porte un motif obligatoire, consigné au journal d’audit avec son
-              auteur et l’heure.
-            </p>
+            <p className="text-xs text-fg-tertiary">{t("chaqueModificationPorteMotif")}</p>
           </CardContent>
         </Card>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Seuil limite par délibération</CardTitle>
-          <CardDescription>Seuils des règles figées et cas examinés en séance</CardDescription>
+          <CardTitle>{t("seuilLimiteDeliberation")}</CardTitle>
+          <CardDescription>{t("seuilsReglesFigeesCas")}</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Délibération</TableHead>
-                <TableHead>Président du jury</TableHead>
-                <TableHead className="text-right">Seuil</TableHead>
-                <TableHead className="text-right">Seuil limite</TableHead>
-                <TableHead className="text-right">Cas examinés</TableHead>
-                <TableHead className="text-right">Admis par le jury</TableHead>
-                <TableHead>Clôturée le</TableHead>
+                <TableHead>{t("deliberation")}</TableHead>
+                <TableHead>{t("presidentJury")}</TableHead>
+                <TableHead className="text-right">{t("seuil")}</TableHead>
+                <TableHead className="text-right">{t("seuilLimite")}</TableHead>
+                <TableHead className="text-right">{t("casExamines")}</TableHead>
+                <TableHead className="text-right">{t("admisJury")}</TableHead>
+                <TableHead>{t("cloturee")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -237,10 +251,10 @@ export function VueJury({ stats, fuseau }: { stats: StatistiquesJury; fuseau: st
                   </TableCell>
                   <TableCell>{d.president ?? "—"}</TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {valeurs(d.seuils, "seuil")}
+                    {valeurs(decimal, d.seuils, "seuil")}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {valeurs(d.seuils, "seuilLimite")}
+                    {valeurs(decimal, d.seuils, "seuilLimite")}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{d.casExamines}</TableCell>
                   <TableCell className="text-right tabular-nums">{d.admisParLeJury}</TableCell>
@@ -252,7 +266,7 @@ export function VueJury({ stats, fuseau }: { stats: StatistiquesJury; fuseau: st
             </TableBody>
           </Table>
           <p className="mt-3 text-xs text-fg-tertiary">
-            {stats.deliberations.length} délibération{stats.deliberations.length > 1 ? "s" : ""}
+            {t("nDeliberations", { n: stats.deliberations.length })}
           </p>
         </CardContent>
       </Card>

@@ -103,7 +103,7 @@ describe("VueRattrapage", () => {
     expect(screen.getByText("75,0 %")).toBeInTheDocument();
     expect(screen.getByText("9 sur 12 UE présentées")).toBeInTheDocument();
     expect(screen.getByText("+5,7")).toBeInTheDocument();
-    expect(screen.getByText(/3 situation\(s\) calculée\(s\) avant/)).toBeInTheDocument();
+    expect(screen.getByText(/3 situations calculées avant/)).toBeInTheDocument();
     const issue = screen.getByRole("list", { name: "Issue du rattrapage" });
     expect(within(issue).getAllByRole("listitem")).toHaveLength(3);
     const avantApres = screen.getByRole("table", {

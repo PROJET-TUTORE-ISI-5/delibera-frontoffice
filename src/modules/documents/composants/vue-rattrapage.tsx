@@ -1,9 +1,14 @@
 "use client";
 
+import { useMemo } from "react";
+
 import { Bar, BarChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from "recharts";
+import { useTranslations } from "next-intl";
+
+import { traduireConfig, useTexte } from "@/i18n/texte";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { DECISION_STATES, DecisionBadge } from "@/components/ui/badge";
+import { DecisionBadge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   type ChartConfig,
@@ -27,11 +32,11 @@ import type { EtatDecision } from "@/modules/deliberation/types";
 
 import { taux } from "../statistiques";
 import type { StatistiquesRattrapage } from "../types";
-import { decimal, NOMBRE, pourcent } from "./format-statistiques";
+import { useFormatsStatistiques } from "./format-statistiques";
 
 const SERIES = {
-  avant: { label: "Avant rattrapage", color: "var(--color-chart-2)" },
-  apres: { label: "Après rattrapage", color: "var(--color-brand-blue)" },
+  avant: { label: "documents.ecrans.series.avant", color: "var(--color-chart-2)" },
+  apres: { label: "documents.ecrans.series.apres", color: "var(--color-brand-blue)" },
 } satisfies ChartConfig;
 
 const ISSUE: { etat: EtatDecision; ton: "success" | "warning" | "danger" }[] = [
@@ -48,6 +53,10 @@ const UES_AFFICHEES = 10;
 
 /** Onglet « UE et rattrapage » (maquette « Statistiques – UE et rattrapage », décision 0031). */
 export function VueRattrapage({ stats }: { stats: StatistiquesRattrapage }) {
+  const t = useTranslations("documents.ecrans");
+  const texte = useTexte();
+  const { NOMBRE, pourcent, decimal } = useFormatsStatistiques();
+  const configSeries = useMemo(() => traduireConfig(texte, SERIES), [texte]);
   const avecRattrapage = stats.parNiveau.filter((n) => n.etudiantsAuRattrapage > 0);
   const plusieursAnnees = new Set(stats.parNiveau.map((n) => n.annee)).size > 1;
   const barres = avecRattrapage.map((n) => ({
@@ -64,17 +73,13 @@ export function VueRattrapage({ stats }: { stats: StatistiquesRattrapage }) {
     <>
       {stats.provisoire ? (
         <Alert variant="info">
-          <AlertDescription>
-            Chiffres provisoires : au moins une délibération de la sélection n’est pas clôturée.
-          </AlertDescription>
+          <AlertDescription>{t("chiffresProvisoiresMoinsDeliberation")}</AlertDescription>
         </Alert>
       ) : null}
       {stats.situationsNonRenseignees > 0 ? (
         <Alert variant="warning">
           <AlertDescription>
-            {NOMBRE.format(stats.situationsNonRenseignees)} situation(s) calculée(s) avant
-            l’enregistrement des résultats de session normale : elles ne comptent pas dans
-            l’avant/après. Un recalcul les complète.
+            {t("situationsNonRenseignees", { n: stats.situationsNonRenseignees })}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -82,44 +87,51 @@ export function VueRattrapage({ stats }: { stats: StatistiquesRattrapage }) {
         <StatCard
           tone="warning"
           value={NOMBRE.format(stats.etudiantsAuRattrapage)}
-          label="Étudiants au rattrapage"
-          hint={`${pourcent(taux(stats.etudiantsAuRattrapage, stats.deliberes))} des délibérés`}
+          label={t("etudiantsRattrapage")}
+          hint={t("deliberes2", {
+            pourcent: pourcent(taux(stats.etudiantsAuRattrapage, stats.deliberes)),
+          })}
         />
         <StatCard
           tone="success"
           value={pourcent(taux(stats.uesValidees, stats.uesPresentees))}
-          label="UE validées au rattrapage"
-          hint={`${NOMBRE.format(stats.uesValidees)} sur ${NOMBRE.format(stats.uesPresentees)} UE présentées`}
+          label={t("ueValideesRattrapage")}
+          hint={t("uePresentees", {
+            uesValidees: NOMBRE.format(stats.uesValidees),
+            uesPresentees: NOMBRE.format(stats.uesPresentees),
+          })}
         />
         <StatCard
           tone="brand"
           value={NOMBRE.format(stats.admisGraceAuRattrapage)}
-          label="Admis grâce au rattrapage"
-          hint="non admis en session normale"
+          label={t("admisGraceRattrapage")}
+          hint={t("nonAdmisSessionNormale")}
         />
         <StatCard
           value={
             stats.creditsGagnesMoyenne === null ? "—" : `+${decimal(stats.creditsGagnesMoyenne)}`
           }
-          label="Crédits gagnés en moyenne"
-          hint="par étudiant passé au rattrapage"
+          label={t("creditsGagnesMoyenne")}
+          hint={t("parEtudiantRattrapage")}
         />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
         <Card>
           <CardHeader>
-            <CardTitle>Crédits annuels avant et après rattrapage</CardTitle>
-            <CardDescription>
-              Moyenne des étudiants passés au rattrapage, par niveau
-            </CardDescription>
+            <CardTitle>{t("creditsAnnuelsAvantApres")}</CardTitle>
+            <CardDescription>{t("moyenneEtudiantsPassesRattrapage")}</CardDescription>
           </CardHeader>
           <CardContent>
             {barres.length === 0 ? (
-              <p className="text-sm text-fg-tertiary">Aucun étudiant au rattrapage.</p>
+              <p className="text-sm text-fg-tertiary">{t("aucunEtudiantRattrapage")}</p>
             ) : (
               <>
-                <ChartContainer config={SERIES} className="aspect-auto h-72 w-full" aria-hidden>
+                <ChartContainer
+                  config={configSeries}
+                  className="aspect-auto h-72 w-full"
+                  aria-hidden
+                >
                   <BarChart data={barres} margin={{ left: -8, right: 8, top: 16 }}>
                     <CartesianGrid vertical={false} />
                     <XAxis dataKey="libelle" tickLine={false} axisLine={false} />
@@ -140,7 +152,7 @@ export function VueRattrapage({ stats }: { stats: StatistiquesRattrapage }) {
                         stroke="var(--color-fg-primary)"
                         strokeDasharray="4 4"
                         label={{
-                          value: `Seuil annuel : ${decimal(seuil)} crédits`,
+                          value: t("seuilAnnuelCredits", { decimal: decimal(seuil) }),
                           position: "insideBottomLeft",
                           fontSize: 12,
                           fill: "var(--color-fg-primary)",
@@ -150,12 +162,12 @@ export function VueRattrapage({ stats }: { stats: StatistiquesRattrapage }) {
                   </BarChart>
                 </ChartContainer>
                 <table className="sr-only">
-                  <caption>Crédits annuels moyens avant et après rattrapage</caption>
+                  <caption>{t("creditsAnnuelsMoyensAvant")}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">Niveau</th>
-                      <th scope="col">Avant rattrapage</th>
-                      <th scope="col">Après rattrapage</th>
+                      <th scope="col">{t("niveau")}</th>
+                      <th scope="col">{t("avantRattrapage")}</th>
+                      <th scope="col">{t("apresRattrapage")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -175,16 +187,16 @@ export function VueRattrapage({ stats }: { stats: StatistiquesRattrapage }) {
 
         <Card>
           <CardHeader>
-            <CardTitle>Issue du rattrapage</CardTitle>
+            <CardTitle>{t("issueRattrapage")}</CardTitle>
             <CardDescription>
-              {NOMBRE.format(stats.etudiantsAuRattrapage)} étudiants passés au rattrapage
+              {t("etudiantsPassesRattrapage", { n: stats.etudiantsAuRattrapage })}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {issue.length === 0 ? (
-              <p className="text-sm text-fg-tertiary">Aucun étudiant au rattrapage.</p>
+              <p className="text-sm text-fg-tertiary">{t("aucunEtudiantRattrapage")}</p>
             ) : (
-              <ul className="flex flex-col gap-4" aria-label="Issue du rattrapage">
+              <ul className="flex flex-col gap-4" aria-label={t("issueRattrapage")}>
                 {issue.map(({ etat, ton }) => {
                   const n = stats.issue[etat] ?? 0;
                   const p = taux(n, stats.etudiantsAuRattrapage);
@@ -200,7 +212,9 @@ export function VueRattrapage({ stats }: { stats: StatistiquesRattrapage }) {
                       <Progress
                         value={p ?? 0}
                         tone={ton}
-                        aria-label={`Part des ${DECISION_STATES[etat].label.toLowerCase()}`}
+                        aria-label={t("partDes", {
+                          decision: texte(`ui.decisions.${etat}`).toLowerCase(),
+                        })}
                       />
                     </li>
                   );
@@ -208,8 +222,7 @@ export function VueRattrapage({ stats }: { stats: StatistiquesRattrapage }) {
               </ul>
             )}
             <p className="text-xs text-fg-tertiary">
-              Dont {NOMBRE.format(stats.issue.ADMIS_APRES_RATTRAPAGE ?? 0)} admis grâce au
-              rattrapage : ils n’atteignaient pas les conditions de passage en session normale.
+              {t("dontAdmisGrace", { n: stats.issue.ADMIS_APRES_RATTRAPAGE ?? 0 })}
             </p>
           </CardContent>
         </Card>
@@ -217,11 +230,11 @@ export function VueRattrapage({ stats }: { stats: StatistiquesRattrapage }) {
 
       <Card>
         <CardHeader>
-          <CardTitle>UE les moins validées en session normale</CardTitle>
+          <CardTitle>{t("ueMoinsValideesSession")}</CardTitle>
           <CardDescription>
-            Taux de validation avant et après rattrapage
+            {t("tauxValidationAvantApres")}
             {stats.ues.length > UES_AFFICHEES
-              ? ` · ${UES_AFFICHEES} UE sur ${stats.ues.length}`
+              ? t("ueSur", { affichees: UES_AFFICHEES, total: stats.ues.length })
               : ""}
           </CardDescription>
         </CardHeader>
@@ -229,13 +242,13 @@ export function VueRattrapage({ stats }: { stats: StatistiquesRattrapage }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Code</TableHead>
-                <TableHead>Unité d’enseignement</TableHead>
-                <TableHead>Niveau</TableHead>
-                <TableHead className="text-right">Crédits</TableHead>
-                <TableHead className="text-right">Présentés au rattrapage</TableHead>
-                <TableHead>Validée en session normale</TableHead>
-                <TableHead>Validée après rattrapage</TableHead>
+                <TableHead>{t("code")}</TableHead>
+                <TableHead>{t("uniteEnseignement")}</TableHead>
+                <TableHead>{t("niveau")}</TableHead>
+                <TableHead className="text-right">{t("credits")}</TableHead>
+                <TableHead className="text-right">{t("presentesRattrapage")}</TableHead>
+                <TableHead>{t("valideeSessionNormale")}</TableHead>
+                <TableHead>{t("valideeApresRattrapage")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -265,6 +278,7 @@ export function VueRattrapage({ stats }: { stats: StatistiquesRattrapage }) {
 }
 
 function Taux({ valeur, ton }: { valeur: number | null; ton: "warning" | "success" }) {
+  const { pourcent } = useFormatsStatistiques();
   return (
     <div className="flex items-center gap-3">
       <Progress value={valeur ?? 0} tone={ton} className="w-24" aria-hidden />

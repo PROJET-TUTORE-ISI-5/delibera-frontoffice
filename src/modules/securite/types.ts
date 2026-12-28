@@ -325,8 +325,14 @@ export const MOI_FICTIF: Moi = {
   autresEcoles: [],
 };
 
-/** Libellé du rôle principal, affiché sous le nom dans la barre supérieure. */
+/**
+ * Libellé du rôle principal, affiché sous le nom dans la barre supérieure : nom du rôle donné par
+ * l'école, ou clé du catalogue à traduire (`lireTexte`, décision 0019).
+ */
 export function libelleRole(moi: Moi): string {
-  if (!moi.ecole) return "Administrateur de la plateforme";
-  return moi.affectations[0]?.role ?? (moi.jurys.length > 0 ? "Membre du jury" : "Utilisateur");
+  if (!moi.ecole) return "securite.profils.plateforme";
+  return (
+    moi.affectations[0]?.role ??
+    (moi.jurys.length > 0 ? "securite.profils.membreJury" : "securite.profils.utilisateur")
+  );
 }

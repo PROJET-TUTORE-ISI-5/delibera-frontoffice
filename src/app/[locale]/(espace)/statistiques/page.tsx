@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { ExigerPermission } from "@/components/espace/acces";
@@ -20,21 +21,23 @@ import type { FiltresStatistiques, VueStatistiques } from "@/modules/documents/t
 import { lireAnnees, lireFilieres, lireNiveaux } from "@/modules/referentiel/serveur";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Statistiques" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("commun.pages"))("statistiques") };
+}
 
 /**
  * M8 – CU10 : statistiques des délibérations pré-délibérées accessibles avec STATS_CONSULTER
  * (rôle sur le niveau, ou présidence du jury), sans donnée nominative ; export XLSX. Trois
  * onglets (`?vue=`) : vue d'ensemble, UE et rattrapage, décisions du jury (décision 0031 de l'API).
  */
-export default function PageStatistiques({ searchParams }: PageProps<"/[locale]/statistiques">) {
+export default async function PageStatistiques({
+  searchParams,
+}: PageProps<"/[locale]/statistiques">) {
+  const t = await getTranslations("commun.pages");
   return (
     <PageContainer>
       <div className="flex flex-col gap-6">
-        <PageHeader
-          title="Statistiques"
-          description="Délibérations pré-délibérées · indicateurs par niveau, filière et année"
-        />
+        <PageHeader title={t("statistiques")} description={t("statistiquesDetail")} />
         <Suspense fallback={<Squelette />}>
           <ExigerPermission permissions={["STATS_CONSULTER"]} jury>
             <Contenu searchParams={searchParams} />
