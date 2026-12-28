@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-/** Libellés du menu ; français par défaut, traduits par l'application (décision 0018 du client web). */
+/** Libellés du menu ; français par défaut, traduits par l'application (décision 0019 du client web). */
 type NavUserLabels = { profile: string; theme: string; logout: string };
 
 const LABELS_PAR_DEFAUT: NavUserLabels = {

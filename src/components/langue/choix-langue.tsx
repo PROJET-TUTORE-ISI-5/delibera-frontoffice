@@ -15,7 +15,7 @@ import { estLangue, LANGUES, NOM_LANGUE } from "@/i18n/langues";
 import { cn } from "@/lib/utils";
 
 /**
- * Sélecteur de la langue de l'interface (décision 0018). Chaque langue est nommée dans sa propre
+ * Sélecteur de la langue de l'interface (décision 0019). Chaque langue est nommée dans sa propre
  * langue (« English », « Français ») : on la reconnaît même sans comprendre la langue affichée.
  */
 export function ChoixLangue({ className }: { className?: string }) {

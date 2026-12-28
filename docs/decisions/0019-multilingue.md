@@ -1,4 +1,4 @@
-# 0018 – Interface en français et en anglais
+# 0019 – Interface en français et en anglais
 
 - **Date** : 27/12/2026
 - **Module** : `src/i18n`, `src/messages`, `src/proxy.ts`, `src/app/[locale]`

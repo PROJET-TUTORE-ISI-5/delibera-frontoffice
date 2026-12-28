@@ -8,7 +8,7 @@ export type ErreurATraduire = Pick<ProblemDetail, "code" | "status" | "detail">;
 type Traducteur = ReturnType<typeof useTranslations<"erreursApi">>;
 
 /**
- * Message d'une erreur de l'API dans la langue de l'interface (décision 0018), toujours à partir
+ * Message d'une erreur de l'API dans la langue de l'interface (décision 0019), toujours à partir
  * du `code` (AGENT.md §7.3) : traduction du code ; sinon le `detail` de l'API (en français) ;
  * sinon le message générique du statut.
  */

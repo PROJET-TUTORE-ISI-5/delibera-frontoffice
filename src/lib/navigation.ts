@@ -25,7 +25,7 @@ import {
 } from "./permissions";
 import { ROUTES } from "./routes";
 
-/** Clé du libellé dans le catalogue de messages (navigation.elements, décision 0018). */
+/** Clé du libellé dans le catalogue de messages (navigation.elements, décision 0019). */
 export type CleElementNavigation = keyof typeof messages.navigation.elements;
 
 /** Clé du libellé d'un groupe (navigation.groupes). */

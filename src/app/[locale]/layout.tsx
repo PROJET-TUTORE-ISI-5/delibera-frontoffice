@@ -9,9 +9,10 @@ import "../globals.css";
 import { Fournisseurs } from "@/components/fournisseurs";
 import { Toaster } from "@/components/ui/toast";
 import { estLangue, LANGUES } from "@/i18n/langues";
+import { SCRIPT_THEME } from "@/lib/theme/theme";
 
 /**
- * Layout racine, sous le segment [locale] que le proxy pose en interne (décision 0018) : l'URL
+ * Layout racine, sous le segment [locale] que le proxy pose en interne (décision 0019) : l'URL
  * visible reste sans langue. Les deux langues sont connues à la construction.
  */
 export function generateStaticParams() {
@@ -35,7 +36,11 @@ export default async function RacineLayout({ children, params }: LayoutProps<"/[
   const { locale } = await params;
   if (!estLangue(locale)) notFound();
   return (
-    <html lang={locale} className="h-full">
+    // suppressHydrationWarning : le script du thème pose la classe `dark` avant React (fiche 0018).
+    <html lang={locale} className="h-full" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_THEME }} />
+      </head>
       <body className="min-h-full">
         <NextIntlClientProvider>
           <Fournisseurs>{children}</Fournisseurs>

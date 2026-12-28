@@ -21,7 +21,7 @@ function variables(message: string): string[] {
   return [...new Set([...message.matchAll(/\{\s*(\w+)\s*[,}]/g)].map((m) => m[1]!))].sort();
 }
 
-describe("catalogues de messages (décision 0018)", () => {
+describe("catalogues de messages (décision 0019)", () => {
   const francais = feuilles(fr);
   const anglais = feuilles(en);
 

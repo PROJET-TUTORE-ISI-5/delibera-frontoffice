@@ -193,7 +193,7 @@ function LigneCondition({
     >
       <span
         aria-hidden
-        className="flex size-6 items-center justify-center rounded-full bg-black/6 text-xs text-fg-secondary lg:mt-1.5"
+        className="flex size-6 items-center justify-center rounded-full bg-black/6 text-xs text-fg-secondary lg:mt-1.5 dark:bg-white/10"
       >
         {numero}
       </span>

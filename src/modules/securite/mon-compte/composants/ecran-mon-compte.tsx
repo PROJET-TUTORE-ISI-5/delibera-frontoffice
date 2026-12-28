@@ -19,6 +19,7 @@ import { libellePeriode } from "../../utilisateurs/libelles";
 import type { SessionReponse } from "../types";
 import { DialogueApplication } from "./dialogue-application";
 import { DialogueMotDePasse } from "./dialogue-mot-de-passe";
+import { ChoixTheme } from "./choix-theme";
 import { ListeSessions } from "./liste-sessions";
 
 /** Ligne « libellé – valeur » d'une carte (List/Élément de la maquette). */
@@ -61,7 +62,8 @@ const QUALITES = { PRESIDENT: "Président du jury", MEMBRE: "Membre du jury" } a
 /**
  * « Mon compte » (SPEC.md § 3.3 bis, maquette Figma « Mon compte ») : informations en lecture
  * seule, rôles et jurys ; mot de passe, application d'authentification et sessions ouvertes, avec
- * leurs actions. Les données viennent de GET /moi et GET /moi/sessions.
+ * leurs actions ; apparence (thème, fiche 0018). Les données viennent de GET /moi et
+ * GET /moi/sessions ; le thème, du navigateur.
  */
 export function EcranMonCompte({
   moi,
@@ -99,7 +101,7 @@ export function EcranMonCompte({
           </Breadcrumb>
         }
         title="Mon compte"
-        description="Vos informations, votre mot de passe, votre application d’authentification et vos sessions ouvertes"
+        description="Vos informations, votre mot de passe, votre application d’authentification, vos sessions ouvertes et l’apparence"
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -160,6 +162,10 @@ export function EcranMonCompte({
                 ))
               )}
             </dl>
+          </Carte>
+
+          <Carte titre="Apparence" description="Retenue dans ce navigateur seulement.">
+            <ChoixTheme />
           </Carte>
         </div>
 

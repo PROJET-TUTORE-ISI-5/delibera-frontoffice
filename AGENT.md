@@ -185,7 +185,7 @@ src/modules/<module>/
 - Fichiers et dossiers en minuscules avec des tirets : `tableau-deliberation.tsx`, `use-situations.ts`. Composants en PascalCase : `TableauDeliberation`. Hooks : `useSituations`.
 - Segments d'URL en français, en minuscules avec des tirets : `/deliberations/[id]/dossiers/[situationId]`.
 - Commentaires et messages de commit : **en français**.
-- **Textes d'interface : jamais en dur**, toujours dans `src/messages/fr.json` et `en.json` (même arbre de clés), lus avec `useTranslations` / `getTranslations` ; dates et notes avec `useFormatage` / `lireFormatage` (décision 0018). Le français reste la langue de référence. Citez la référence quand elle existe : « CU06 », « algorithme A6 », « BNF12 ».
+- **Textes d'interface : jamais en dur**, toujours dans `src/messages/fr.json` et `en.json` (même arbre de clés), lus avec `useTranslations` / `getTranslations` ; dates et notes avec `useFormatage` / `lireFormatage` (décision 0019). Le français reste la langue de référence. Citez la référence quand elle existe : « CU06 », « algorithme A6 », « BNF12 ».
 
 ### 7.2. Composants
 

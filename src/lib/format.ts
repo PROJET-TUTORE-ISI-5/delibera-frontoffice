@@ -4,7 +4,7 @@
  * tableaux, dates stockées en UTC et affichées dans le fuseau de l'école.
  * Aucun calcul de note ne se fait dans le client : l'API renvoie des valeurs déjà arrondies.
  *
- * La mise en forme suit la langue de l'interface (décision 0018) : `creerFormatage(langue)`, ou
+ * La mise en forme suit la langue de l'interface (décision 0019) : `creerFormatage(langue)`, ou
  * `useFormatage()` / `lireFormatage()` (src/i18n/formatage.ts). Les fonctions exportées seules
  * restent en français.
  */

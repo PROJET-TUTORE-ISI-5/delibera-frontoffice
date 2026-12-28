@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
 import { estErreurApi } from "@/lib/api/probleme";
+import { SuiviTheme } from "@/lib/theme/use-theme";
 
 /**
  * Fournisseurs côté navigateur : cache des données serveur (TanStack Query, cahier de conception
@@ -26,5 +27,10 @@ export function Fournisseurs({ children }: { children: ReactNode }) {
         },
       }),
   );
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <SuiviTheme />
+      {children}
+    </QueryClientProvider>
+  );
 }
