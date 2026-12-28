@@ -9,7 +9,7 @@ import { traduireMessage, type TraducteurLibre } from "./cles";
 import { traduireErreur } from "./erreurs";
 
 /**
- * Traductions dans une Server Function (décision 0018) : la langue y est relue dans le cookie
+ * Traductions dans une Server Function (décision 0019) : la langue y est relue dans le cookie
  * (src/i18n/request.ts), les messages renvoyés au formulaire sont donc déjà traduits.
  */
 

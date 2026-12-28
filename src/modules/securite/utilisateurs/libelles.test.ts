@@ -23,8 +23,11 @@ const f = formatage();
 const libellePerimetre = (a: Parameters<typeof perimetre>[1]) => perimetre(t, a);
 const libellePeriode = (a: Parameters<typeof periode>[2], fuseau?: string) =>
   periode(t, f, a, fuseau);
-const libelleDerniereConnexion = (iso: string | null | undefined, maintenant: Date, fuseau?: string) =>
-  derniereConnexion(t, f, iso, maintenant, fuseau);
+const libelleDerniereConnexion = (
+  iso: string | null | undefined,
+  maintenant: Date,
+  fuseau?: string,
+) => derniereConnexion(t, f, iso, maintenant, fuseau);
 
 const FUSEAU = "Africa/Douala";
 

@@ -153,7 +153,9 @@ export function EditeurRole({
 
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-0.5">
-            <h3 className="text-sm font-medium text-fg-primary">{t("securite.roles.permissions")}</h3>
+            <h3 className="text-sm font-medium text-fg-primary">
+              {t("securite.roles.permissions")}
+            </h3>
             <p className="text-xs text-fg-tertiary">
               {compteurPermissions(libre, nombreAccordees, total)}{" "}
               {t("securite.roles.reservee", { code: PERMISSION_PLATEFORME })}
@@ -180,9 +182,7 @@ export function EditeurRole({
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border-divider pt-4">
         <div>
           {lectureSeule ? (
-            <p className="text-xs text-fg-tertiary">
-              {t("securite.roles.lectureSeule")}
-            </p>
+            <p className="text-xs text-fg-tertiary">{t("securite.roles.lectureSeule")}</p>
           ) : role ? (
             <Button type="button" variant="ghost-muted" onClick={onSupprimer} disabled={enCours}>
               <Trash2 />

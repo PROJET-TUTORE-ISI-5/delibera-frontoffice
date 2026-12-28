@@ -110,7 +110,9 @@ export function ParcoursActivationApplication({ onTermine }: { onTermine: () => 
       <DialogHeader>
         <DialogTitle>{t("securite.monCompte.application.activerTitre")}</DialogTitle>
         <DialogDescription>
-          {nouvelle ? t("securite.monCompte.application.activerScanner") : t("securite.monCompte.application.activerAide")}
+          {nouvelle
+            ? t("securite.monCompte.application.activerScanner")
+            : t("securite.monCompte.application.activerAide")}
         </DialogDescription>
       </DialogHeader>
       <MessageFormulaire message={etat.message} />
@@ -143,7 +145,9 @@ export function ParcoursActivationApplication({ onTermine }: { onTermine: () => 
           loading={enCours}
           disabled={(nouvelle !== undefined && code.length !== 6) || enCours}
         >
-          {nouvelle ? t("securite.monCompte.application.enregistrerApplication") : t("securite.monCompte.application.afficherQr")}
+          {nouvelle
+            ? t("securite.monCompte.application.enregistrerApplication")
+            : t("securite.monCompte.application.afficherQr")}
         </Button>
       </DialogFooter>
     </form>
@@ -180,11 +184,16 @@ export function ParcoursChangementApplication({ onTermine }: { onTermine: () => 
       <DialogHeader>
         <DialogTitle>{t("securite.monCompte.application.changer")}</DialogTitle>
         <DialogDescription>
-          {nouvelle ? t("securite.monCompte.application.changerScanner") : t("securite.monCompte.application.changerAide")}
+          {nouvelle
+            ? t("securite.monCompte.application.changerScanner")
+            : t("securite.monCompte.application.changerAide")}
         </DialogDescription>
       </DialogHeader>
       <Stepper
-        steps={[{ title: t("securite.monCompte.application.etapeActuelle") }, { title: t("securite.monCompte.application.etapeNouvelle") }]}
+        steps={[
+          { title: t("securite.monCompte.application.etapeActuelle") },
+          { title: t("securite.monCompte.application.etapeNouvelle") },
+        ]}
         current={nouvelle ? 1 : 0}
         aria-label={t("securite.monCompte.application.etapes")}
       />
@@ -195,7 +204,11 @@ export function ParcoursChangementApplication({ onTermine }: { onTermine: () => 
       <div className="flex flex-col gap-1.5">
         <SaisieCode
           key={nouvelle ? "nouvelle" : "actuelle"}
-          libelle={nouvelle ? t("securite.monCompte.application.codeNouvelle") : t("securite.monCompte.application.codeActuelle")}
+          libelle={
+            nouvelle
+              ? t("securite.monCompte.application.codeNouvelle")
+              : t("securite.monCompte.application.codeActuelle")
+          }
           valeur={code}
           onChange={setCode}
           erreur={code.length === 0 ? etat.erreurs?.code : undefined}
@@ -217,7 +230,9 @@ export function ParcoursChangementApplication({ onTermine }: { onTermine: () => 
           loading={enCours}
           disabled={code.length !== 6 || enCours}
         >
-          {nouvelle ? t("securite.monCompte.application.enregistrerNouvelle") : t("commun.continuer")}
+          {nouvelle
+            ? t("securite.monCompte.application.enregistrerNouvelle")
+            : t("commun.continuer")}
         </Button>
       </DialogFooter>
     </form>

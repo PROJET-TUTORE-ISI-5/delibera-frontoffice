@@ -24,11 +24,7 @@ export default function PagePlusDAcces() {
   const t = useTranslations("securite.plusDAcces");
   return (
     <div className="flex flex-col gap-5">
-      <EnTeteEcran
-        titre={t("titre")}
-        icone={<KeyRound />}
-        ton="avertissement"
-      >
+      <EnTeteEcran titre={t("titre")} icone={<KeyRound />} ton="avertissement">
         <p>{t("introduction")}</p>
       </EnTeteEcran>
       <Alert variant="info">

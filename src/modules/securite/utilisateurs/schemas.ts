@@ -18,10 +18,7 @@ export const schemaAffectation = z
     typePerimetre: z.enum(["ECOLE", "CYCLE", "NIVEAU"]),
     perimetreId: z.string(),
     debut: z.string().regex(DATE_ISO, { error: "validation.debutFormat" }),
-    fin: z.union([
-      z.literal(""),
-      z.string().regex(DATE_ISO, { error: "validation.finFormat" }),
-    ]),
+    fin: z.union([z.literal(""), z.string().regex(DATE_ISO, { error: "validation.finFormat" })]),
   })
   .refine((a) => a.typePerimetre === "ECOLE" || a.perimetreId !== "", {
     error: "validation.perimetreRequis",

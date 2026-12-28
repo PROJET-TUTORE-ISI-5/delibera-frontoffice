@@ -5,7 +5,7 @@ import { cleMessage } from "@/i18n/cles";
 /**
  * Validation des formulaires du module M1, côté navigateur (confort) et côté Server Function
  * (sécurité). Les règles métier restent vérifiées par l'API : ces schémas n'en ajoutent pas.
- * Les messages sont des clés du catalogue (« validation », décision 0018), traduites à l'affichage.
+ * Les messages sont des clés du catalogue (« validation », décision 0019), traduites à l'affichage.
  */
 
 /** BNF05 : 10 caractères au minimum (valeur configurable côté API ; ce minimum n'est qu'un confort). */

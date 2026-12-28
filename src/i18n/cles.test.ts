@@ -7,7 +7,7 @@ import { cleMessage, traduireMessage, type TraducteurLibre } from "./cles";
 
 const t = createTranslator({ locale: "en", messages: en }) as unknown as TraducteurLibre;
 
-describe("clés de message (décision 0018)", () => {
+describe("clés de message (décision 0019)", () => {
   it("traduit une clé du catalogue, variables comprises", () => {
     expect(traduireMessage(t, cleMessage("commun.version", { version: "1.2" }))).toBe(
       "Version 1.2",

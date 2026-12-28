@@ -1,6 +1,6 @@
 /**
  * Messages produits loin de l'affichage (schémas zod, fonctions pures) : ils portent une clé du
- * catalogue, avec ses variables, et sont traduits là où l'on connaît la langue (décision 0018).
+ * catalogue, avec ses variables, et sont traduits là où l'on connaît la langue (décision 0019).
  * Un texte qui n'est pas une clé connue s'affiche tel quel.
  */
 

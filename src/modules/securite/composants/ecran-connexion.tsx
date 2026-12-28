@@ -70,9 +70,7 @@ export function EcranConnexion({
           </AlertDescription>
         </Alert>
       ) : null}
-      {issue?.type === "echec" ? (
-        <MessageFormulaire message={t("connexion.googleEchec")} />
-      ) : null}
+      {issue?.type === "echec" ? <MessageFormulaire message={t("connexion.googleEchec")} /> : null}
 
       <form action={action} className="flex flex-col gap-4" noValidate>
         <input type="hidden" name="suite" value={suite} />

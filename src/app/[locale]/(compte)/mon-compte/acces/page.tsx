@@ -31,11 +31,7 @@ export default function PageVosAcces({ searchParams }: PageProps<"/[locale]/mon-
             title: t(`etapes.${cle}`),
           }));
           return (
-            <Stepper
-              steps={liste}
-              current={liste.length - 1}
-              aria-label={t("etapes.libelle")}
-            />
+            <Stepper steps={liste} current={liste.length - 1} aria-label={t("etapes.libelle")} />
           );
         })}
       </Suspense>

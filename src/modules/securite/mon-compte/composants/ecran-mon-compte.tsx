@@ -11,7 +11,8 @@ import {
 import { ChoixLangue } from "@/components/langue/choix-langue";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { formaterDate } from "@/lib/format";
+import type { TraducteurLibre } from "@/i18n/cles";
+import { useFormatage } from "@/i18n/formatage";
 
 import { libellePerimetre } from "../../composants/liste-acces";
 import type { Moi } from "../../types";
@@ -57,8 +58,6 @@ function Carte({
   );
 }
 
-const QUALITES = { PRESIDENT: "Président du jury", MEMBRE: "Membre du jury" } as const;
-
 /**
  * « Mon compte » (SPEC.md § 3.3 bis, maquette Figma « Mon compte ») : informations en lecture
  * seule, rôles et jurys ; mot de passe, application d'authentification et sessions ouvertes, avec
@@ -75,7 +74,11 @@ export function EcranMonCompte({
   /** Instant de l'affichage (ISO), pour « aujourd’hui » et « hier » dans les sessions. */
   maintenant: string;
 }) {
-  const t = useTranslations("langue");
+  const t = useTranslations("securite.monCompte.page");
+  const tLangue = useTranslations("langue");
+  const tAcces = useTranslations("securite.acces");
+  const libre = useTranslations() as unknown as TraducteurLibre;
+  const f = useFormatage();
   const fuseau = moi.ecole?.fuseauHoraire;
   const double = moi.doubleAuthentification;
   const nomComplet = `${moi.prenom} ${moi.nom}`;
@@ -95,86 +98,85 @@ export function EcranMonCompte({
               <BreadcrumbItem>{nomComplet}</BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>Mon compte</BreadcrumbPage>
+                <BreadcrumbPage>{t("titre")}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
         }
-        title="Mon compte"
-        description="Vos informations, votre mot de passe, votre application d’authentification, vos sessions ouvertes et l’apparence"
+        title={t("titre")}
+        description={t("description")}
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-6">
-          <Carte
-            titre="Informations"
-            description="Pour corriger votre nom ou votre adresse, adressez-vous à l’administrateur de l’école."
-          >
+          <Carte titre={t("informations")} description={t("informationsAide")}>
             <dl className="flex flex-col divide-y divide-border-divider">
-              <Ligne libelle="Nom" valeur={nomComplet} />
-              <Ligne libelle="Adresse e-mail" valeur={moi.email} />
+              <Ligne libelle={t("nom")} valeur={nomComplet} />
+              <Ligne libelle={t("email")} valeur={moi.email} />
               <Ligne
-                libelle="École"
+                libelle={t("ecole")}
                 valeur={
                   moi.ecole
-                    ? `${moi.ecole.nom} (${moi.ecole.code})`
-                    : "Aucune : administrateur de la plateforme"
+                    ? t("ecoleValeur", { nom: moi.ecole.nom, code: moi.ecole.code })
+                    : t("aucuneEcole")
                 }
               />
-              <Ligne libelle="Compte créé" valeur={formaterDate(moi.creeLe, fuseau)} />
+              <Ligne libelle={t("creeLe")} valeur={f.formaterDate(moi.creeLe, fuseau)} />
             </dl>
           </Carte>
 
-          <Carte titre={t("titre")} description={t("description")}>
+          <Carte titre={tLangue("titre")} description={tLangue("description")}>
             <ChoixLangue />
           </Carte>
 
-          <Carte
-            titre="Rôles et périmètres"
-            description="Attribués par l’administrateur de l’école. Membre et président du jury s’attribuent par délibération."
-          >
+          <Carte titre={t("roles")} description={t("rolesAide")}>
             <dl className="flex flex-col divide-y divide-border-divider">
               {moi.affectations.length === 0 ? (
-                <Ligne libelle="Rôles" valeur="Aucun rôle attribué" />
+                <Ligne libelle={t("rolesLigne")} valeur={t("aucunRole")} />
               ) : (
                 moi.affectations.map((a, i) => (
                   <Ligne
                     key={`${a.role}-${i}`}
                     libelle={a.role}
-                    aide={libellePerimetre(a)}
+                    aide={libellePerimetre(tAcces, a)}
                     valeur={
                       a.debut
-                        ? libellePeriode({ dateDebut: a.debut, dateFin: a.fin ?? null }, fuseau)
+                        ? libellePeriode(
+                            libre,
+                            f,
+                            { dateDebut: a.debut, dateFin: a.fin ?? null },
+                            fuseau,
+                          )
                         : ""
                     }
                   />
                 ))
               )}
               {moi.jurys.length === 0 ? (
-                <Ligne libelle="Jurys" valeur="Aucun en cours" />
+                <Ligne libelle={t("jurys")} valeur={t("aucunJury")} />
               ) : (
                 moi.jurys.map((j) => (
                   <Ligne
                     key={`${j.deliberationId}-${j.qualite}`}
-                    libelle={QUALITES[j.qualite]}
-                    valeur={`Délibération n° ${j.deliberationId}`}
+                    libelle={j.qualite === "PRESIDENT" ? t("president") : t("membre")}
+                    valeur={t("deliberation", { id: j.deliberationId })}
                   />
                 ))
               )}
             </dl>
           </Carte>
 
-          <Carte titre="Apparence" description="Retenue dans ce navigateur seulement.">
+          <Carte titre={t("apparence")} description={t("apparenceAide")}>
             <ChoixTheme />
           </Carte>
         </div>
 
         <div className="flex flex-col gap-6">
-          <Carte titre="Mot de passe">
+          <Carte titre={t("motDePasse")}>
             <dl className="flex flex-col">
               <Ligne
-                libelle="Dernière modification"
-                valeur={formaterDate(moi.motDePasseModifieLe, fuseau)}
+                libelle={t("derniereModification")}
+                valeur={f.formaterDate(moi.motDePasseModifieLe, fuseau)}
               />
             </dl>
             <div>
@@ -183,30 +185,26 @@ export function EcranMonCompte({
           </Carte>
 
           <Carte
-            titre="Application d’authentification"
+            titre={t("application")}
             description={
               double?.enregistreeLe
-                ? "Son code à 6 chiffres vous est demandé à chaque connexion."
+                ? t("applicationEnregistreeAide")
                 : double?.exigee
-                  ? `${moi.ecole?.nom ?? "Votre école"} exige une application d’authentification.`
-                  : "Sans application, un code à 6 chiffres vous est envoyé par e-mail à chaque connexion."
+                  ? t("applicationExigee", { ecole: moi.ecole?.nom ?? t("votreEcole") })
+                  : t("applicationEmail")
             }
           >
             <dl className="flex flex-col">
               {double?.enregistreeLe ? (
                 <Ligne
-                  libelle="Application enregistrée"
-                  aide="Code demandé à chaque connexion"
-                  valeur={`Le ${formaterDate(double.enregistreeLe, fuseau)}`}
+                  libelle={t("applicationEnregistree")}
+                  aide={t("codeChaqueConnexion")}
+                  valeur={t("le", { date: f.formaterDate(double.enregistreeLe, fuseau) })}
                 />
               ) : (
                 <Ligne
-                  libelle="Aucune application enregistrée"
-                  aide={
-                    double?.exigee
-                      ? "Elle vous sera demandée à votre prochaine connexion."
-                      : "Code reçu par e-mail à chaque connexion"
-                  }
+                  libelle={t("aucuneApplication")}
+                  aide={double?.exigee ? t("demandeeProchaine") : t("codeEmail")}
                   valeur="—"
                 />
               )}
@@ -216,28 +214,19 @@ export function EcranMonCompte({
                 <div>
                   <DialogueApplication />
                 </div>
-                <p className="text-xs text-fg-tertiary">
-                  Nouveau téléphone : le changement demande d’abord un code de l’application
-                  actuelle. Plus d’accès à l’application : seul l’administrateur de l’école peut la
-                  réinitialiser.
-                </p>
+                <p className="text-xs text-fg-tertiary">{t("nouveauTelephone")}</p>
               </>
             ) : (
               <>
                 <div>
                   <DialogueApplication activation />
                 </div>
-                <p className="text-xs text-fg-tertiary">
-                  Une fois l’application enregistrée, son code remplace celui reçu par e-mail.
-                </p>
+                <p className="text-xs text-fg-tertiary">{t("remplaceEmail")}</p>
               </>
             )}
           </Carte>
 
-          <Carte
-            titre="Sessions ouvertes"
-            description="Une session se ferme après 30 minutes d’inactivité."
-          >
+          <Carte titre={t("sessions")} description={t("sessionsAide")}>
             <ListeSessions sessions={sessions} maintenant={maintenant} fuseau={fuseau} />
           </Carte>
         </div>

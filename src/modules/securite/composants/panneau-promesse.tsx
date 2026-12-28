@@ -17,9 +17,9 @@ const GARANTIES: ReadonlyArray<{ icone: LucideIcon; cle: "regles" | "decisions" 
  * valeur, masquées aux technologies d'assistance (aria-hidden).
  */
 const APERCU_INDICATEURS = [
-  { valeur: "112", libelle: "Admis", ton: "success" },
-  { valeur: "9", libelle: "À délibérer", ton: "warning" },
-  { valeur: "14", libelle: "Ajourné", ton: "danger" },
+  { valeur: "112", cle: "admis", ton: "success" },
+  { valeur: "9", cle: "aDeliberer", ton: "warning" },
+  { valeur: "14", cle: "ajourne", ton: "danger" },
 ] as const;
 
 const APERCU_LIGNES: ReadonlyArray<{ matricule: string; nom: string; etat: EtatDecision }> = [
@@ -78,7 +78,7 @@ export function PanneauPromesse({ className }: { className?: string }) {
         </div>
         <div className="grid grid-cols-3 gap-2.5 blur-[6px] select-none">
           {APERCU_INDICATEURS.map((i) => (
-            <StatCard key={i.libelle} value={i.valeur} label={i.libelle} tone={i.ton} />
+            <StatCard key={i.cle} value={i.valeur} label={t(`apercu.${i.cle}`)} tone={i.ton} />
           ))}
         </div>
         <div className="divide-y divide-border-divider overflow-hidden rounded-(--radius-row) border border-border-subtle blur-[6px] select-none">

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getTranslations } from "next-intl/server";
 
 import { traduireMessage, type TraducteurLibre } from "@/i18n/cles";
+import { messageErreurApi } from "@/i18n/serveur";
 import { appelerApi } from "@/lib/api/serveur";
 import { estErreurApi, type ErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
@@ -47,16 +48,16 @@ async function texte(cle: string): Promise<string> {
 }
 
 /** Erreurs de validation, champ par champ (chemin complet), traduites. */
-async function erreursTraduites(issues: readonly z.core.$ZodIssue[]): Promise<Record<string, string>> {
+async function erreursTraduites(
+  issues: readonly z.core.$ZodIssue[],
+): Promise<Record<string, string>> {
   const t = (await getTranslations()) as unknown as TraducteurLibre;
   return Object.fromEntries(issues.map((i) => [i.path.join("."), traduireMessage(t, i.message)]));
 }
 
 /** Message d'une erreur de l'API : traduction de son code, sinon son détail. */
-async function messageApi(erreur: ErreurApi): Promise<string> {
-  const t = (await getTranslations()) as unknown as TraducteurLibre;
-  const cle = `erreursApi.codes.${erreur.code}`;
-  return erreur.code && t.has(cle as never) ? t(cle as never) : erreur.messageUtilisateur;
+function messageApi(erreur: ErreurApi): Promise<string> {
+  return messageErreurApi(erreur, erreur.messageUtilisateur);
 }
 
 /** Refus de la session fictive, comme l'API les signalerait. */
@@ -80,7 +81,8 @@ async function invalide(issues: readonly z.core.$ZodIssue[]): Promise<ResultatRo
 async function echec(erreur: unknown): Promise<ResultatRole> {
   if (estErreurApi(erreur)) {
     const message = await messageApi(erreur);
-    if (erreur.code === CODE_DEJA_UTILISE) return { ok: false, message, erreurs: { code: message } };
+    if (erreur.code === CODE_DEJA_UTILISE)
+      return { ok: false, message, erreurs: { code: message } };
     return { ok: false, message, erreurs: erreur.erreursParChamp };
   }
   return { ok: false, message: await texte("inattendue") };

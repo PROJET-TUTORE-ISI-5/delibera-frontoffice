@@ -93,7 +93,10 @@ export function FicheCompte({
             libelle={t("statut")}
             valeur={
               finVerrou
-                ? t("statutJusqua", { statut: libelleStatut(libre, compte.statut), heure: finVerrou })
+                ? t("statutJusqua", {
+                    statut: libelleStatut(libre, compte.statut),
+                    heure: finVerrou,
+                  })
                 : libelleStatut(libre, compte.statut)
             }
           />
@@ -163,9 +166,7 @@ export function FicheCompte({
               <RefreshCw />
               {tout("securite.utilisateurs.menu.reinitialiser")}
             </Button>
-            <p className="text-xs text-fg-tertiary">
-              {t("reinitialiserAide")}
-            </p>
+            <p className="text-xs text-fg-tertiary">{t("reinitialiserAide")}</p>
           </div>
         ) : null}
       </SheetBody>

@@ -104,7 +104,10 @@ export function EcranRoles({
     }
     executer(
       () => creerRole({ code: valeurs.code ?? "", libelle, permissions: accordees }),
-      () => ({ titre: t("securite.roles.cree", { libelle }), description: t("securite.roles.creeDetail") }),
+      () => ({
+        titre: t("securite.roles.cree", { libelle }),
+        description: t("securite.roles.creeDetail"),
+      }),
       (cree) => (cree !== undefined ? choisir(cree) : undefined),
     );
   }
@@ -184,9 +187,7 @@ export function EcranRoles({
               ) : null}
             </ul>
           </nav>
-          <p className="text-xs leading-4 text-fg-tertiary">
-            {t("securite.roles.jury")}
-          </p>
+          <p className="text-xs leading-4 text-fg-tertiary">{t("securite.roles.jury")}</p>
         </div>
 
         <EditeurRole

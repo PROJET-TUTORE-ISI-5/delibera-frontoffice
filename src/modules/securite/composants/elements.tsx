@@ -50,7 +50,13 @@ export function EnTeteEcran({
 }
 
 /** Lien discret « ← Retour à la connexion » (ou autre destination). */
-export function LienRetour({ href = ROUTES.connexion, children }: { href?: string; children?: ReactNode }) {
+export function LienRetour({
+  href = ROUTES.connexion,
+  children,
+}: {
+  href?: string;
+  children?: ReactNode;
+}) {
   const t = useTranslations("securite.connexion");
   return (
     <Link href={href} className={cn(buttonVariants({ variant: "ghost" }), "self-center")}>

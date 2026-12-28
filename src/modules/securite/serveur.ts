@@ -1,11 +1,13 @@
 import "server-only";
 
 import { cookies } from "next/headers";
+import { getTranslations } from "next-intl/server";
 import { cache } from "react";
 
 import { appelerApi, lireApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
+import { messageErreurApi } from "@/i18n/serveur";
 import { FUSEAU_PAR_DEFAUT } from "@/lib/format";
 import { lireEtape } from "@/lib/session/serveur";
 
@@ -90,19 +92,16 @@ export async function demarrerEnrolement(jetonEtape: string): Promise<ResultatEn
       corps: { jetonEtape } satisfies JetonEtapeRequete,
     });
     if (!enrolement?.secret || !enrolement.uri?.startsWith("otpauth://")) {
-      return { etat: "indisponible", message: "Réponse inattendue du serveur. Réessayez." };
+      const t = await getTranslations("securite.serveur");
+      return { etat: "indisponible", message: t("reponseInattendue") };
     }
     return { etat: "pret", enrolement };
   } catch (erreur) {
     if (estErreurApi(erreur) && erreur.code === CODES_SECURITE.JETON_ETAPE_INVALIDE) {
       return { etat: "expire" };
     }
-    return {
-      etat: "indisponible",
-      message: estErreurApi(erreur)
-        ? erreur.messageUtilisateur
-        : "Une erreur inattendue est survenue.",
-    };
+    const t = await getTranslations("securite.serveur");
+    return { etat: "indisponible", message: await messageErreurApi(erreur, t("erreurInattendue")) };
   }
 }
 

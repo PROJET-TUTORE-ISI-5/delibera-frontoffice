@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import type { TraducteurLibre } from "@/i18n/cles";
 import { traduireMessage } from "@/i18n/cles";
+import { messageErreurApi } from "@/i18n/serveur";
 import { appelerApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
@@ -84,9 +85,7 @@ async function messageDeRefus(erreur: unknown, cleParDefaut: string): Promise<st
   if (erreur.code === CODES_SECURITE.COMPTE_VERROUILLE) {
     return messageVerrouillage(t, erreur.probleme.verrouilleJusqua);
   }
-  const traduction = `erreursApi.codes.${erreur.code}`;
-  if (erreur.code && t.has(traduction as never)) return t(traduction as never);
-  return erreur.messageUtilisateur;
+  return messageErreurApi(erreur, erreur.messageUtilisateur);
 }
 
 /**
@@ -271,7 +270,8 @@ export async function confirmerChangementApplication(
     if (config.sessionFictive) {
       const issue = confirmerChangementFictif(saisie.data.code);
       if (issue === "code-invalide") return { erreurs: { code: await codeIncorrect(undefined) } };
-      if (issue === "non-demarree") return { message: await texte("demandeExpiree"), recommencer: true };
+      if (issue === "non-demarree")
+        return { message: await texte("demandeExpiree"), recommencer: true };
     } else {
       await appelerApi("/moi/application-authentification/confirmation", {
         methode: "POST",

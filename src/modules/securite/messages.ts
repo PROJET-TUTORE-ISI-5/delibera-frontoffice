@@ -3,7 +3,7 @@ import type { TraducteurLibre } from "@/i18n/cles";
 /**
  * Textes de l'authentification qui dépendent d'une réponse de l'API (M1). Fonctions pures,
  * partagées par les Server Functions et les tests ; `t` traduit dans la langue de l'interface
- * (catalogue « securite.serveur », décision 0018).
+ * (catalogue « securite.serveur », décision 0019).
  */
 
 /** Règles de la politique de mot de passe (PolitiqueMotDePasse de l'API). */
@@ -30,7 +30,10 @@ export function messageMotDePasseNonConforme(t: TraducteurLibre, regles: unknown
     ? regles.filter(estRegle).map((r) => t(`securite.serveur.reglesMotDePasse.${r}` as never))
     : [];
   if (motifs.length === 0) return t("securite.serveur.motDePasseNonConforme" as never);
-  return t("securite.serveur.motDePasseRefuseMotifs" as never, { motifs: motifs.join(", ") } as never);
+  return t(
+    "securite.serveur.motDePasseRefuseMotifs" as never,
+    { motifs: motifs.join(", ") } as never,
+  );
 }
 
 /** Message sous un code faux, avec le nombre d'essais restants quand l'API le donne. */

@@ -44,9 +44,7 @@ function Contenu({ prenom, nom, email }: Props) {
   const [etat, action] = useActionState<EtatFormulaire, FormData>(connecter, {});
   const [deconnexion, demarrer] = useTransition();
   const suite = recherche ? `${chemin}?${recherche}` : chemin;
-  const message = etat.ecran
-    ? t("securite.sessionExpiree.compteBloque")
-    : etat.message;
+  const message = etat.ecran ? t("securite.sessionExpiree.compteBloque") : etat.message;
 
   return (
     <Dialog open>

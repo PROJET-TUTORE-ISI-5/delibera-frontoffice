@@ -26,7 +26,9 @@ describe("valeursCopie", () => {
       code: "AUDITEUR_COPIE",
       libelle: "Copie de Auditeur",
     });
-    expect(valeursCopie({ code: "X".repeat(40), libelle: "L" }, "Copie de L").code).toHaveLength(40);
+    expect(valeursCopie({ code: "X".repeat(40), libelle: "L" }, "Copie de L").code).toHaveLength(
+      40,
+    );
     expect(valeursCopie(AUDITEUR, "C".repeat(120)).libelle).toHaveLength(100);
   });
 });

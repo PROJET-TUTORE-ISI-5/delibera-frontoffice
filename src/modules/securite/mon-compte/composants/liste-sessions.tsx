@@ -51,7 +51,10 @@ export function ListeSessions({
       {sessions.length === 0 ? (
         <p className="py-2.5 text-sm text-fg-tertiary">{t("securite.monCompte.sessions.aucune")}</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border-divider" aria-label={t("securite.monCompte.sessions.liste")}>
+        <ul
+          className="flex flex-col divide-y divide-border-divider"
+          aria-label={t("securite.monCompte.sessions.liste")}
+        >
           {sessions.map((session) => {
             const appareil = libelleAppareil(libre, session.appareil);
             return (

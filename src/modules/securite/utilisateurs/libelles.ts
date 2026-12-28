@@ -78,8 +78,7 @@ export function libellePerimetre(
 ): string {
   if (a.typePerimetre === "ECOLE") return t(cle("perimetreEcole"));
   return (
-    a.perimetreLibelle ??
-    t(cle(a.typePerimetre === "CYCLE" ? "cycleSupprime" : "niveauSupprime"))
+    a.perimetreLibelle ?? t(cle(a.typePerimetre === "CYCLE" ? "cycleSupprime" : "niveauSupprime"))
   );
 }
 

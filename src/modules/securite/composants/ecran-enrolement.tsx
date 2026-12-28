@@ -38,13 +38,7 @@ export function NouvelleApplication({
     <div className="flex flex-col gap-4 rounded-(--radius-card) border border-border-subtle bg-bg-inset p-4 sm:flex-row sm:items-center">
       {qrCode ? (
         <div className="self-center rounded-(--radius-row) bg-bg-surface p-2 shadow-(--shadow-card)">
-          <Image
-            src={qrCode}
-            alt={t("qrCode")}
-            width={120}
-            height={120}
-            unoptimized
-          />
+          <Image src={qrCode} alt={t("qrCode")} width={120} height={120} unoptimized />
         </div>
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -56,7 +50,11 @@ export function NouvelleApplication({
           {grouperCle(enrolement.secret)}
         </code>
         <div className="flex flex-wrap gap-2">
-          <CopyButton value={enrolement.secret} label={t("copierCle")} copiedLabel={t("cleCopiee")} />
+          <CopyButton
+            value={enrolement.secret}
+            label={t("copierCle")}
+            copiedLabel={t("cleCopiee")}
+          />
           {/* Sur un téléphone, le lien otpauth:// ouvre directement l'application installée. */}
           <a href={enrolement.uri} className={buttonVariants({ variant: "secondary", size: "sm" })}>
             <Smartphone aria-hidden />

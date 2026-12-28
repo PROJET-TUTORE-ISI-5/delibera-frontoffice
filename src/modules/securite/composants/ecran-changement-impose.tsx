@@ -40,10 +40,7 @@ export function EcranChangementImpose({
       <form action={action} className="flex flex-col gap-4" noValidate>
         <input type="hidden" name="suite" value={suite} />
         <MessageFormulaire message={etat.message} />
-        <ChampsNouveauMotDePasse
-          erreurs={etat.erreurs}
-          libelleBouton={t("oubli.enregistrer")}
-        />
+        <ChampsNouveauMotDePasse erreurs={etat.erreurs} libelleBouton={t("oubli.enregistrer")} />
       </form>
       {etat.etapeExpiree ? (
         <Link href={ROUTES.connexion} className={buttonVariants({ variant: "primary" })}>

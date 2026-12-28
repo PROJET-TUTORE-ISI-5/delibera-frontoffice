@@ -41,9 +41,7 @@ export default function PageBienvenue() {
         <p className="mt-6 text-xl leading-7 font-semibold tracking-tight text-fg-primary">
           {t("accroche")}
         </p>
-        <p className="mt-4 max-w-2xl text-sm leading-5 text-fg-secondary">
-          {t("description")}
-        </p>
+        <p className="mt-4 max-w-2xl text-sm leading-5 text-fg-secondary">{t("description")}</p>
       </main>
 
       <footer className="mx-auto w-full max-w-6xl px-4 py-6 text-xs text-fg-tertiary sm:px-8 lg:px-[120px]">

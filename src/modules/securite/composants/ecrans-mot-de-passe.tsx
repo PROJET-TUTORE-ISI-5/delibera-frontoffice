@@ -129,10 +129,7 @@ export function EcranNouveauMotDePasse({ jeton, email }: { jeton: string; email?
       <form action={action} className="flex flex-col gap-4" noValidate>
         <input type="hidden" name="jeton" value={jeton} />
         <MessageFormulaire message={etat.message} />
-        <ChampsNouveauMotDePasse
-          erreurs={etat.erreurs}
-          libelleBouton={t("oubli.enregistrer")}
-        />
+        <ChampsNouveauMotDePasse erreurs={etat.erreurs} libelleBouton={t("oubli.enregistrer")} />
       </form>
     </div>
   );

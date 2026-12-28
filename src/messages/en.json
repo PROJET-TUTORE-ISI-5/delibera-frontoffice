@@ -152,7 +152,8 @@
       "codeRolePris": "This code is already used by another role.",
       "roleIntrouvable": "This role cannot be found.",
       "rolePredefini": "A predefined role is read-only: duplicate it to create a variant.",
-      "roleAttribue": "This role is still assigned: remove it from the accounts before deleting it."
+      "roleAttribue": "This role is still assigned: remove it from the accounts before deleting it.",
+      "erreurInattendue": "An unexpected error occurred."
     },
     "motDePasse": {
       "afficher": "Show password",
@@ -300,7 +301,12 @@
       "regles": "Progression rules set up for each school and each level",
       "decisions": "Reasoned jury decisions, standings recalculated live",
       "audit": "Every change recorded in the audit log",
-      "suivi": "Deliberation tracking"
+      "suivi": "Deliberation tracking",
+      "apercu": {
+        "admis": "Passed",
+        "aDeliberer": "To deliberate",
+        "ajourne": "Failed"
+      }
     },
     "titres": {
       "activation": "First sign-in",
@@ -513,6 +519,55 @@
         "codeNouvelle": "Code shown by the new app",
         "codeActuelle": "Code from the current app",
         "enregistrerNouvelle": "Register the new app"
+      },
+      "page": {
+        "titre": "My account",
+        "description": "Your information, your password, your authenticator app, your open sessions and appearance",
+        "informations": "Information",
+        "informationsAide": "To correct your name or address, contact the school administrator.",
+        "nom": "Name",
+        "email": "Email address",
+        "ecole": "School",
+        "ecoleValeur": "{nom} ({code})",
+        "aucuneEcole": "None: platform administrator",
+        "creeLe": "Account created",
+        "roles": "Roles and scopes",
+        "rolesAide": "Assigned by the school administrator. Jury member and jury chair are assigned per deliberation.",
+        "rolesLigne": "Roles",
+        "aucunRole": "No role assigned",
+        "jurys": "Juries",
+        "aucunJury": "None in progress",
+        "president": "Jury chair",
+        "membre": "Jury member",
+        "deliberation": "Deliberation no. {id}",
+        "apparence": "Appearance",
+        "apparenceAide": "Remembered in this browser only.",
+        "motDePasse": "Password",
+        "derniereModification": "Last changed",
+        "application": "Authenticator app",
+        "applicationEnregistreeAide": "Its 6-digit code is requested at each sign-in.",
+        "applicationExigee": "{ecole} requires an authenticator app.",
+        "votreEcole": "Your school",
+        "applicationEmail": "Without an app, a 6-digit code is sent to you by email at each sign-in.",
+        "applicationEnregistree": "App registered",
+        "codeChaqueConnexion": "Code requested at each sign-in",
+        "le": "On {date}",
+        "aucuneApplication": "No app registered",
+        "demandeeProchaine": "You will be asked for it at your next sign-in.",
+        "codeEmail": "Code received by email at each sign-in",
+        "nouveauTelephone": "New phone: the change first requires a code from the current app. No access to the app any more: only the school administrator can reset it.",
+        "remplaceEmail": "Once the app is registered, its code replaces the one received by email.",
+        "sessions": "Open sessions",
+        "sessionsAide": "A session closes after 30 minutes of inactivity."
+      },
+      "theme": {
+        "groupe": "Theme",
+        "clair": "Light",
+        "clairAide": "White background",
+        "sombre": "Dark",
+        "sombreAide": "Dark background, easier on the eyes in the evening",
+        "systeme": "System",
+        "systemeAide": "Follows your device setting"
       }
     },
     "sessionExpiree": {

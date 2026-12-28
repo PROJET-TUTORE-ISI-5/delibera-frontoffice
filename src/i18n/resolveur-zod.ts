@@ -23,7 +23,7 @@ function traduireErreurs(erreurs: unknown, t: TraducteurLibre): unknown {
 
 /**
  * `zodResolver` dont les messages (clés du catalogue, cles.ts) sont traduits dans la langue de
- * l'interface (décision 0018). S'utilise à la place de `zodResolver(schema)`.
+ * l'interface (décision 0019). S'utilise à la place de `zodResolver(schema)`.
  */
 export function useResolveurZod<Entree extends FieldValues, Contexte, Sortie extends FieldValues>(
   schema: Parameters<typeof zodResolver<Entree, Contexte, Sortie>>[0],

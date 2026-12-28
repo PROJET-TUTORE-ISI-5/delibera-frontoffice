@@ -49,7 +49,7 @@ import {
  * Contrat : Swagger de l'API, étiquette « Authentification » (types.ts).
  * Règles de confidentialité (planche Figma « Connexion – règles de confidentialité ») : rien ne
  * révèle un compte ni son état avant la vérification du mot de passe.
- * Les messages renvoyés sont dans la langue de l'utilisateur (« securite.serveur », décision 0018).
+ * Les messages renvoyés sont dans la langue de l'utilisateur (« securite.serveur », décision 0019).
  */
 
 export type EtatFormulaire = {

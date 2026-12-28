@@ -102,9 +102,7 @@ export function DialogueCompte({
       toast.success(
         creation ? t("cree", { nom: `${valeurs.prenom} ${valeurs.nom}` }) : t("modifie"),
         {
-          description: creation
-            ? t("creeDetail", { email: valeurs.email })
-            : t("modifieDetail"),
+          description: creation ? t("creeDetail", { email: valeurs.email }) : t("modifieDetail"),
         },
       );
       onFermer();
@@ -184,9 +182,7 @@ export function DialogueCompte({
 
             <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-medium text-fg-primary">{t("roles")}</legend>
-              <p className="-mt-1 text-xs text-fg-tertiary">
-                {t("rolesAide")}
-              </p>
+              <p className="-mt-1 text-xs text-fg-tertiary">{t("rolesAide")}</p>
               {fields.map((champ, index) => (
                 <LigneAffectation
                   key={champ.id}
@@ -209,19 +205,11 @@ export function DialogueCompte({
 
             <Alert variant="info" role="note">
               <AlertTitle>{t("juryTitre")}</AlertTitle>
-              <AlertDescription>
-                {t("juryDetail")}
-              </AlertDescription>
+              <AlertDescription>{t("juryDetail")}</AlertDescription>
             </Alert>
 
             <DialogFooter className="items-center sm:justify-between">
-              {creation ? (
-                <p className="text-xs text-fg-tertiary">
-                  {t("lienAide")}
-                </p>
-              ) : (
-                <span />
-              )}
+              {creation ? <p className="text-xs text-fg-tertiary">{t("lienAide")}</p> : <span />}
               <div className="flex gap-2">
                 <Button type="button" variant="secondary" onClick={onFermer} disabled={enCours}>
                   {tCommun("annuler")}
@@ -321,11 +309,7 @@ function LigneAffectation({
           render={({ field }) =>
             type === "ECOLE" ? (
               <FormItem>
-                <Input
-                  value={options.ecole}
-                  disabled
-                  aria-label={t("perimetre", { numero })}
-                />
+                <Input value={options.ecole} disabled aria-label={t("perimetre", { numero })} />
               </FormItem>
             ) : (
               <FormItem>

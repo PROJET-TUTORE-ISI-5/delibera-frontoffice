@@ -152,7 +152,8 @@
       "codeRolePris": "Ce code est déjà utilisé par un autre rôle.",
       "roleIntrouvable": "Ce rôle est introuvable.",
       "rolePredefini": "Un rôle prédéfini est en lecture seule : dupliquez-le pour créer une variante.",
-      "roleAttribue": "Ce rôle est encore attribué : retirez-le des comptes avant de le supprimer."
+      "roleAttribue": "Ce rôle est encore attribué : retirez-le des comptes avant de le supprimer.",
+      "erreurInattendue": "Une erreur inattendue est survenue."
     },
     "motDePasse": {
       "afficher": "Afficher le mot de passe",
@@ -300,7 +301,12 @@
       "regles": "Règles de passage paramétrées pour chaque école et chaque niveau",
       "decisions": "Décisions du jury motivées, situations recalculées en direct",
       "audit": "Chaque modification consignée au journal d’audit",
-      "suivi": "Suivi de la délibération"
+      "suivi": "Suivi de la délibération",
+      "apercu": {
+        "admis": "Admis",
+        "aDeliberer": "À délibérer",
+        "ajourne": "Ajourné"
+      }
     },
     "titres": {
       "activation": "Première connexion",
@@ -513,6 +519,55 @@
         "codeNouvelle": "Code affiché par la nouvelle application",
         "codeActuelle": "Code de l’application actuelle",
         "enregistrerNouvelle": "Enregistrer la nouvelle application"
+      },
+      "page": {
+        "titre": "Mon compte",
+        "description": "Vos informations, votre mot de passe, votre application d’authentification, vos sessions ouvertes et l’apparence",
+        "informations": "Informations",
+        "informationsAide": "Pour corriger votre nom ou votre adresse, adressez-vous à l’administrateur de l’école.",
+        "nom": "Nom",
+        "email": "Adresse e-mail",
+        "ecole": "École",
+        "ecoleValeur": "{nom} ({code})",
+        "aucuneEcole": "Aucune : administrateur de la plateforme",
+        "creeLe": "Compte créé",
+        "roles": "Rôles et périmètres",
+        "rolesAide": "Attribués par l’administrateur de l’école. Membre et président du jury s’attribuent par délibération.",
+        "rolesLigne": "Rôles",
+        "aucunRole": "Aucun rôle attribué",
+        "jurys": "Jurys",
+        "aucunJury": "Aucun en cours",
+        "president": "Président du jury",
+        "membre": "Membre du jury",
+        "deliberation": "Délibération n° {id}",
+        "apparence": "Apparence",
+        "apparenceAide": "Retenue dans ce navigateur seulement.",
+        "motDePasse": "Mot de passe",
+        "derniereModification": "Dernière modification",
+        "application": "Application d’authentification",
+        "applicationEnregistreeAide": "Son code à 6 chiffres vous est demandé à chaque connexion.",
+        "applicationExigee": "{ecole} exige une application d’authentification.",
+        "votreEcole": "Votre école",
+        "applicationEmail": "Sans application, un code à 6 chiffres vous est envoyé par e-mail à chaque connexion.",
+        "applicationEnregistree": "Application enregistrée",
+        "codeChaqueConnexion": "Code demandé à chaque connexion",
+        "le": "Le {date}",
+        "aucuneApplication": "Aucune application enregistrée",
+        "demandeeProchaine": "Elle vous sera demandée à votre prochaine connexion.",
+        "codeEmail": "Code reçu par e-mail à chaque connexion",
+        "nouveauTelephone": "Nouveau téléphone : le changement demande d’abord un code de l’application actuelle. Plus d’accès à l’application : seul l’administrateur de l’école peut la réinitialiser.",
+        "remplaceEmail": "Une fois l’application enregistrée, son code remplace celui reçu par e-mail.",
+        "sessions": "Sessions ouvertes",
+        "sessionsAide": "Une session se ferme après 30 minutes d’inactivité."
+      },
+      "theme": {
+        "groupe": "Thème",
+        "clair": "Clair",
+        "clairAide": "Fond blanc",
+        "sombre": "Sombre",
+        "sombreAide": "Fond sombre, plus reposant le soir",
+        "systeme": "Système",
+        "systemeAide": "Suit le réglage de votre appareil"
       }
     },
     "sessionExpiree": {
