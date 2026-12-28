@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { CheckIcon, CopyIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -11,13 +12,15 @@ import { Button, type ButtonProps } from "@/components/ui/button";
 const CopyButton = withRef(function CopyButton({
   value,
   label,
-  copiedLabel = "Copié",
+  copiedLabel,
   variant = "ghost",
   size,
   className,
   onCopied,
   ...props
 }: Omit<ButtonProps, "value" | "children"> & { value: string; label?: string; copiedLabel?: string; onCopied?: () => void }) {
+  const t = useTranslations("ui");
+  copiedLabel ??= t("copie");
   const [copied, setCopied] = React.useState(false);
   React.useEffect(() => {
     if (!copied) return;
@@ -28,7 +31,7 @@ const CopyButton = withRef(function CopyButton({
     <Button
       variant={variant}
       size={size ?? (label ? "sm" : "icon")}
-      aria-label={label ? undefined : copied ? copiedLabel : "Copier"}
+      aria-label={label ? undefined : copied ? copiedLabel : t("copier")}
       className={cn(!label && size === undefined && "size-8", className)}
       onClick={async () => {
         try {

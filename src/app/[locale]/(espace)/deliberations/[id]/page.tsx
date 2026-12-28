@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -18,6 +19,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { config } from "@/lib/config";
 import { FUSEAU_PAR_DEFAUT } from "@/lib/format";
+import { lireFormatage } from "@/i18n/formatage-serveur";
+import { lireTexte, lireTraducteurLibre } from "@/i18n/serveur";
 import { aUneDesPermissions, peutSurDeliberation } from "@/lib/permissions";
 import { ROUTES } from "@/lib/routes";
 import { TableauDeBord } from "@/modules/deliberation/composants/tableau-de-bord";
@@ -27,7 +30,9 @@ import { lireProcesVerbaux } from "@/modules/documents/serveur";
 import { dernierPvSigne, texteSeuils } from "@/modules/deliberation/reperes";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Suivi de la délibération" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("deliberation.pages"))("titres.suivi") };
+}
 
 /** M7 – CU04, CU05 : tableau de bord d'une délibération (maquette 1). */
 export default function PageDeliberation({ params }: PageProps<"/[locale]/deliberations/[id]">) {
@@ -54,12 +59,18 @@ async function Contenu({ params }: Pick<PageProps<"/[locale]/deliberations/[id]"
     lireSituations(id),
   ]);
   const statut = STATUTS[deliberation.statut];
+  const t = await getTranslations("deliberation.pages");
+  const texte = await lireTexte();
   // PV signé : seulement après la clôture ; null sans droit de lecture des PV (403).
   const pvs =
     deliberation.statut === "CLOTUREE" || deliberation.statut === "ROUVERTE"
       ? await lireProcesVerbaux(id)
       : null;
-  const seuils = texteSeuils(deliberation.regles);
+  const seuils = texteSeuils(
+    await lireTraducteurLibre(),
+    await lireFormatage(),
+    deliberation.regles,
+  );
   const peutLancer = aUneDesPermissions(moi, ["PREDELIB_LANCER"]);
   return (
     <div className="flex flex-col gap-6">
@@ -69,29 +80,31 @@ async function Contenu({ params }: Pick<PageProps<"/[locale]/deliberations/[id]"
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href={ROUTES.deliberations}>Délibérations</Link>
+                  <Link href={ROUTES.deliberations}>{t("titres.deliberations")}</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>{deliberation.anneeCode}</BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>Délibération {deliberation.niveauCode}</BreadcrumbPage>
+                <BreadcrumbPage>
+                  {t("filDeliberation", { niveau: deliberation.niveauCode })}
+                </BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
         }
         title={
           <span className="flex flex-wrap items-center gap-3">
-            Suivi de la délibération
-            <Badge variant={statut.variant}>{statut.libelle}</Badge>
+            {t("titres.suivi")}
+            <Badge variant={statut.variant}>{texte(statut.libelle)}</Badge>
           </span>
         }
         description={[
           deliberation.niveauCode,
           deliberation.cycleLibelle,
           deliberation.anneeCode,
-          `${situations.length} dossier(s)`,
+          t("nDossiers", { n: situations.length }),
           seuils,
         ]
           .filter(Boolean)

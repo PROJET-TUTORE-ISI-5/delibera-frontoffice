@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -32,28 +33,31 @@ const PaginationLink = withRef(function PaginationLink({ className, isActive, ..
 });
 
 const PaginationPrevious = withRef(function PaginationPrevious({ className, ...props }: React.ComponentProps<typeof PaginationLink>) {
+  const t = useTranslations("ui");
   return (
-    <PaginationLink aria-label="Page précédente" className={cn("gap-1 pl-2", className)} {...props}>
+    <PaginationLink aria-label={t("pagePrecedente")} className={cn("gap-1 pl-2", className)} {...props}>
       <ChevronLeftIcon />
-      <span className="hidden sm:block">Précédent</span>
+      <span className="hidden sm:block">{t("precedent")}</span>
     </PaginationLink>
   );
 });
 
 const PaginationNext = withRef(function PaginationNext({ className, ...props }: React.ComponentProps<typeof PaginationLink>) {
+  const t = useTranslations("ui");
   return (
-    <PaginationLink aria-label="Page suivante" className={cn("gap-1 pr-2", className)} {...props}>
-      <span className="hidden sm:block">Suivant</span>
+    <PaginationLink aria-label={t("pageSuivante")} className={cn("gap-1 pr-2", className)} {...props}>
+      <span className="hidden sm:block">{t("suivant")}</span>
       <ChevronRightIcon />
     </PaginationLink>
   );
 });
 
 const PaginationEllipsis = withRef(function PaginationEllipsis({ className, ...props }: React.ComponentProps<"span">) {
+  const t = useTranslations("ui");
   return (
     <span aria-hidden data-slot="pagination-ellipsis" className={cn("flex size-8 items-center justify-center text-fg-tertiary", className)} {...props}>
       <MoreHorizontalIcon className="size-4" />
-      <span className="sr-only">Plus de pages</span>
+      <span className="sr-only">{t("plusDePages")}</span>
     </span>
   );
 });

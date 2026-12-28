@@ -35,6 +35,6 @@ function lireCleMessage(texte: string): { cle: string; valeurs?: ValeursMessage 
 /** Traduit une clé produite par `cleMessage` ; tout autre texte est rendu tel quel. */
 export function traduireMessage(t: TraducteurLibre, texte: string): string {
   const { cle, valeurs } = lireCleMessage(texte);
-  if (!/^[a-zA-Z]+(\.[a-zA-Z0-9]+)+$/.test(cle) || !t.has(cle as never)) return texte;
+  if (!/^[a-zA-Z]+(\.[\w-]+)+$/.test(cle) || !t.has(cle as never)) return texte;
   return t(cle as never, valeurs as never);
 }

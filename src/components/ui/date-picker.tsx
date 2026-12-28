@@ -1,20 +1,21 @@
 "use client";
 
 import * as React from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { CalendarIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-const fmt = (d: Date) => d.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
+const fmt = (d: Date, langue: string) => d.toLocaleDateString(langue, { day: "2-digit", month: "long", year: "numeric" });
 
 /** Sélecteur de date (date de délibération, date limite de saisie). */
 function DatePicker({
   value,
   defaultValue,
   onValueChange,
-  placeholder = "Choisir une date",
+  placeholder,
   disabled,
   className,
   id,
@@ -29,6 +30,9 @@ function DatePicker({
   id?: string;
   calendarProps?: Omit<React.ComponentProps<typeof Calendar>, "mode" | "selected" | "onSelect">;
 }) {
+  const t = useTranslations("ui");
+  const langue = useLocale();
+  placeholder ??= t("choisirDate");
   const [open, setOpen] = React.useState(false);
   const [inner, setInner] = React.useState<Date | undefined>(defaultValue);
   const date = value ?? inner;
@@ -46,7 +50,7 @@ function DatePicker({
           )}
         >
           <CalendarIcon className="size-4 text-fg-tertiary" />
-          <span className={cn(!date && "text-fg-tertiary")}>{date ? fmt(date) : placeholder}</span>
+          <span className={cn(!date && "text-fg-tertiary")}>{date ? fmt(date, langue) : placeholder}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">

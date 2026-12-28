@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { FileSpreadsheetIcon, UploadCloudIcon, XIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -12,7 +13,7 @@ function FileField({
   maxSizeMb = 10,
   value,
   onChange,
-  title = "Glissez votre fichier ici ou cliquez pour parcourir",
+  title,
   hint,
   disabled,
   className,
@@ -29,6 +30,9 @@ function FileField({
   className?: string;
   id?: string;
 }) {
+  const t = useTranslations("ui");
+  const langue = useLocale();
+  title ??= t("deposerFichier");
   const [inner, setInner] = React.useState<File[]>([]);
   const [error, setError] = React.useState<string | null>(null);
   const [drag, setDrag] = React.useState(false);
@@ -40,9 +44,9 @@ function FileField({
     if (!list) return;
     const incoming = Array.from(list);
     const bad = incoming.find((f) => exts.length && !exts.some((e) => f.name.toLowerCase().endsWith(e)));
-    if (bad) return setError(`« ${bad.name} » n'est pas au bon format (${accept}).`);
+    if (bad) return setError(t("mauvaisFormat", { nom: bad.name, formats: accept }));
     const big = incoming.find((f) => f.size > maxSizeMb * 1024 * 1024);
-    if (big) return setError(`« ${big.name} » dépasse ${maxSizeMb} Mo.`);
+    if (big) return setError(t("tropLourd", { nom: big.name, max: maxSizeMb }));
     setError(null);
     const next = multiple ? [...files, ...incoming] : incoming.slice(0, 1);
     setInner(next);
@@ -90,7 +94,7 @@ function FileField({
             <li key={`${f.name}-${i}`} className="flex items-center gap-3 rounded-(--radius-row) border border-border-subtle bg-bg-surface px-3 py-2 text-sm dark:bg-white/5">
               <FileSpreadsheetIcon className="size-4 shrink-0 text-status-success" />
               <span className="min-w-0 flex-1 truncate font-medium">{f.name}</span>
-              <span className="text-xs tabular-nums text-fg-tertiary">{(f.size / 1024).toLocaleString("fr-FR", { maximumFractionDigits: 0 })} Ko</span>
+              <span className="text-xs tabular-nums text-fg-tertiary">{t("ko", { taille: (f.size / 1024).toLocaleString(langue, { maximumFractionDigits: 0 }) })}</span>
               <button type="button" aria-label={`Retirer ${f.name}`} onClick={() => remove(i)} className="flex size-6 cursor-pointer items-center justify-center rounded-md text-fg-tertiary outline-none hover:bg-black/6 hover:text-fg-primary focus-visible:shadow-(--shadow-focus)">
                 <XIcon className="size-3.5" />
               </button>

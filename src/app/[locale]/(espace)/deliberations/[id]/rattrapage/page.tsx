@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Upload } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -26,7 +27,9 @@ import { cheminDeliberation } from "@/modules/deliberation/libelles";
 import { lireDeliberation, lireRattrapage } from "@/modules/deliberation/serveur";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Résultats de rattrapage" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("deliberation.pages"))("titres.rattrapage") };
+}
 
 /**
  * M7 – CU07 : résultats de rattrapage d'une délibération (décision 0032 de l'API). Le
@@ -57,11 +60,13 @@ async function Contenu({
     lireRattrapage(id),
   ]);
   const fuseau = moi.ecole?.fuseauHoraire ?? FUSEAU_PAR_DEFAUT;
+  const t = await getTranslations("deliberation.pages");
   const resume = rattrapage?.calculDisponible
-    ? `${new Set(rattrapage.lignes.map((l) => l.inscriptionAnnuelleId)).size} étudiants, ${
-        rattrapage.lignes.length
-      } notes attendues`
-    : "notes attendues après la pré-délibération";
+    ? t("resumeRattrapage", {
+        etudiants: new Set(rattrapage.lignes.map((l) => l.inscriptionAnnuelleId)).size,
+        notes: rattrapage.lignes.length,
+      })
+    : t("notesApresPreDelib");
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -70,7 +75,7 @@ async function Contenu({
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href={ROUTES.deliberations}>Délibérations</Link>
+                  <Link href={ROUTES.deliberations}>{t("titres.deliberations")}</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
@@ -83,13 +88,13 @@ async function Contenu({
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>Rattrapage</BreadcrumbPage>
+                <BreadcrumbPage>{t("filRattrapage")}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
         }
-        title="Résultats de rattrapage"
-        description={`${d.niveauCode} · session de rattrapage ${d.anneeCode} · ${resume}`}
+        title={t("titres.rattrapage")}
+        description={t("descRattrapage", { niveau: d.niveauCode, annee: d.anneeCode, resume })}
         actions={
           rattrapage?.modifiable ? (
             <Link
@@ -97,7 +102,7 @@ async function Contenu({
               className={buttonVariants({ variant: "secondary" })}
             >
               <Upload />
-              Importer le fichier RAT
+              {t("importerRat")}
             </Link>
           ) : undefined
         }
@@ -112,10 +117,7 @@ async function Contenu({
         />
       ) : (
         <Alert variant="warning">
-          <AlertDescription>
-            Les résultats de rattrapage de cette délibération sont réservés au gestionnaire
-            (RATTRAPAGE_SAISIR), aux consultants des dossiers et au jury.
-          </AlertDescription>
+          <AlertDescription>{t("rattrapageReserve")}</AlertDescription>
         </Alert>
       )}
     </div>

@@ -1,3 +1,4 @@
+import type { TraducteurLibre } from "@/i18n/cles";
 import { ROUTES } from "@/lib/routes";
 
 import type { NotificationVue } from "./types";
@@ -12,18 +13,32 @@ export function libellePastille(nonLues: number): string {
   return nonLues > 9 ? "9+" : String(nonLues);
 }
 
+/** Titre d'une notification d'après son type ; type inconnu : le titre donné par l'API. */
+export function titreNotification(
+  t: TraducteurLibre,
+  n: Pick<NotificationVue, "type" | "titre">,
+): string {
+  const cle = `notifications.types.${n.type}` as never;
+  return t.has(cle) ? t(cle) : n.titre;
+}
+
 /**
- * Date relative courte, en français : « à l'instant », « il y a 5 min », « il y a 3 h »,
- * « hier », puis la date (« 20/12/2026 »). `creeLe` est une date locale ISO sans fuseau.
+ * Date relative courte : « à l'instant », « il y a 5 min », « il y a 3 h », « hier », puis la date
+ * (« 20/12/2026 »), dans la langue de l'interface. `creeLe` est une date locale ISO sans fuseau.
  */
-export function dateRelative(creeLe: string, maintenant: Date = new Date()): string {
+export function dateRelative(
+  t: TraducteurLibre,
+  langue: string,
+  creeLe: string,
+  maintenant: Date = new Date(),
+): string {
   const date = new Date(creeLe);
   if (Number.isNaN(date.getTime())) return "";
   const minutes = Math.floor((maintenant.getTime() - date.getTime()) / 60_000);
-  if (minutes < 1) return "à l'instant";
-  if (minutes < 60) return `il y a ${minutes} min`;
+  if (minutes < 1) return t("notifications.instant" as never);
+  if (minutes < 60) return t("notifications.minutes" as never, { n: minutes } as never);
   const heures = Math.floor(minutes / 60);
-  if (heures < 24) return `il y a ${heures} h`;
-  if (heures < 48) return "hier";
-  return date.toLocaleDateString("fr-FR");
+  if (heures < 24) return t("notifications.heures" as never, { n: heures } as never);
+  if (heures < 48) return t("notifications.hier" as never);
+  return date.toLocaleDateString(langue === "en" ? "en-GB" : "fr-FR");
 }

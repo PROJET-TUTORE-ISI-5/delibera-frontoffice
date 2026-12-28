@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { texte } from "@/test/langue";
+
 import { alertes, dansVue, estCasCritique, estNonStatue } from "./dossiers";
 import type { SituationVue } from "./types";
 
@@ -47,7 +49,7 @@ describe("onglets des dossiers", () => {
   });
 
   it("signale le cas critique et les notes manquantes", () => {
-    expect(alertes(situation({ incomplete: true })).map((a) => a.libelle)).toEqual([
+    expect(alertes(situation({ incomplete: true })).map((a) => texte(a.libelle))).toEqual([
       "Cas critique",
       "Notes manquantes",
     ]);

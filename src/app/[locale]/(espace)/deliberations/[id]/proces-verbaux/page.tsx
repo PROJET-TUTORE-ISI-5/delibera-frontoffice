@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -17,6 +18,7 @@ import {
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FUSEAU_PAR_DEFAUT } from "@/lib/format";
+import { lireTexte } from "@/i18n/serveur";
 import { peutSurDeliberation } from "@/lib/permissions";
 import { ROUTES } from "@/lib/routes";
 import { cheminDeliberation, STATUTS } from "@/modules/deliberation/libelles";
@@ -25,7 +27,9 @@ import { EcranProcesVerbaux } from "@/modules/documents/composants/ecran-proces-
 import { lireProcesVerbaux } from "@/modules/documents/serveur";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Procès-verbaux" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("deliberation.pages"))("titres.pv") };
+}
 
 /**
  * M8 – CU09 : procès-verbaux, listes par décision et relevés d'une délibération. Générer et
@@ -58,6 +62,8 @@ async function Contenu({
   ]);
   const fuseau = moi.ecole?.fuseauHoraire ?? FUSEAU_PAR_DEFAUT;
   const president = moi.jurys.some((j) => j.deliberationId === id && j.qualite === "PRESIDENT");
+  const t = await getTranslations("deliberation.pages");
+  const texte = await lireTexte();
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -66,7 +72,7 @@ async function Contenu({
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href={ROUTES.deliberations}>Délibérations</Link>
+                  <Link href={ROUTES.deliberations}>{t("titres.deliberations")}</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
@@ -79,13 +85,17 @@ async function Contenu({
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>Procès-verbaux</BreadcrumbPage>
+                <BreadcrumbPage>{t("titres.pv")}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
         }
-        title="Procès-verbaux"
-        description={`${d.niveauCode} · ${d.anneeCode} · ${STATUTS[d.statut].libelle} · documents générés selon le modèle de l’école`}
+        title={t("titres.pv")}
+        description={t("descPv", {
+          niveau: d.niveauCode,
+          annee: d.anneeCode,
+          statut: texte(STATUTS[d.statut].libelle),
+        })}
       />
       {pvs ? (
         <EcranProcesVerbaux
@@ -98,10 +108,7 @@ async function Contenu({
         />
       ) : (
         <Alert variant="warning">
-          <AlertDescription>
-            Les procès-verbaux de cette délibération sont réservés à PV_GENERER, à DOSSIER_CONSULTER
-            et au jury.
-          </AlertDescription>
+          <AlertDescription>{t("pvReserves")}</AlertDescription>
         </Alert>
       )}
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { Command as CommandPrimitive } from "cmdk";
 import { SearchIcon } from "lucide-react";
 
@@ -20,11 +21,14 @@ const Command = withRef(function Command({ className, ...props }: React.Componen
 });
 
 function CommandDialog({
-  title = "Recherche",
-  description = "Rechercher une commande ou une page",
+  title,
+  description,
   children,
   ...props
 }: React.ComponentProps<typeof Dialog> & { title?: string; description?: string }) {
+  const t = useTranslations("ui");
+  title ??= t("recherche");
+  description ??= t("rechercheCommande");
   return (
     <Dialog {...props}>
       <DialogContent className="overflow-hidden p-0 sm:max-w-lg" showCloseButton={false}>

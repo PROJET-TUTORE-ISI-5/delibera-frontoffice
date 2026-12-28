@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -16,14 +17,18 @@ import {
 } from "@/components/ui/breadcrumb";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FUSEAU_PAR_DEFAUT, formaterDate } from "@/lib/format";
+import { FUSEAU_PAR_DEFAUT } from "@/lib/format";
+import { lireFormatage } from "@/i18n/formatage-serveur";
+import { lireTexte } from "@/i18n/serveur";
 import { ROUTES } from "@/lib/routes";
 import { CompositionJury } from "@/modules/deliberation/composants/composition-jury";
 import { cheminDeliberation, STATUTS } from "@/modules/deliberation/libelles";
 import { lireComptesDesignables, lireDeliberation } from "@/modules/deliberation/serveur";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Composition du jury" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("deliberation.pages"))("titres.jury") };
+}
 
 /** M7 – CU17 : composition du jury d'une délibération. */
 export default function PageJury({ params }: PageProps<"/[locale]/deliberations/[id]/jury">) {
@@ -47,13 +52,16 @@ async function Contenu({ params }: Pick<PageProps<"/[locale]/deliberations/[id]/
     lireComptesDesignables(id),
   ]);
   const fuseau = moi.ecole?.fuseauHoraire ?? FUSEAU_PAR_DEFAUT;
+  const t = await getTranslations("deliberation.pages");
+  const texte = await lireTexte();
+  const { formaterDate } = await lireFormatage();
   const d = deliberation;
   const reperes = [
-    STATUTS[d.statut].libelle,
+    texte(STATUTS[d.statut].libelle),
     d.datePreDeliberation
-      ? `pré-délibérée le ${formaterDate(`${d.datePreDeliberation}Z`, fuseau)}`
+      ? t("preDelibereeLe", { date: formaterDate(`${d.datePreDeliberation}Z`, fuseau) })
       : null,
-    d.dateSeance ? `séance ouverte le ${formaterDate(`${d.dateSeance}Z`, fuseau)}` : null,
+    d.dateSeance ? t("seanceOuverteLe", { date: formaterDate(`${d.dateSeance}Z`, fuseau) }) : null,
   ].filter(Boolean);
   return (
     <div className="flex flex-col gap-6">
@@ -63,7 +71,7 @@ async function Contenu({ params }: Pick<PageProps<"/[locale]/deliberations/[id]/
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href={ROUTES.deliberations}>Délibérations</Link>
+                  <Link href={ROUTES.deliberations}>{t("titres.deliberations")}</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
@@ -76,23 +84,20 @@ async function Contenu({ params }: Pick<PageProps<"/[locale]/deliberations/[id]/
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>Jury</BreadcrumbPage>
+                <BreadcrumbPage>{t("filJury")}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
         }
-        title={`Jury · ${d.niveauCode} · ${d.anneeCode}`}
+        title={t("titreJury", { niveau: d.niveauCode, annee: d.anneeCode })}
         description={reperes.join(" · ")}
       />
       {comptes ? (
         <CompositionJury deliberation={d} comptes={comptes} fuseau={fuseau} />
       ) : (
         <Alert variant="warning">
-          <AlertTitle>Liste des comptes inaccessible</AlertTitle>
-          <AlertDescription>
-            Ce niveau est hors de votre périmètre de constitution des jurys : vous ne pouvez pas
-            lire les comptes désignables. Voyez avec l’administrateur de l’école.
-          </AlertDescription>
+          <AlertTitle>{t("comptesInaccessibles")}</AlertTitle>
+          <AlertDescription>{t("horsPerimetreJury")}</AlertDescription>
         </Alert>
       )}
     </div>

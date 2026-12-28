@@ -1,5 +1,6 @@
 import { ShieldAlert } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -28,14 +29,15 @@ export async function ExigerPermission({
 }
 
 export function AccesRefuse() {
+  const t = useTranslations("acces");
   return (
     <EmptyState
       icon={<ShieldAlert />}
-      title="Accès non autorisé"
-      description="Votre rôle ne donne pas accès à cet espace. Adressez-vous à l'administrateur de votre école si vous pensez que c'est une erreur."
+      title={t("refuse")}
+      description={t("refuseDetail")}
       action={
         <Link href={ROUTES.accueil} className={buttonVariants({ variant: "secondary" })}>
-          Retour au tableau de bord
+          {t("retour")}
         </Link>
       }
     />

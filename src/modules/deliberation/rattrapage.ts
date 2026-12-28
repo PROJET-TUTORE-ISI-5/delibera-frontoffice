@@ -8,10 +8,10 @@ import type { EtatLigneRattrapage, LigneRattrapage, SaisieRattrapage, StatutNote
 export type OngletRattrapage = "toutes" | "a-saisir" | "saisies" | "signalees";
 
 export const ONGLETS: { valeur: OngletRattrapage; libelle: string }[] = [
-  { valeur: "toutes", libelle: "Toutes" },
-  { valeur: "a-saisir", libelle: "À saisir" },
-  { valeur: "saisies", libelle: "Saisies" },
-  { valeur: "signalees", libelle: "Signalées" },
+  { valeur: "toutes", libelle: "deliberation.ongletsRattrapage.toutes" },
+  { valeur: "a-saisir", libelle: "deliberation.ongletsRattrapage.a-saisir" },
+  { valeur: "saisies", libelle: "deliberation.ongletsRattrapage.saisies" },
+  { valeur: "signalees", libelle: "deliberation.ongletsRattrapage.signalees" },
 ];
 
 const ETATS_ONGLET: Record<OngletRattrapage, readonly EtatLigneRattrapage[] | null> = {
@@ -40,10 +40,10 @@ export function lireSaisie(texte: string): SaisieLue {
   if (t === "" || t === "—") return { type: "vide" };
   if (t.toUpperCase() === "ABS") return { type: "note", valeur: null, statut: "ABSENT" };
   if (!NOMBRE.test(t)) {
-    return { type: "erreur", message: "Note sur 20, ou ABS" };
+    return { type: "erreur", message: "deliberation.rattrapage.noteSur20" };
   }
   const valeur = Number(t.replace(",", "."));
-  if (valeur > 20) return { type: "erreur", message: "Note hors 0 à 20" };
+  if (valeur > 20) return { type: "erreur", message: "deliberation.rattrapage.horsBornes" };
   return { type: "note", valeur, statut: "PRESENT" };
 }
 
@@ -142,26 +142,26 @@ export function badgeLigne(
     const lue = lireSaisie(texte);
     if (lue.type === "erreur") return { libelle: lue.message, variant: "red" };
     if (lue.type === "note" && differe(ligne, lue)) {
-      return { libelle: "Non enregistrée", variant: "violet" };
+      return { libelle: "deliberation.rattrapage.nonEnregistree", variant: "violet" };
     }
   }
   switch (ligne.etat) {
     case "A_SAISIR":
-      return { libelle: "À saisir", variant: "orange" };
+      return { libelle: "deliberation.rattrapage.aSaisir", variant: "orange" };
     case "ABSENTE":
-      return { libelle: "Absent", variant: "neutral" };
+      return { libelle: "deliberation.rattrapage.absent", variant: "neutral" };
     case "SIGNALEE":
-      return { libelle: "EC déjà validé", variant: "blue" };
+      return { libelle: "deliberation.rattrapage.ecValide", variant: "blue" };
     case "CONFIRMEE":
-      return { libelle: "Confirmée", variant: "green" };
+      return { libelle: "deliberation.rattrapage.confirmee", variant: "green" };
     default:
       return {
         libelle:
           ligne.statut === "FRAUDE"
-            ? "Fraude"
+            ? "deliberation.rattrapage.fraude"
             : ligne.statut === "DISPENSE"
-              ? "Dispense"
-              : "Saisie",
+              ? "deliberation.rattrapage.dispense"
+              : "deliberation.rattrapage.saisie",
         variant: "green",
       };
   }

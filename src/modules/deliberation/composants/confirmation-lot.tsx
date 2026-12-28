@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ export function ConfirmationLot({
   propositionIds: number[];
   onTermine: (decisions: number) => void;
 }) {
+  const t = useTranslations("deliberation.ecrans");
   const [ouvert, setOuvert] = useState(false);
   const [motif, setMotif] = useState("");
   const [erreur, setErreur] = useState<{ message: string; champ?: string }>();
@@ -37,7 +39,7 @@ export function ConfirmationLot({
 
   function envoyer() {
     if (!motif.trim()) {
-      setErreur({ message: "Le motif commun est obligatoire.", champ: "motif" });
+      setErreur({ message: t("motifCommunObligatoire"), champ: "motif" });
       return;
     }
     demarrer(async () => {
@@ -65,22 +67,21 @@ export function ConfirmationLot({
       <Dialog open={ouvert} onOpenChange={setOuvert}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Confirmer {propositionIds.length} proposition(s)</DialogTitle>
-            <DialogDescription>
-              Le jury confirme ces propositions telles quelles, avec un motif commun. Chaque
-              décision est journalisée.
-            </DialogDescription>
+            <DialogTitle>
+              {t("confirmerProposition", { length: propositionIds.length })}
+            </DialogTitle>
+            <DialogDescription>{t("juryConfirmeCesPropositions")}</DialogDescription>
           </DialogHeader>
           <Field invalid={erreur?.champ === "motif"}>
             <FieldLabel htmlFor="motif-lot" required>
-              Motif commun
+              {t("motifCommun")}
             </FieldLabel>
             <Textarea
               id="motif-lot"
               value={motif}
               onChange={(e) => setMotif(e.target.value)}
               rows={3}
-              placeholder="Ex. propositions conformes au règlement"
+              placeholder={t("exPropositionsConformesReglement")}
             />
             {erreur?.champ === "motif" ? <FieldError>{erreur.message}</FieldError> : null}
           </Field>
@@ -91,10 +92,10 @@ export function ConfirmationLot({
           ) : null}
           <DialogFooter>
             <Button variant="secondary" onClick={() => setOuvert(false)}>
-              Annuler
+              {t("annuler")}
             </Button>
             <Button variant="primary" onClick={envoyer} loading={enCours}>
-              Confirmer
+              {t("confirmer")}
             </Button>
           </DialogFooter>
         </DialogContent>

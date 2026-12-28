@@ -31,6 +31,10 @@ export function creerFormatage(langue: Langue) {
     maximumFractionDigits: 2,
   });
   const formatEntier = new Intl.NumberFormat(balise, { maximumFractionDigits: 0 });
+  const formatNombre = new Intl.NumberFormat(balise, {
+    maximumFractionDigits: 2,
+    useGrouping: false,
+  });
   const unite = langue === "fr" ? "crédit" : "credit";
 
   return {
@@ -39,6 +43,11 @@ export function creerFormatage(langue: Langue) {
       if (note === null || note === undefined || note === "") return VIDE;
       const n = typeof note === "number" ? note : Number(note);
       return Number.isFinite(n) ? formatNote.format(n) : VIDE;
+    },
+
+    /** 11.5 -> « 11,5 » (fr) ou « 11.5 » (en), sans décimale imposée. */
+    formaterNombre(n: number): string {
+      return formatNombre.format(n);
     },
 
     /** 45 -> « 45 crédits » ; 1 -> « 1 crédit » (« 45 credits » en anglais). */

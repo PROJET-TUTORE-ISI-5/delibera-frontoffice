@@ -1,5 +1,6 @@
 "use server";
 
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 
 import { appelerApi } from "@/lib/api/serveur";
@@ -21,7 +22,10 @@ import type { EtatCloche, PageNotifications } from "./types";
 
 export type ResultatCloche<T> = { ok: true; valeur: T } | { ok: false; message: string };
 
-const ECHEC = "Impossible de charger les notifications. Réessayez.";
+/** Message d'échec, dans la langue de l'utilisateur (décision 0019). */
+async function echec(cle: "echec" | "echecTout" = "echec"): Promise<string> {
+  return (await getTranslations("notifications"))(cle);
+}
 
 /** Taille du panneau : les 20 notifications les plus récentes. */
 const TAILLE = 20;
@@ -33,7 +37,7 @@ export async function compterNonLues(): Promise<ResultatCloche<number>> {
     const { nombre } = await appelerApi<{ nombre: number }>("/notifications/non-lues");
     return { ok: true, valeur: nombre };
   } catch {
-    return { ok: false, message: ECHEC };
+    return { ok: false, message: await echec() };
   }
 }
 
@@ -47,7 +51,7 @@ export async function chargerCloche(): Promise<ResultatCloche<EtatCloche>> {
     ]);
     return { ok: true, valeur: { notifications: page.content, nonLues: nombre } };
   } catch {
-    return { ok: false, message: ECHEC };
+    return { ok: false, message: await echec() };
   }
 }
 
@@ -55,17 +59,17 @@ const id = z.number().int().positive();
 
 /** Marque une notification comme lue (au clic, avant d'ouvrir la délibération). */
 export async function marquerLue(notificationId: number): Promise<ResultatCloche<null>> {
-  if (!id.safeParse(notificationId).success) return { ok: false, message: ECHEC };
+  if (!id.safeParse(notificationId).success) return { ok: false, message: await echec() };
   try {
     if (config.sessionFictive) {
       return marquerLueFictive(notificationId)
         ? { ok: true, valeur: null }
-        : { ok: false, message: ECHEC };
+        : { ok: false, message: await echec() };
     }
     await appelerApi(`/notifications/${notificationId}/lue`, { methode: "POST" });
     return { ok: true, valeur: null };
   } catch {
-    return { ok: false, message: ECHEC };
+    return { ok: false, message: await echec() };
   }
 }
 
@@ -78,6 +82,6 @@ export async function marquerToutesLues(): Promise<ResultatCloche<number>> {
     });
     return { ok: true, valeur: nombre };
   } catch {
-    return { ok: false, message: "Impossible de tout marquer comme lu. Réessayez." };
+    return { ok: false, message: await echec("echecTout") };
   }
 }

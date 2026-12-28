@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ export function FormulaireCreation({
   /** Couples « anneeId-niveauId » déjà pris, pour prévenir avant l'envoi. */
   existantes: string[];
 }) {
+  const t = useTranslations("deliberation.ecrans");
   const router = useRouter();
   const [anneeId, setAnneeId] = useState<number | undefined>(annees[0]?.id);
   const [niveauId, setNiveauId] = useState<number | undefined>();
@@ -52,8 +54,8 @@ export function FormulaireCreation({
         setErreur(resultat.message);
         return;
       }
-      toast.success("Délibération créée", {
-        description: "Lancez la pré-délibération pour calculer les propositions.",
+      toast.success(t("deliberationCreee"), {
+        description: t("lancezPreDeliberationCalculer"),
       });
       router.push(cheminDeliberation(resultat.valeur.id));
     });
@@ -62,9 +64,7 @@ export function FormulaireCreation({
   if (annees.length === 0) {
     return (
       <Alert variant="warning">
-        <AlertDescription>
-          Aucune année académique n’est ouverte : ouvrez-en une dans le référentiel académique.
-        </AlertDescription>
+        <AlertDescription>{t("aucuneAnneeAcademiqueOuverte")}</AlertDescription>
       </Alert>
     );
   }
@@ -72,13 +72,13 @@ export function FormulaireCreation({
   return (
     <div className="flex max-w-xl flex-col gap-5 rounded-(--radius-card) bg-bg-surface p-6 shadow-(--shadow-card)">
       <Field>
-        <FieldLabel required>Année académique</FieldLabel>
+        <FieldLabel required>{t("anneeAcademique")}</FieldLabel>
         <Select
           value={anneeId ? String(anneeId) : undefined}
           onValueChange={(v) => setAnneeId(Number(v))}
         >
-          <SelectTrigger aria-label="Année académique">
-            <SelectValue placeholder="Choisir l’année" />
+          <SelectTrigger aria-label={t("anneeAcademique")}>
+            <SelectValue placeholder={t("choisirAnnee")} />
           </SelectTrigger>
           <SelectContent>
             {annees.map((a) => (
@@ -88,16 +88,16 @@ export function FormulaireCreation({
             ))}
           </SelectContent>
         </Select>
-        <FieldDescription>Seules les années ouvertes sont proposées.</FieldDescription>
+        <FieldDescription>{t("seulesAnneesOuvertesProposees")}</FieldDescription>
       </Field>
       <Field invalid={dejaPrise}>
-        <FieldLabel required>Niveau</FieldLabel>
+        <FieldLabel required>{t("niveau")}</FieldLabel>
         <Select
           value={niveauId ? String(niveauId) : undefined}
           onValueChange={(v) => setNiveauId(Number(v))}
         >
-          <SelectTrigger aria-label="Niveau">
-            <SelectValue placeholder="Choisir le niveau" />
+          <SelectTrigger aria-label={t("niveau")}>
+            <SelectValue placeholder={t("choisirNiveau")} />
           </SelectTrigger>
           <SelectContent>
             {niveaux.map((n) => (
@@ -108,9 +108,7 @@ export function FormulaireCreation({
           </SelectContent>
         </Select>
         <FieldDescription>
-          {dejaPrise
-            ? "Une délibération existe déjà pour cette année et ce niveau."
-            : "Une seule délibération par année et par niveau : elle couvre la session normale et le rattrapage."}
+          {dejaPrise ? t("deliberationExisteDejaAnnee") : t("seuleDeliberationAnneeNiveau")}
         </FieldDescription>
       </Field>
       {erreur ? (
@@ -120,7 +118,7 @@ export function FormulaireCreation({
       ) : null}
       <div className="flex justify-end">
         <Button onClick={creer} disabled={!anneeId || !niveauId || dejaPrise} loading={enCours}>
-          Créer la délibération
+          {t("creerDeliberation")}
         </Button>
       </div>
     </div>
