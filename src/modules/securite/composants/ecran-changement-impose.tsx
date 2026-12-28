@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 
 import { MessageFormulaire } from "@/components/espace/formulaire";
@@ -24,26 +25,26 @@ export function EcranChangementImpose({
   suite: string;
   titulaire?: Titulaire;
 }) {
+  const t = useTranslations("securite");
   const [etat, action] = useActionState<EtatFormulaire, FormData>(changerMotDePasse, {});
   return (
     <div className="flex flex-col gap-4">
-      <EnTeteEcran titre="Changez votre mot de passe">
+      <EnTeteEcran titre={t("impose.titre")}>
         <p>
-          {titulaire ? `${titulaire.prenom}, pour` : "Pour"} votre première connexion, remplacez le
-          mot de passe provisoire par le vôtre.
+          {t("impose.introduction", {
+            prenom: titulaire?.prenom ?? "",
+            aPrenom: titulaire ? "oui" : "non",
+          })}
         </p>
       </EnTeteEcran>
       <form action={action} className="flex flex-col gap-4" noValidate>
         <input type="hidden" name="suite" value={suite} />
         <MessageFormulaire message={etat.message} />
-        <ChampsNouveauMotDePasse
-          erreurs={etat.erreurs}
-          libelleBouton="Enregistrer le mot de passe"
-        />
+        <ChampsNouveauMotDePasse erreurs={etat.erreurs} libelleBouton={t("oubli.enregistrer")} />
       </form>
       {etat.etapeExpiree ? (
         <Link href={ROUTES.connexion} className={buttonVariants({ variant: "primary" })}>
-          Se reconnecter
+          {t("code.seReconnecter")}
         </Link>
       ) : null}
     </div>

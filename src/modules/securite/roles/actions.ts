@@ -3,8 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { getTranslations } from "next-intl/server";
+
+import { traduireMessage, type TraducteurLibre } from "@/i18n/cles";
+import { messageErreurApi } from "@/i18n/serveur";
 import { appelerApi } from "@/lib/api/serveur";
-import { estErreurApi } from "@/lib/api/probleme";
+import { estErreurApi, type ErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
 import { ROUTES } from "@/lib/routes";
 
@@ -34,43 +38,54 @@ import type { ResultatRole, RoleResponse } from "./types";
 
 /** Code de l'API quand un autre rôle (de l'école ou prédéfini) porte déjà ce code. */
 const CODE_DEJA_UTILISE = "CODE_ROLE_DEJA_UTILISE";
-const MESSAGE_CODE_PRIS = "Ce code est déjà utilisé par un autre rôle.";
-
-const MESSAGES_FICTIFS: Record<EchecFictif, ResultatRole> = {
-  INTROUVABLE: { ok: false, message: "Ce rôle est introuvable." },
-  PREDEFINI: {
-    ok: false,
-    message: "Un rôle prédéfini est en lecture seule : dupliquez-le pour créer une variante.",
-  },
-  CODE_PRIS: { ok: false, message: MESSAGE_CODE_PRIS, erreurs: { code: MESSAGE_CODE_PRIS } },
-  ATTRIBUE: {
-    ok: false,
-    message: "Ce rôle est encore attribué : retirez-le des comptes avant de le supprimer.",
-  },
-};
-
 const identifiant = z.number().int().nonnegative();
 
-function invalide(issues: readonly z.core.$ZodIssue[]): ResultatRole {
-  return {
-    ok: false,
-    message: "Certaines informations sont invalides.",
-    erreurs: Object.fromEntries(issues.map((i) => [i.path.join("."), i.message])),
-  };
+/** Message de « securite.serveur », dans la langue de l'utilisateur (décision 0019). */
+async function texte(cle: string): Promise<string> {
+  return ((await getTranslations()) as unknown as TraducteurLibre)(
+    `securite.serveur.${cle}` as never,
+  );
 }
 
-function echec(erreur: unknown): ResultatRole {
+/** Erreurs de validation, champ par champ (chemin complet), traduites. */
+async function erreursTraduites(
+  issues: readonly z.core.$ZodIssue[],
+): Promise<Record<string, string>> {
+  const t = (await getTranslations()) as unknown as TraducteurLibre;
+  return Object.fromEntries(issues.map((i) => [i.path.join("."), traduireMessage(t, i.message)]));
+}
+
+/** Message d'une erreur de l'API : traduction de son code, sinon son détail. */
+function messageApi(erreur: ErreurApi): Promise<string> {
+  return messageErreurApi(erreur, erreur.messageUtilisateur);
+}
+
+/** Refus de la session fictive, comme l'API les signalerait. */
+async function refusFictif(refus: EchecFictif): Promise<ResultatRole> {
+  const cles: Record<EchecFictif, string> = {
+    INTROUVABLE: "roleIntrouvable",
+    PREDEFINI: "rolePredefini",
+    CODE_PRIS: "codeRolePris",
+    ATTRIBUE: "roleAttribue",
+  };
+  const message = await texte(cles[refus]);
+  return refus === "CODE_PRIS"
+    ? { ok: false, message, erreurs: { code: message } }
+    : { ok: false, message };
+}
+
+async function invalide(issues: readonly z.core.$ZodIssue[]): Promise<ResultatRole> {
+  return { ok: false, message: await texte("invalide"), erreurs: await erreursTraduites(issues) };
+}
+
+async function echec(erreur: unknown): Promise<ResultatRole> {
   if (estErreurApi(erreur)) {
-    if (erreur.code === CODE_DEJA_UTILISE) {
-      return {
-        ok: false,
-        message: erreur.messageUtilisateur,
-        erreurs: { code: erreur.messageUtilisateur },
-      };
-    }
-    return { ok: false, message: erreur.messageUtilisateur, erreurs: erreur.erreursParChamp };
+    const message = await messageApi(erreur);
+    if (erreur.code === CODE_DEJA_UTILISE)
+      return { ok: false, message, erreurs: { code: message } };
+    return { ok: false, message, erreurs: erreur.erreursParChamp };
   }
-  return { ok: false, message: "Une erreur inattendue est survenue. Réessayez." };
+  return { ok: false, message: await texte("inattendue") };
 }
 
 /** Crée un rôle personnalisé dans l'école : POST /roles { code, libelle, permissions }. */
@@ -83,7 +98,7 @@ export async function creerRole(valeurs: ValeursNouveauRole): Promise<ResultatRo
   try {
     if (config.sessionFictive) {
       const role = creerRoleFictif(donnees);
-      if (role === "CODE_PRIS") return MESSAGES_FICTIFS.CODE_PRIS;
+      if (role === "CODE_PRIS") return refusFictif("CODE_PRIS");
       id = role.id;
     } else {
       id = (await appelerApi<RoleResponse>("/roles", { methode: "POST", corps: donnees })).id;
@@ -97,7 +112,7 @@ export async function creerRole(valeurs: ValeursNouveauRole): Promise<ResultatRo
 
 /** Remplace le libellé et les permissions d'un rôle de l'école : PUT /roles/{id}. */
 export async function modifierRole(id: number, valeurs: ValeursRole): Promise<ResultatRole> {
-  if (!identifiant.safeParse(id).success) return MESSAGES_FICTIFS.INTROUVABLE;
+  if (!identifiant.safeParse(id).success) return refusFictif("INTROUVABLE");
   const lecture = schemaRole.safeParse(valeurs);
   if (!lecture.success) return invalide(lecture.error.issues);
   const donnees = lecture.data;
@@ -105,7 +120,7 @@ export async function modifierRole(id: number, valeurs: ValeursRole): Promise<Re
   try {
     if (config.sessionFictive) {
       const refus = modifierRoleFictif(id, donnees);
-      if (refus) return MESSAGES_FICTIFS[refus];
+      if (refus) return refusFictif(refus);
     } else {
       await appelerApi<RoleResponse>(`/roles/${id}`, { methode: "PUT", corps: donnees });
     }
@@ -121,7 +136,7 @@ export async function modifierRole(id: number, valeurs: ValeursRole): Promise<Re
  * POST /roles/{id}/duplication { code, libelle }. Renvoie l'identifiant de la copie.
  */
 export async function dupliquerRole(id: number, valeurs: ValeursCopie): Promise<ResultatRole> {
-  if (!identifiant.safeParse(id).success) return MESSAGES_FICTIFS.INTROUVABLE;
+  if (!identifiant.safeParse(id).success) return refusFictif("INTROUVABLE");
   const lecture = schemaCopie.safeParse(valeurs);
   if (!lecture.success) return invalide(lecture.error.issues);
   const donnees = lecture.data;
@@ -130,7 +145,7 @@ export async function dupliquerRole(id: number, valeurs: ValeursCopie): Promise<
   try {
     if (config.sessionFictive) {
       const role = dupliquerRoleFictif(id, donnees);
-      if (typeof role === "string") return MESSAGES_FICTIFS[role];
+      if (typeof role === "string") return refusFictif(role);
       copie = role.id;
     } else {
       copie = (
@@ -152,11 +167,11 @@ export async function dupliquerRole(id: number, valeurs: ValeursCopie): Promise<
  * affectation, même échue, le porte.
  */
 export async function supprimerRole(id: number): Promise<ResultatRole> {
-  if (!identifiant.safeParse(id).success) return MESSAGES_FICTIFS.INTROUVABLE;
+  if (!identifiant.safeParse(id).success) return refusFictif("INTROUVABLE");
   try {
     if (config.sessionFictive) {
       const refus = supprimerRoleFictif(id);
-      if (refus) return MESSAGES_FICTIFS[refus];
+      if (refus) return refusFictif(refus);
     } else {
       await appelerApi(`/roles/${id}`, { methode: "DELETE" });
     }

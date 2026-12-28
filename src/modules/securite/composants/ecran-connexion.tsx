@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 
 import { BoutonEnvoi, MessageFormulaire } from "@/components/espace/formulaire";
@@ -11,7 +12,6 @@ import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { connecter, type EtatFormulaire } from "../actions";
-import { AIDE_IDENTIFIANTS } from "../messages";
 import type { IssueGoogleAffichee } from "../types";
 import { ChampMotDePasse } from "./champs-mot-de-passe";
 import { EcranGoogleEnCours, LogoGoogle, useConnexionGoogle } from "./connexion-google";
@@ -31,6 +31,7 @@ export function EcranConnexion({
   suite: string;
   issueGoogle?: IssueGoogleAffichee;
 }) {
+  const t = useTranslations("securite");
   const [etat, action] = useActionState<EtatFormulaire, FormData>(connecter, {});
   const google = useConnexionGoogle(suite);
 
@@ -48,39 +49,37 @@ export function EcranConnexion({
 
   return (
     <div className="flex flex-col gap-4">
-      <EnTeteEcran titre="Connexion">
-        <p>Saisissez l’adresse e-mail et le mot de passe de votre compte Délibéra.</p>
+      <EnTeteEcran titre={t("connexion.titre")}>
+        <p>{t("connexion.introduction")}</p>
       </EnTeteEcran>
 
       {etat.neutre ? (
         <Alert variant="danger">
           <AlertTitle>{etat.message}</AlertTitle>
-          <AlertDescription>{AIDE_IDENTIFIANTS}</AlertDescription>
+          <AlertDescription>{t("serveur.aideIdentifiants")}</AlertDescription>
         </Alert>
       ) : (
         <MessageFormulaire message={etat.message} />
       )}
       {issue?.type === "non-rattache" ? (
         <Alert variant="danger">
-          <AlertTitle>Aucun compte Délibéra pour cette adresse Google</AlertTitle>
+          <AlertTitle>{t("connexion.googleNonRattache")}</AlertTitle>
           <AlertDescription>
-            {issue.email ? `${issue.email} n’est rattachée à aucun compte. ` : null}
-            Utilisez l’adresse fournie par votre école ou contactez son administrateur.
+            {issue.email ? t("connexion.googleNonRattacheAdresse", { email: issue.email }) : null}
+            {t("connexion.googleNonRattacheAide")}
           </AlertDescription>
         </Alert>
       ) : null}
-      {issue?.type === "echec" ? (
-        <MessageFormulaire message="La connexion avec Google n’a pas abouti. Réessayez, ou utilisez votre mot de passe." />
-      ) : null}
+      {issue?.type === "echec" ? <MessageFormulaire message={t("connexion.googleEchec")} /> : null}
 
       <form action={action} className="flex flex-col gap-4" noValidate>
         <input type="hidden" name="suite" value={suite} />
         <InputField
-          label="Adresse e-mail"
+          label={t("connexion.email")}
           name="email"
           type="email"
           autoComplete="username"
-          placeholder="prenom.nom@ecole.cm"
+          placeholder={t("connexion.emailExemple")}
           defaultValue={etat.valeurs?.email}
           autoFocus
           required
@@ -88,10 +87,10 @@ export function EcranConnexion({
         />
         <div className="flex flex-col gap-1">
           <ChampMotDePasse
-            label="Mot de passe"
+            label={t("connexion.motDePasse")}
             name="motDePasse"
             autoComplete="current-password"
-            placeholder="Votre mot de passe"
+            placeholder={t("connexion.motDePasseAide")}
             required
             error={etat.erreurs?.motDePasse}
           />
@@ -99,26 +98,26 @@ export function EcranConnexion({
             href={ROUTES.motDePasseOublie}
             className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "self-end")}
           >
-            Mot de passe oublié ?
+            {t("connexion.oublie")}
           </Link>
         </div>
-        <BoutonEnvoi className="w-full">Se connecter</BoutonEnvoi>
+        <BoutonEnvoi className="w-full">{t("connexion.seConnecter")}</BoutonEnvoi>
       </form>
 
-      <div className="flex items-center gap-3" role="separator" aria-label="ou">
+      <div className="flex items-center gap-3" role="separator" aria-label={t("connexion.ou")}>
         <span className="h-px flex-1 bg-border-divider" />
         <span className="text-xs text-fg-tertiary" aria-hidden>
-          ou
+          {t("connexion.ou")}
         </span>
         <span className="h-px flex-1 bg-border-divider" />
       </div>
 
       <Button variant="secondary" className="w-full" onClick={google.demarrer}>
         <LogoGoogle />
-        Continuer avec Google
+        {t("connexion.google")}
       </Button>
 
-      <Mention>Les comptes sont créés par l’administrateur de votre école.</Mention>
+      <Mention>{t("connexion.mention")}</Mention>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -8,7 +9,9 @@ import { EcranMonCompte } from "@/modules/securite/mon-compte/composants/ecran-m
 import { lireSessions } from "@/modules/securite/mon-compte/serveur";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Mon compte" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("securite.titres"))("monCompte") };
+}
 
 /**
  * M1 – « Mon compte » (SPEC.md du module securite, § 3.3 bis) : ouvert depuis le menu de

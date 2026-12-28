@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
+import { ChoixLangue } from "@/components/langue/choix-langue";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { buttonVariants } from "@/components/ui/button";
 import { LinearBackground } from "@/components/ui/linear-background";
 import { ROUTES } from "@/lib/routes";
 
-export const metadata: Metadata = { title: "Bienvenue" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("vitrine"))("titre") };
+}
 
 /**
  * Page d'accueil publique (couverture) : point d'entrée d'un visiteur sans session, qui arrive ici
@@ -15,13 +20,17 @@ export const metadata: Metadata = { title: "Bienvenue" };
  * Page statique : aucune donnée, aucune lecture de session.
  */
 export default function PageBienvenue() {
+  const t = useTranslations("vitrine");
   return (
     <LinearBackground className="flex min-h-svh flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-6 sm:px-8">
         <BrandLogo />
-        <Link href={ROUTES.connexion} className={buttonVariants({ variant: "secondary" })}>
-          Se connecter
-        </Link>
+        <div className="flex items-center gap-3">
+          <ChoixLangue className="w-32" />
+          <Link href={ROUTES.connexion} className={buttonVariants({ variant: "secondary" })}>
+            {t("seConnecter")}
+          </Link>
+        </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 py-16 sm:px-8 lg:px-[120px]">
@@ -30,17 +39,13 @@ export default function PageBienvenue() {
           Délibéra
         </h1>
         <p className="mt-6 text-xl leading-7 font-semibold tracking-tight text-fg-primary">
-          Des délibérations justes, rapides et traçables.
+          {t("accroche")}
         </p>
-        <p className="mt-4 max-w-2xl text-sm leading-5 text-fg-secondary">
-          Plateforme de délibération des étudiants — Saint Jean Ingénieur · Saint Jean School of
-          Management
-        </p>
+        <p className="mt-4 max-w-2xl text-sm leading-5 text-fg-secondary">{t("description")}</p>
       </main>
 
       <footer className="mx-auto w-full max-w-6xl px-4 py-6 text-xs text-fg-tertiary sm:px-8 lg:px-[120px]">
-        Les comptes sont créés par l’administrateur de votre école · Version{" "}
-        {process.env.NEXT_PUBLIC_DELIBERA_VERSION}
+        {t("pied", { version: process.env.NEXT_PUBLIC_DELIBERA_VERSION ?? "dev" })}
       </footer>
     </LinearBackground>
   );

@@ -1,8 +1,13 @@
+/** Une étape de la première connexion : clé de son libellé (« securite.etapes »). */
+export type EtapePremiereConnexion = "motDePasse" | "verification" | "vosAcces";
+
 /** Étapes de la première connexion : trois si l'école exige la double authentification. */
-export function etapesPremiereConnexion(avecDoubleAuthentification: boolean) {
+export function etapesPremiereConnexion(
+  avecDoubleAuthentification: boolean,
+): EtapePremiereConnexion[] {
   return avecDoubleAuthentification
-    ? [{ title: "Mot de passe" }, { title: "Vérification" }, { title: "Vos accès" }]
-    : [{ title: "Mot de passe" }, { title: "Vos accès" }];
+    ? ["motDePasse", "verification", "vosAcces"]
+    : ["motDePasse", "vosAcces"];
 }
 
 /** Clé secrète lisible par groupes de quatre caractères (« JBSW Y3DP EHPK 3PXP »). */

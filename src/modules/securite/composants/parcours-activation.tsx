@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 
 import { MessageFormulaire } from "@/components/espace/formulaire";
@@ -18,22 +19,20 @@ import { EnTeteEcran } from "./elements";
  * n'affiche ni le nom, ni le nombre d'étapes, qui apparaissent aux étapes suivantes.
  */
 export function ParcoursActivation({ jeton }: { jeton: string }) {
+  const t = useTranslations("securite.activation");
   const [etat, action] = useActionState<EtatFormulaire, FormData>(activer, {});
 
   if (etat.lienExpire) return <EcranLienExpire lien="activation" />;
 
   return (
     <div className="flex flex-col gap-6">
-      <EnTeteEcran titre="Définissez votre mot de passe">
-        <p>
-          Bienvenue sur Délibéra. Votre compte a été créé par l’administrateur de votre école :
-          choisissez votre mot de passe pour l’activer.
-        </p>
+      <EnTeteEcran titre={t("titre")}>
+        <p>{t("introduction")}</p>
       </EnTeteEcran>
       <form action={action} className="flex flex-col gap-4" noValidate>
         <input type="hidden" name="jeton" value={jeton} />
         <MessageFormulaire message={etat.message} />
-        <ChampsNouveauMotDePasse erreurs={etat.erreurs} libelleBouton="Continuer" />
+        <ChampsNouveauMotDePasse erreurs={etat.erreurs} libelleBouton={t("continuer")} />
       </form>
     </div>
   );

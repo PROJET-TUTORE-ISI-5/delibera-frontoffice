@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, Circle, Eye, EyeOff } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState, type ComponentProps, type ReactNode } from "react";
 
 import { BoutonEnvoi } from "@/components/espace/formulaire";
@@ -8,12 +9,18 @@ import { InputField } from "@/components/ui/input-field";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 
-import { CRITERES_MOT_DE_PASSE, evaluerMotDePasse, type NiveauMotDePasse } from "../schemas";
+import {
+  CRITERES_MOT_DE_PASSE,
+  evaluerMotDePasse,
+  LONGUEUR_MIN_MOT_DE_PASSE,
+  type NiveauMotDePasse,
+} from "../schemas";
 
 /** Champ de mot de passe avec le bouton « œil » qui affiche ou masque la saisie. */
 export function ChampMotDePasse(
   props: Omit<ComponentProps<typeof InputField>, "type" | "rightItem">,
 ) {
+  const t = useTranslations("securite.motDePasse");
   const [visible, setVisible] = useState(false);
   return (
     <InputField
@@ -23,7 +30,7 @@ export function ChampMotDePasse(
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+          aria-label={visible ? t("masquer") : t("afficher")}
           aria-pressed={visible}
           className="flex cursor-pointer items-center rounded-sm text-fg-tertiary outline-none hover:text-fg-primary focus-visible:shadow-(--shadow-focus)"
         >
@@ -36,15 +43,16 @@ export function ChampMotDePasse(
 
 const JAUGE: Record<
   Exclude<NiveauMotDePasse, "vide">,
-  { valeur: number; ton: "danger" | "warning" | "success"; libelle: string; texte: string }
+  { valeur: number; ton: "danger" | "warning" | "success"; texte: string }
 > = {
-  faible: { valeur: 30, ton: "danger", libelle: "Faible", texte: "text-status-danger" },
-  moyen: { valeur: 60, ton: "warning", libelle: "Moyen", texte: "text-badge-orange" },
-  robuste: { valeur: 100, ton: "success", libelle: "Robuste", texte: "text-status-success" },
+  faible: { valeur: 30, ton: "danger", texte: "text-status-danger" },
+  moyen: { valeur: 60, ton: "warning", texte: "text-badge-orange" },
+  robuste: { valeur: 100, ton: "success", texte: "text-status-success" },
 };
 
 /** Jauge de robustesse et critères cochés au fil de la saisie (aide, l'API reste seule juge). */
 export function JaugeMotDePasse({ motDePasse }: { motDePasse: string }) {
+  const t = useTranslations("securite.motDePasse");
   const { niveau, criteres } = evaluerMotDePasse(motDePasse);
   const jauge = niveau === "vide" ? undefined : JAUGE[niveau];
   return (
@@ -53,17 +61,17 @@ export function JaugeMotDePasse({ motDePasse }: { motDePasse: string }) {
         <Progress
           value={jauge?.valeur ?? 0}
           tone={jauge?.ton ?? "brand"}
-          aria-label="Robustesse du mot de passe"
+          aria-label={t("robustesse")}
           className="flex-1"
         />
         <span
           className={cn("min-w-14 text-right text-xs", jauge?.texte ?? "text-fg-tertiary")}
           aria-live="polite"
         >
-          {jauge?.libelle ?? ""}
+          {niveau === "vide" ? "" : t(`niveaux.${niveau}`)}
         </span>
       </div>
-      <ul className="flex flex-col gap-1.5" aria-label="Règles du mot de passe">
+      <ul className="flex flex-col gap-1.5" aria-label={t("regles")}>
         {CRITERES_MOT_DE_PASSE.map((c) => {
           const ok = criteres[c.cle];
           return (
@@ -79,8 +87,8 @@ export function JaugeMotDePasse({ motDePasse }: { motDePasse: string }) {
               ) : (
                 <Circle className="size-4 text-fg-quaternary" aria-hidden />
               )}
-              {c.libelle}
-              <span className="sr-only">{ok ? " : respecté" : " : à respecter"}</span>
+              {t(`criteres.${c.cle}`, { min: LONGUEUR_MIN_MOT_DE_PASSE })}
+              <span className="sr-only">{ok ? t("respecte") : t("aRespecter")}</span>
             </li>
           );
         })}
@@ -105,6 +113,7 @@ export function ChampsNouveauMotDePasse({
   libelleBouton: string;
   pied?: (pret: boolean) => ReactNode;
 }) {
+  const t = useTranslations();
   const [motDePasse, setMotDePasse] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const { niveau } = evaluerMotDePasse(motDePasse);
@@ -115,7 +124,7 @@ export function ChampsNouveauMotDePasse({
     <>
       <div className="flex flex-col gap-3">
         <ChampMotDePasse
-          label="Nouveau mot de passe"
+          label={t("securite.motDePasse.nouveau")}
           name="motDePasse"
           autoComplete="new-password"
           required
@@ -126,14 +135,14 @@ export function ChampsNouveauMotDePasse({
         <JaugeMotDePasse motDePasse={motDePasse} />
       </div>
       <ChampMotDePasse
-        label="Confirmer le mot de passe"
+        label={t("securite.motDePasse.confirmer")}
         name="confirmation"
         autoComplete="new-password"
-        placeholder="Saisissez-le une seconde fois"
+        placeholder={t("securite.motDePasse.confirmerAide")}
         required
         value={confirmation}
         onChange={(e) => setConfirmation(e.target.value)}
-        error={differents ? "Les deux mots de passe ne correspondent pas." : erreurs?.confirmation}
+        error={differents ? t("validation.motsDePasseDifferents") : erreurs?.confirmation}
       />
       {pied ? (
         pied(pret)

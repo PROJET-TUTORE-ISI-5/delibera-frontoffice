@@ -12,6 +12,7 @@ import {
   UserX,
 } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -46,60 +47,60 @@ export function MenuCompte({
   moiId: number;
   onAction: (action: ActionCompte) => void;
 }) {
+  const t = useTranslations("securite.utilisateurs.menu");
   const nom = `${compte.prenom} ${compte.nom}`;
   const desactive = compte.statut === "DESACTIVE";
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost-muted" size="sm" aria-label={`Actions sur le compte de ${nom}`}>
+        <Button variant="ghost-muted" size="sm" aria-label={t("actions", { nom })}>
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-64">
         <DropdownMenuLabel>
-          {nom}
           {/* La fin du verrouillage est sur la fiche : la liste de l'API ne la donne pas. */}
-          {compte.statut === "VERROUILLE" ? " · verrouillé" : ""}
+          {compte.statut === "VERROUILLE" ? t("verrouille", { nom }) : nom}
         </DropdownMenuLabel>
         <DropdownMenuItem onSelect={() => onAction("fiche")}>
           <Eye />
-          Voir la fiche
+          {t("fiche")}
         </DropdownMenuItem>
         {!desactive ? (
           <DropdownMenuItem onSelect={() => onAction("modifier")}>
             <Pencil />
-            Modifier le compte
+            {t("modifier")}
           </DropdownMenuItem>
         ) : null}
         {compte.statut === "EN_ATTENTE_ACTIVATION" ? (
           <DropdownMenuItem onSelect={() => onAction("lien")}>
             <Mail />
-            Renvoyer le lien d’activation
+            {t("lien")}
           </DropdownMenuItem>
         ) : null}
         {compte.statut === "VERROUILLE" ? (
           <>
             <DropdownMenuItem onSelect={() => onAction("deverrouiller")}>
               <KeyRound />
-              Déverrouiller le compte
+              {t("deverrouiller")}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onAction("reinitialiser-2fa")}>
               <ShieldCheck />
-              Réinitialiser la double authentification
+              {t("reinitialiser")}
             </DropdownMenuItem>
           </>
         ) : null}
         {desactive ? (
           <DropdownMenuItem onSelect={() => onAction("reactiver")}>
             <UserCheck />
-            Réactiver le compte
+            {t("reactiver")}
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem asChild>
           <Link href={`${ROUTES.audit}?utilisateur=${compte.id}`}>
             <History />
-            Voir le journal du compte
+            {t("journal")}
           </Link>
         </DropdownMenuItem>
         {peutDesactiver(compte, moiId) ? (
@@ -107,7 +108,7 @@ export function MenuCompte({
             <DropdownMenuSeparator />
             <DropdownMenuItem destructive onSelect={() => onAction("desactiver")}>
               <UserX />
-              Désactiver le compte
+              {t("desactiver")}
             </DropdownMenuItem>
           </>
         ) : null}

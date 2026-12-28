@@ -1,7 +1,7 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { useFieldArray, useForm, useWatch, type Control } from "react-hook-form";
 import type { z } from "zod";
@@ -37,11 +37,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
+import type { TraducteurLibre } from "@/i18n/cles";
+import { useResolveurZod } from "@/i18n/resolveur-zod";
 
 import { enregistrerCompte } from "../actions";
 import { versValeursAffectation } from "../affectations";
 import { depuisIso, versIso } from "../dates";
-import { TYPES_PERIMETRE } from "../libelles";
+import { libelleTypePerimetre, TYPES_PERIMETRE } from "../libelles";
 import { affectationVide, schemaCompte, type ValeursCompte } from "../schemas";
 import type { CompteDetail, OptionsAffectation, TypePerimetre } from "../types";
 
@@ -73,9 +75,11 @@ export function DialogueCompte({
   options: OptionsAffectation;
   onFermer: () => void;
 }) {
+  const t = useTranslations("securite.utilisateurs.dialogue");
+  const tCommun = useTranslations("commun");
   const [enCours, demarrer] = useTransition();
   const formulaire = useForm<ValeursCompte, unknown, Sortie>({
-    resolver: zodResolver(schemaCompte),
+    resolver: useResolveurZod(schemaCompte),
     defaultValues: valeursInitiales(compte, versIso(new Date())),
   });
   const { fields, append, remove } = useFieldArray({
@@ -96,11 +100,9 @@ export function DialogueCompte({
         return;
       }
       toast.success(
-        creation ? `Compte de ${valeurs.prenom} ${valeurs.nom} créé` : "Compte modifié",
+        creation ? t("cree", { nom: `${valeurs.prenom} ${valeurs.nom}` }) : t("modifie"),
         {
-          description: creation
-            ? `Un lien d’activation valable 72 h a été envoyé à ${valeurs.email}.`
-            : "Les rôles et le nom sont à jour. L’action est inscrite au journal d’audit.",
+          description: creation ? t("creeDetail", { email: valeurs.email }) : t("modifieDetail"),
         },
       );
       onFermer();
@@ -113,11 +115,11 @@ export function DialogueCompte({
     <Dialog open onOpenChange={(ouvert) => !ouvert && !enCours && onFermer()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{creation ? "Nouvel utilisateur" : "Modifier le compte"}</DialogTitle>
+          <DialogTitle>{creation ? t("titreCreation") : t("titreModification")}</DialogTitle>
           <DialogDescription>
             {creation
-              ? "Le compte est créé en attente d’activation : un lien est envoyé à l’adresse saisie."
-              : `${compte.prenom} ${compte.nom} · les modifications sont inscrites au journal d’audit.`}
+              ? t("descriptionCreation")
+              : t("descriptionModification", { nom: `${compte.prenom} ${compte.nom}` })}
           </DialogDescription>
         </DialogHeader>
 
@@ -139,7 +141,7 @@ export function DialogueCompte({
                 name="prenom"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Prénom</FormLabel>
+                    <FormLabel required>{t("prenom")}</FormLabel>
                     <FormControl>
                       <Input autoComplete="off" autoFocus {...field} />
                     </FormControl>
@@ -152,7 +154,7 @@ export function DialogueCompte({
                 name="nom"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Nom</FormLabel>
+                    <FormLabel required>{t("nom")}</FormLabel>
                     <FormControl>
                       <Input autoComplete="off" {...field} />
                     </FormControl>
@@ -166,14 +168,12 @@ export function DialogueCompte({
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Adresse e-mail</FormLabel>
+                  <FormLabel required>{t("email")}</FormLabel>
                   <FormControl>
                     <Input type="email" autoComplete="off" disabled={!creation} {...field} />
                   </FormControl>
                   <FormDescription>
-                    {creation
-                      ? "Le lien d’activation est envoyé à cette adresse ; elle sert d’identifiant de connexion."
-                      : "L’adresse sert d’identifiant de connexion : elle ne se modifie pas ici."}
+                    {creation ? t("emailAideCreation") : t("emailAideModification")}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -181,10 +181,8 @@ export function DialogueCompte({
             />
 
             <fieldset className="flex flex-col gap-2">
-              <legend className="text-sm font-medium text-fg-primary">Rôles et périmètres</legend>
-              <p className="-mt-1 text-xs text-fg-tertiary">
-                Un ou plusieurs rôles ; chacun s’applique à un périmètre et pour une période.
-              </p>
+              <legend className="text-sm font-medium text-fg-primary">{t("roles")}</legend>
+              <p className="-mt-1 text-xs text-fg-tertiary">{t("rolesAide")}</p>
               {fields.map((champ, index) => (
                 <LigneAffectation
                   key={champ.id}
@@ -201,32 +199,23 @@ export function DialogueCompte({
                 onClick={() => append(affectationVide(versIso(new Date())))}
               >
                 <Plus />
-                Ajouter un rôle
+                {t("ajouterRole")}
               </Button>
             </fieldset>
 
             <Alert variant="info" role="note">
-              <AlertTitle>Membre et président du jury</AlertTitle>
-              <AlertDescription>
-                Ces rôles ne s’attribuent pas ici : ils sont donnés pour une délibération, dans la
-                composition de son jury.
-              </AlertDescription>
+              <AlertTitle>{t("juryTitre")}</AlertTitle>
+              <AlertDescription>{t("juryDetail")}</AlertDescription>
             </Alert>
 
             <DialogFooter className="items-center sm:justify-between">
-              {creation ? (
-                <p className="text-xs text-fg-tertiary">
-                  Le lien d’activation (72 h) part dès la création du compte.
-                </p>
-              ) : (
-                <span />
-              )}
+              {creation ? <p className="text-xs text-fg-tertiary">{t("lienAide")}</p> : <span />}
               <div className="flex gap-2">
                 <Button type="button" variant="secondary" onClick={onFermer} disabled={enCours}>
-                  Annuler
+                  {tCommun("annuler")}
                 </Button>
                 <Button type="submit" variant="primary" loading={enCours}>
-                  {creation ? "Créer le compte" : "Enregistrer"}
+                  {creation ? t("creer") : tCommun("enregistrer")}
                 </Button>
               </div>
             </DialogFooter>
@@ -248,18 +237,21 @@ function LigneAffectation({
   options: OptionsAffectation;
   onRetirer: () => void;
 }) {
+  const t = useTranslations("securite.utilisateurs.dialogue");
+  const libre = useTranslations() as unknown as TraducteurLibre;
+  const numero = index + 1;
   const type = useWatch({ control, name: `affectations.${index}.typePerimetre` });
   const perimetres = options.perimetres.filter((p) => p.type === type);
 
   return (
     <div className="flex flex-col gap-2.5 rounded-(--radius-row) border border-border-subtle bg-bg-inset p-3">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-fg-secondary">Rôle {index + 1}</span>
+        <span className="text-xs font-medium text-fg-secondary">{t("role", { numero })}</span>
         <Button
           type="button"
           variant="ghost-muted"
           size="xs"
-          aria-label={`Retirer le rôle ${index + 1}`}
+          aria-label={t("retirerRole", { numero })}
           onClick={onRetirer}
         >
           <X />
@@ -273,8 +265,8 @@ function LigneAffectation({
             <FormItem>
               <Select value={field.value} onValueChange={field.onChange}>
                 <FormControl>
-                  <SelectTrigger aria-label={`Rôle ${index + 1}`}>
-                    <SelectValue placeholder="Choisir un rôle" />
+                  <SelectTrigger aria-label={t("role", { numero })}>
+                    <SelectValue placeholder={t("choisirRole")} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -296,14 +288,14 @@ function LigneAffectation({
             <FormItem>
               <Select value={field.value} onValueChange={(v) => field.onChange(v as TypePerimetre)}>
                 <FormControl>
-                  <SelectTrigger aria-label={`Type de périmètre du rôle ${index + 1}`}>
+                  <SelectTrigger aria-label={t("typePerimetre", { numero })}>
                     <SelectValue />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  {(Object.keys(TYPES_PERIMETRE) as TypePerimetre[]).map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {TYPES_PERIMETRE[t]}
+                  {TYPES_PERIMETRE.map((tp) => (
+                    <SelectItem key={tp} value={tp}>
+                      {libelleTypePerimetre(libre, tp)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -317,11 +309,7 @@ function LigneAffectation({
           render={({ field }) =>
             type === "ECOLE" ? (
               <FormItem>
-                <Input
-                  value={options.ecole}
-                  disabled
-                  aria-label={`Périmètre du rôle ${index + 1}`}
-                />
+                <Input value={options.ecole} disabled aria-label={t("perimetre", { numero })} />
               </FormItem>
             ) : (
               <FormItem>
@@ -330,15 +318,15 @@ function LigneAffectation({
                   onValueChange={field.onChange}
                 >
                   <FormControl>
-                    <SelectTrigger aria-label={`Périmètre du rôle ${index + 1}`}>
+                    <SelectTrigger aria-label={t("perimetre", { numero })}>
                       <SelectValue
-                        placeholder={type === "CYCLE" ? "Choisir un cycle" : "Choisir un niveau"}
+                        placeholder={type === "CYCLE" ? t("choisirCycle") : t("choisirNiveau")}
                       />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
                     <SelectGroup>
-                      <SelectLabel>{type === "CYCLE" ? "Cycles" : "Niveaux"}</SelectLabel>
+                      <SelectLabel>{type === "CYCLE" ? t("cycles") : t("niveaux")}</SelectLabel>
                       {perimetres.map((p) => (
                         <SelectItem key={p.id} value={String(p.id)}>
                           {p.libelle}
@@ -354,7 +342,7 @@ function LigneAffectation({
         />
       </div>
       <div className="grid grid-cols-[auto_1fr_auto_1fr] items-start gap-2">
-        <span className="pt-2 text-sm text-fg-tertiary">Du</span>
+        <span className="pt-2 text-sm text-fg-tertiary">{t("du")}</span>
         <FormField
           control={control}
           name={`affectations.${index}.debut`}
@@ -362,7 +350,7 @@ function LigneAffectation({
             <FormItem>
               <FormControl>
                 <DateField
-                  aria-label={`Début du rôle ${index + 1}`}
+                  aria-label={t("debut", { numero })}
                   value={depuisIso(field.value)}
                   onValueChange={(d) => field.onChange(versIso(d))}
                   onBlur={field.onBlur}
@@ -372,7 +360,7 @@ function LigneAffectation({
             </FormItem>
           )}
         />
-        <span className="pt-2 text-sm text-fg-tertiary">au</span>
+        <span className="pt-2 text-sm text-fg-tertiary">{t("au")}</span>
         <FormField
           control={control}
           name={`affectations.${index}.fin`}
@@ -380,8 +368,8 @@ function LigneAffectation({
             <FormItem>
               <FormControl>
                 <DateField
-                  aria-label={`Fin du rôle ${index + 1} (facultative)`}
-                  placeholder="Sans fin"
+                  aria-label={t("fin", { numero })}
+                  placeholder={t("sansFin")}
                   value={depuisIso(field.value)}
                   onValueChange={(d) => field.onChange(versIso(d))}
                   onBlur={field.onBlur}

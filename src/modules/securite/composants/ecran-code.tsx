@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useState } from "react";
 
 import { BoutonEnvoi, MessageFormulaire } from "@/components/espace/formulaire";
@@ -70,6 +71,7 @@ export function SaisieCode({
 
 /** Rappel de la personne qui se connecte, avec « Changer » pour repartir de zéro. */
 function CarteTitulaire({ titulaire }: { titulaire: Titulaire }) {
+  const t = useTranslations("securite.code");
   return (
     <div className="flex items-center gap-3 rounded-(--radius-row) bg-bg-surface px-3 py-2.5 shadow-(--shadow-card)">
       <Avatar>
@@ -87,8 +89,8 @@ function CarteTitulaire({ titulaire }: { titulaire: Titulaire }) {
         </Badge>
       ) : null}
       <form action={changerDeCompte}>
-        <Button type="submit" variant="ghost" size="sm" aria-label="Changer de compte">
-          Changer
+        <Button type="submit" variant="ghost" size="sm" aria-label={t("changerDeCompte")}>
+          {t("changer")}
         </Button>
       </form>
     </div>
@@ -100,6 +102,7 @@ export const DELAI_RENVOI_CODE_S = 45;
 
 /** « Renvoyer le code (45 s) » : désactivé pendant le compte à rebours, relancé à chaque envoi. */
 function RenvoiCode({ suite }: { suite: string }) {
+  const t = useTranslations("securite.code");
   const [etat, action, envoi] = useActionState<EtatFormulaire, FormData>(renvoyerCode, {});
   const [attente, setAttente] = useState(DELAI_RENVOI_CODE_S);
   const [dernierEtat, setDernierEtat] = useState(etat);
@@ -121,7 +124,7 @@ function RenvoiCode({ suite }: { suite: string }) {
       <input type="hidden" name="suite" value={suite} />
       <MessageFormulaire message={etat.message} succes={etat.succes} />
       <Button type="submit" variant="secondary" disabled={attente > 0 || envoi}>
-        {attente > 0 ? `Renvoyer le code (${attente} s)` : "Renvoyer le code"}
+        {attente > 0 ? t("renvoyerDans", { secondes: attente }) : t("renvoyer")}
       </Button>
     </form>
   );
@@ -141,6 +144,7 @@ export function EcranCode({
   titulaire?: Titulaire;
   parEmail?: boolean;
 }) {
+  const t = useTranslations("securite.code");
   const [code, setCode] = useState("");
   const [etat, action] = useActionState<EtatFormulaire, FormData>(verifierCode, {});
 
@@ -148,20 +152,16 @@ export function EcranCode({
 
   return (
     <div className="flex flex-col gap-4">
-      <EnTeteEcran titre="Vérification en deux étapes">
+      <EnTeteEcran titre={t("titre")}>
         {parEmail ? (
           <p>
-            Saisissez le code à 6 chiffres envoyé à{" "}
-            <span className="font-medium text-fg-primary">
-              {titulaire?.email ?? "votre adresse"}
-            </span>
-            . Il est valable 5 minutes.
+            {t.rich("parEmail", {
+              email: titulaire?.email ?? t("votreAdresse"),
+              adresse: (texte) => <span className="font-medium text-fg-primary">{texte}</span>,
+            })}
           </p>
         ) : (
-          <p>
-            Ouvrez votre application d’authentification et saisissez le code à 6 chiffres affiché
-            pour Délibéra.
-          </p>
+          <p>{t("parApplication")}</p>
         )}
       </EnTeteEcran>
       {titulaire ? <CarteTitulaire titulaire={titulaire} /> : null}
@@ -177,31 +177,28 @@ export function EcranCode({
         <input type="hidden" name="code" value={code} />
         <MessageFormulaire message={etat.message} />
         <SaisieCode
-          libelle="Code de vérification"
+          libelle={t("libelle")}
           valeur={code}
           onChange={setCode}
           erreur={code.length === 0 ? etat.erreurs?.code : undefined}
           autoFocus
         />
         <BoutonEnvoi className="w-full" disabled={code.length !== 6}>
-          Vérifier
+          {t("verifier")}
         </BoutonEnvoi>
       </form>
       {etat.etapeExpiree ? (
         <Link href={ROUTES.connexion} className={buttonVariants({ variant: "primary" })}>
-          Se reconnecter
+          {t("seReconnecter")}
         </Link>
       ) : parEmail ? (
         <>
           <RenvoiCode suite={suite} />
-          <p className="text-xs text-fg-tertiary">
-            Rien reçu ? Regardez dans les courriers indésirables. Pour ne plus attendre de courriel,
-            enregistrez une application d’authentification dans « Mon compte ».
-          </p>
+          <p className="text-xs text-fg-tertiary">{t("rienRecu")}</p>
         </>
       ) : (
         <Link href={ROUTES.plusDAcces} className={buttonVariants({ variant: "ghost" })}>
-          Je n’ai plus accès à mon application
+          {t("plusDAcces")}
         </Link>
       )}
     </div>

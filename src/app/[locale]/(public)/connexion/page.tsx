@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -6,7 +7,9 @@ import { valeurParametre } from "@/lib/routes";
 import { EcranConnexion } from "@/modules/securite/composants/ecran-connexion";
 import { lireIssueGoogle } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Connexion" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("securite.titres"))("connexion") };
+}
 
 /** CU00 – S'authentifier (e-mail et mot de passe, ou compte Google rattaché). */
 export default function PageConnexion({ searchParams }: PageProps<"/[locale]/connexion">) {

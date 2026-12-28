@@ -1,50 +1,52 @@
+import type { TraducteurLibre } from "@/i18n/cles";
+
 /**
  * Textes de l'authentification qui dépendent d'une réponse de l'API (M1). Fonctions pures,
- * partagées par les Server Functions et les tests.
+ * partagées par les Server Functions et les tests ; `t` traduit dans la langue de l'interface
+ * (catalogue « securite.serveur », décision 0019).
  */
 
-/** Échec de connexion : toujours le même message, quel que soit le motif (CU00). */
-export const MESSAGE_IDENTIFIANTS =
-  "Adresse e-mail ou mot de passe incorrect, ou compte indisponible.";
+/** Règles de la politique de mot de passe (PolitiqueMotDePasse de l'API). */
+const REGLES_MOT_DE_PASSE = [
+  "LONGUEUR_MIN",
+  "LONGUEUR_MAX",
+  "MAJUSCULE",
+  "MINUSCULE",
+  "CHIFFRE",
+  "IDENTIQUE_ACTUEL",
+  "CONTIENT_IDENTITE",
+] as const;
 
-/** Précision affichée sous le message neutre (maquette « Connexion – échec »). */
-export const AIDE_IDENTIFIANTS =
-  "Vérifiez votre saisie. Après 5 échecs consécutifs, un compte est verrouillé 15 minutes. Mot de passe oublié ? Demandez un lien de réinitialisation.";
+function estRegle(valeur: unknown): valeur is (typeof REGLES_MOT_DE_PASSE)[number] {
+  return (REGLES_MOT_DE_PASSE as readonly unknown[]).includes(valeur);
+}
 
 /**
- * Règles de la politique de mot de passe (PolitiqueMotDePasse de l'API, extension
+ * Message sous le champ quand l'API refuse le mot de passe choisi (extension
  * `reglesNonRespectees` de l'erreur MOT_DE_PASSE_NON_CONFORME).
  */
-const REGLES_MOT_DE_PASSE: Record<string, string> = {
-  LONGUEUR_MIN: "il est trop court",
-  LONGUEUR_MAX: "il est trop long",
-  MAJUSCULE: "il manque une majuscule",
-  MINUSCULE: "il manque une minuscule",
-  CHIFFRE: "il manque un chiffre",
-  IDENTIQUE_ACTUEL: "il est identique au mot de passe actuel",
-  CONTIENT_IDENTITE: "il contient votre nom, votre prénom ou votre adresse e-mail",
-};
-
-/** Message sous le champ quand l'API refuse le mot de passe choisi. */
-export function messageMotDePasseNonConforme(regles: unknown): string {
+export function messageMotDePasseNonConforme(t: TraducteurLibre, regles: unknown): string {
   const motifs = Array.isArray(regles)
-    ? regles.flatMap((r) =>
-        typeof r === "string" && REGLES_MOT_DE_PASSE[r] ? [REGLES_MOT_DE_PASSE[r]] : [],
-      )
+    ? regles.filter(estRegle).map((r) => t(`securite.serveur.reglesMotDePasse.${r}` as never))
     : [];
-  if (motifs.length === 0) return "Ce mot de passe ne respecte pas toutes les règles.";
-  return `Mot de passe refusé : ${motifs.join(", ")}.`;
+  if (motifs.length === 0) return t("securite.serveur.motDePasseNonConforme" as never);
+  return t(
+    "securite.serveur.motDePasseRefuseMotifs" as never,
+    { motifs: motifs.join(", ") } as never,
+  );
 }
 
 /** Message sous un code faux, avec le nombre d'essais restants quand l'API le donne. */
-export function messageCodeIncorrect(tentativesRestantes: unknown): string {
+export function messageCodeIncorrect(t: TraducteurLibre, tentativesRestantes: unknown): string {
   if (
     typeof tentativesRestantes !== "number" ||
     !Number.isInteger(tentativesRestantes) ||
     tentativesRestantes < 0
   ) {
-    return "Code incorrect ou expiré.";
+    return t("securite.serveur.codeIncorrect" as never);
   }
-  const essais = tentativesRestantes > 1 ? "tentatives" : "tentative";
-  return `Code incorrect ou expiré. Il vous reste ${tentativesRestantes} ${essais} avant le verrouillage du compte (15 min).`;
+  return t(
+    "securite.serveur.codeIncorrectTentatives" as never,
+    { tentatives: tentativesRestantes } as never,
+  );
 }

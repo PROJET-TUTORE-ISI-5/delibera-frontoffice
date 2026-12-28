@@ -1,6 +1,7 @@
 "use client";
 
 import { KeyRound } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState, useTransition, type FormEvent } from "react";
 
 import { MessageFormulaire } from "@/components/espace/formulaire";
@@ -26,13 +27,14 @@ import { changerMonMotDePasse, type EtatMonCompte } from "../actions";
  * tant que le formulaire n'est pas complet ; l'API reste juge (PUT /moi/mot-de-passe).
  */
 export function DialogueMotDePasse() {
+  const t = useTranslations("securite.monCompte.motDePasse");
   const [ouvert, setOuvert] = useState(false);
   return (
     <Dialog open={ouvert} onOpenChange={setOuvert}>
       <DialogTrigger asChild>
         <Button variant="secondary">
           <KeyRound aria-hidden />
-          Changer le mot de passe
+          {t("changer")}
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -40,9 +42,7 @@ export function DialogueMotDePasse() {
           <FormulaireMotDePasse
             onTermine={() => {
               setOuvert(false);
-              toast.success("Mot de passe modifié", {
-                description: "Vos autres sessions ont été fermées ; celle-ci reste ouverte.",
-              });
+              toast.success(t("modifie"), { description: t("modifieDetail") });
             }}
           />
         ) : null}
@@ -52,6 +52,7 @@ export function DialogueMotDePasse() {
 }
 
 export function FormulaireMotDePasse({ onTermine }: { onTermine: () => void }) {
+  const t = useTranslations();
   const [etat, setEtat] = useState<EtatMonCompte>({});
   const [actuel, setActuel] = useState("");
   const [enCours, demarrer] = useTransition();
@@ -69,14 +70,12 @@ export function FormulaireMotDePasse({ onTermine }: { onTermine: () => void }) {
   return (
     <form onSubmit={envoyer} className="flex flex-col gap-4" noValidate>
       <DialogHeader>
-        <DialogTitle>Changer le mot de passe</DialogTitle>
-        <DialogDescription>
-          Vos autres sessions seront fermées ; celle-ci reste ouverte.
-        </DialogDescription>
+        <DialogTitle>{t("securite.monCompte.motDePasse.changer")}</DialogTitle>
+        <DialogDescription>{t("securite.monCompte.motDePasse.description")}</DialogDescription>
       </DialogHeader>
       <MessageFormulaire message={etat.message} />
       <ChampMotDePasse
-        label="Mot de passe actuel"
+        label={t("securite.monCompte.motDePasse.actuel")}
         name="motDePasseActuel"
         autoComplete="current-password"
         required
@@ -87,12 +86,12 @@ export function FormulaireMotDePasse({ onTermine }: { onTermine: () => void }) {
       />
       <ChampsNouveauMotDePasse
         erreurs={etat.erreurs}
-        libelleBouton="Enregistrer"
+        libelleBouton={t("commun.enregistrer")}
         pied={(pret) => (
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="secondary">
-                Annuler
+                {t("commun.annuler")}
               </Button>
             </DialogClose>
             <Button
@@ -101,7 +100,7 @@ export function FormulaireMotDePasse({ onTermine }: { onTermine: () => void }) {
               loading={enCours}
               disabled={!pret || actuel === "" || enCours}
             >
-              Enregistrer
+              {t("commun.enregistrer")}
             </Button>
           </DialogFooter>
         )}

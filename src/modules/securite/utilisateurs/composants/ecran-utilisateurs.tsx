@@ -2,6 +2,7 @@
 
 import { UserPlus } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -22,6 +23,8 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { toast } from "@/components/ui/toast";
+import type { TraducteurLibre } from "@/i18n/cles";
+import { useFormatage } from "@/i18n/formatage";
 import { initiales } from "@/modules/securite/types";
 
 import {
@@ -36,7 +39,9 @@ import {
   compterParStatut,
   filtrerComptes,
   FILTRES_VIDES,
+  compteurStatut,
   libelleDerniereConnexion,
+  libelleStatut,
   STATUT,
   varianteRole,
   type FiltresComptes,
@@ -86,6 +91,9 @@ export function EcranUtilisateurs({
   /** Date-heure ISO de la requête : même « Aujourd’hui » côté serveur et navigateur. */
   maintenant: string;
 }) {
+  const t = useTranslations("securite.utilisateurs.ecran");
+  const libre = useTranslations() as unknown as TraducteurLibre;
+  const f = useFormatage();
   const router = useRouter();
   const chemin = usePathname();
   const [filtres, setFiltres] = useState<FiltresComptes>(FILTRES_VIDES);
@@ -141,19 +149,18 @@ export function EcranUtilisateurs({
         return setSensible({ type: action, compte });
       case "lien":
         return executer(() => renvoyerLienActivation(compte.id), {
-          titre: `Nouveau lien envoyé à ${compte.email}`,
-          description: "Il est valable 72 h. Le lien envoyé précédemment ne fonctionne plus.",
+          titre: t("lienEnvoye", { email: compte.email }),
+          description: t("lienEnvoyeDetail"),
         });
       case "deverrouiller":
         return executer(() => deverrouillerCompte(compte.id), {
-          titre: `Compte de ${nom} déverrouillé`,
-          description:
-            "La personne peut se reconnecter dès maintenant. L’action est inscrite au journal d’audit.",
+          titre: t("deverrouille", { nom }),
+          description: t("deverrouilleDetail"),
         });
       case "reactiver":
         return executer(() => reactiverCompte(compte.id), {
-          titre: `Compte de ${nom} réactivé`,
-          description: "La personne peut de nouveau se connecter avec ses rôles.",
+          titre: t("reactive", { nom }),
+          description: t("reactiveDetail"),
         });
     }
   }
@@ -167,8 +174,8 @@ export function EcranUtilisateurs({
       executer(
         () => desactiverCompte(compte.id),
         {
-          titre: `Compte de ${nom} désactivé`,
-          description: "Ses sessions ont été fermées. Vous pourrez réactiver le compte.",
+          titre: t("desactive", { nom }),
+          description: t("desactiveDetail"),
         },
         fermer,
       );
@@ -176,8 +183,8 @@ export function EcranUtilisateurs({
       executer(
         () => reinitialiserDoubleAuthentification(compte.id),
         {
-          titre: `Double authentification de ${nom} réinitialisée`,
-          description: "À sa prochaine connexion, un nouveau QR code lui sera demandé.",
+          titre: t("reinitialise", { nom }),
+          description: t("reinitialiseDetail"),
         },
         fermer,
       );
@@ -187,7 +194,7 @@ export function EcranUtilisateurs({
   const colonnes: DataGridColumn<CompteResume>[] = [
     {
       id: "utilisateur",
-      header: "Utilisateur",
+      header: t("colUtilisateur"),
       accessor: (c) => `${c.nom} ${c.prenom} ${c.email}`,
       filterable: true,
       cell: (c) => (
@@ -207,13 +214,13 @@ export function EcranUtilisateurs({
     {
       id: "roles",
       // Rôles valables aujourd'hui ; les périmètres et les périodes sont sur la fiche.
-      header: "Rôles",
+      header: t("colRoles"),
       accessor: (c) => c.roles.join(" "),
       sortable: false,
       filterable: true,
       cell: (c) =>
         c.roles.length === 0 ? (
-          <span className="text-xs text-fg-tertiary">Aucun rôle en cours</span>
+          <span className="text-xs text-fg-tertiary">{t("aucunRoleEnCours")}</span>
         ) : (
           <ul className="flex flex-wrap gap-1">
             {c.roles.map((libelle) => (
@@ -226,28 +233,28 @@ export function EcranUtilisateurs({
     },
     {
       id: "statut",
-      header: "Statut",
-      accessor: (c) => STATUT[c.statut].libelle,
+      header: t("colStatut"),
+      accessor: (c) => libelleStatut(libre, c.statut),
       filterable: true,
       cell: (c) => (
         <Badge variant={STATUT[c.statut].variant} layout="dot">
-          {STATUT[c.statut].libelle}
+          {libelleStatut(libre, c.statut)}
         </Badge>
       ),
     },
     {
       id: "connexion",
-      header: "Dernière connexion",
+      header: t("colConnexion"),
       accessor: (c) => c.derniereConnexion ?? "",
       cell: (c) => (
         <span className="text-sm text-fg-secondary tabular-nums">
-          {libelleDerniereConnexion(c.derniereConnexion, maintenantDate, fuseau)}
+          {libelleDerniereConnexion(libre, f, c.derniereConnexion, maintenantDate, fuseau)}
         </span>
       ),
     },
     {
       id: "actions",
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only">{t("colActions")}</span>,
       accessor: () => "",
       sortable: false,
       className: "w-12 text-right",
@@ -260,6 +267,7 @@ export function EcranUtilisateurs({
   ];
 
   const total = comptes.length;
+  const nomSensible = sensible ? `${sensible.compte.prenom} ${sensible.compte.nom}` : "";
 
   return (
     <>
@@ -273,20 +281,20 @@ export function EcranUtilisateurs({
                   <BreadcrumbSeparator />
                 </>
               ) : null}
-              <BreadcrumbItem>Administration</BreadcrumbItem>
+              <BreadcrumbItem>{libre("securite.roles.administration" as never)}</BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>Utilisateurs</BreadcrumbPage>
+                <BreadcrumbPage>{t("titre")}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
         }
-        title="Utilisateurs"
-        description={`${total} compte${total > 1 ? "s" : ""} · chaque rôle s’applique à un périmètre (école, cycle ou niveau) et pour une période`}
+        title={t("titre")}
+        description={t("description", { total })}
         actions={
           <Button variant="primary" onClick={() => setFormulaire({ type: "creation" })}>
             <UserPlus />
-            Nouvel utilisateur
+            {t("nouveau")}
           </Button>
         }
       />
@@ -296,7 +304,7 @@ export function EcranUtilisateurs({
           <StatCard
             key={s}
             value={compteurs[s]}
-            label={STATUT[s].compteur}
+            label={compteurStatut(libre, s)}
             tone={STATUT[s].ton}
             active={filtres.statut === s}
             onClick={() => setFiltres((f) => ({ ...f, statut: f.statut === s ? "" : s }))}
@@ -306,24 +314,24 @@ export function EcranUtilisateurs({
 
       <FilterBar>
         <SelectMenu
-          label="Rôle"
-          allLabel="Tous"
+          label={t("filtreRole")}
+          allLabel={t("tous")}
           value={filtres.role}
           onValueChange={(role) => setFiltres((f) => ({ ...f, role }))}
           options={options.roles.map((r) => ({ value: r.libelle, label: r.libelle }))}
         />
         <SelectMenu
-          label="Statut"
-          allLabel="Tous"
+          label={t("filtreStatut")}
+          allLabel={t("tous")}
           value={filtres.statut}
           onValueChange={(statut) =>
             setFiltres((f) => ({ ...f, statut: statut as StatutCompte | "" }))
           }
-          options={STATUTS_COMPTE.map((s) => ({ value: s, label: STATUT[s].libelle }))}
+          options={STATUTS_COMPTE.map((s) => ({ value: s, label: libelleStatut(libre, s) }))}
         />
         <FilterSearch
           className="ml-auto w-64"
-          placeholder="Nom ou adresse e-mail…"
+          placeholder={t("recherche")}
           value={filtres.recherche}
           onValueChange={(recherche) => setFiltres((f) => ({ ...f, recherche }))}
         />
@@ -335,8 +343,8 @@ export function EcranUtilisateurs({
         getRowId={(c) => String(c.id)}
         selectable
         onRowClick={(c) => ouvrirFiche(c.id)}
-        emptyTitle="Aucun compte"
-        emptyDescription="Aucun compte ne correspond à ces filtres."
+        emptyTitle={t("vide")}
+        emptyDescription={t("videDetail")}
       />
 
       <Sheet open={ficheOuverte} onOpenChange={(ouvert) => !ouvert && fermerFiche()}>
@@ -354,7 +362,7 @@ export function EcranUtilisateurs({
             />
           ) : (
             <div className="flex flex-col gap-3 p-5">
-              <SheetTitle className="sr-only">Fiche du compte</SheetTitle>
+              <SheetTitle className="sr-only">{t("ficheCompte")}</SheetTitle>
               <Skeleton className="h-6 w-1/2" />
               <Skeleton className="h-4 w-3/4" />
               <Skeleton className="mt-4 h-40 w-full" />
@@ -377,16 +385,14 @@ export function EcranUtilisateurs({
           onConfirmer={confirmer}
           {...(sensible.type === "desactiver"
             ? {
-                titre: `Désactiver le compte de ${sensible.compte.prenom} ${sensible.compte.nom} ?`,
-                description:
-                  "La personne ne pourra plus se connecter et ses sessions ouvertes seront fermées. Ses rôles sont conservés et ses actions restent dans le journal d’audit. Vous pourrez réactiver le compte.",
-                libelleAction: "Désactiver le compte",
+                titre: t("desactiverTitre", { nom: nomSensible }),
+                description: t("desactiverDetail"),
+                libelleAction: libre("securite.utilisateurs.menu.desactiver" as never),
               }
             : {
-                titre: `Réinitialiser la double authentification de ${sensible.compte.prenom} ${sensible.compte.nom} ?`,
-                description:
-                  "Vérifiez d’abord son identité, en personne ou par téléphone. Son application actuelle ne sera plus acceptée et ses sessions ouvertes seront fermées. À sa prochaine connexion, un nouveau QR code lui sera demandé.",
-                libelleAction: "Réinitialiser",
+                titre: t("reinitialiserTitre", { nom: nomSensible }),
+                description: t("reinitialiserDetail"),
+                libelleAction: t("reinitialiser"),
               })}
         />
       ) : null}

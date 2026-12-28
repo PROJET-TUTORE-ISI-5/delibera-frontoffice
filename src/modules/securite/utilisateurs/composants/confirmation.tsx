@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import {
@@ -33,6 +34,7 @@ export function Confirmation({
   onConfirmer: () => void;
   onAnnuler: () => void;
 }) {
+  const t = useTranslations("commun");
   return (
     <AlertDialog open onOpenChange={(ouvert) => !ouvert && !enCours && onAnnuler()}>
       <AlertDialogContent>
@@ -41,7 +43,7 @@ export function Confirmation({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={enCours}>Annuler</AlertDialogCancel>
+          <AlertDialogCancel disabled={enCours}>{t("annuler")}</AlertDialogCancel>
           <AlertDialogAction
             destructive
             disabled={enCours}

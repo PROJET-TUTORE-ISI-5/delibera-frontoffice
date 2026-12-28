@@ -2,18 +2,24 @@
 
 import { Clock, Lock, MailX, PauseCircle } from "lucide-react";
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
+import type { Langue } from "@/i18n/langues";
+import { BALISE_INTL } from "@/i18n/langues";
 import { FUSEAU_PAR_DEFAUT } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
 
 import type { EcranRefus, Titulaire } from "../types";
 import { EnTeteEcran, LienRetour } from "./elements";
 
-function nomDe(titulaire?: Titulaire): string | undefined {
-  return titulaire ? `${titulaire.prenom} ${titulaire.nom}` : undefined;
+/** Variables des messages de refus : nom et école, quand on les connaît (ICU « select »). */
+function variables(titulaire?: Titulaire) {
+  const nom = titulaire ? `${titulaire.prenom} ${titulaire.nom}` : "";
+  const ecole = titulaire?.ecole?.nom ?? "";
+  return { nom, aNom: nom ? "oui" : "non", ecole, aEcole: ecole ? "oui" : "non" };
 }
 
 /** Écran dédié choisi d'après le code de l'API (le mot de passe a déjà été vérifié). */
@@ -28,20 +34,13 @@ export function EcranRefusConnexion({ ecran }: { ecran: EcranRefus }) {
 
 /** Bon mot de passe, compte désactivé : écran dédié, sans motif. */
 export function EcranCompteDesactive({ titulaire }: { titulaire?: Titulaire }) {
-  const nom = nomDe(titulaire);
-  const ecole = titulaire?.ecole?.nom;
+  const t = useTranslations("securite.refus");
   return (
     <div className="flex flex-col gap-5">
-      <EnTeteEcran titre="Compte désactivé" icone={<MailX />} ton="neutre">
-        <p>
-          {nom ? `Le compte de ${nom}` : "Ce compte"} a été désactivé par l’administrateur{" "}
-          {ecole ? `de ${ecole}` : "de votre école"}.
-        </p>
+      <EnTeteEcran titre={t("desactiveTitre")} icone={<MailX />} ton="neutre">
+        <p>{t("desactive", variables(titulaire))}</p>
       </EnTeteEcran>
-      <p className="text-xs text-fg-tertiary">
-        Si vous pensez qu’il s’agit d’une erreur, contactez l’administrateur de votre école : lui
-        seul peut réactiver le compte.
-      </p>
+      <p className="text-xs text-fg-tertiary">{t("desactiveAide")}</p>
       <LienRetour />
     </div>
   );
@@ -49,35 +48,28 @@ export function EcranCompteDesactive({ titulaire }: { titulaire?: Titulaire }) {
 
 /** Bon mot de passe, école suspendue : écran dédié. */
 export function EcranEcoleSuspendue({ titulaire }: { titulaire?: Titulaire }) {
-  const nom = nomDe(titulaire);
-  const ecole = titulaire?.ecole?.nom;
+  const t = useTranslations("securite.refus");
   return (
     <div className="flex flex-col gap-5">
-      <EnTeteEcran titre="Accès de l’école suspendu" icone={<PauseCircle />} ton="neutre">
-        <p>
-          {nom ? `Le compte de ${nom} est rattaché à ` : "Votre compte est rattaché à "}
-          {ecole ?? "une école"}, dont l’accès à Délibéra est suspendu pour le moment.
-        </p>
+      <EnTeteEcran titre={t("suspenduTitre")} icone={<PauseCircle />} ton="neutre">
+        <p>{t("suspendu", variables(titulaire))}</p>
       </EnTeteEcran>
-      <p className="text-xs text-fg-tertiary">
-        Votre compte et vos données sont conservés. Pour en savoir plus, contactez l’administration
-        de votre école.
-      </p>
+      <p className="text-xs text-fg-tertiary">{t("suspenduAide")}</p>
       <LienRetour />
     </div>
   );
 }
 
-/** « 10 h 42 » dans le fuseau de l'école. */
-function heure(iso: string, fuseau: string): string {
-  const parties = new Intl.DateTimeFormat("fr-FR", {
+/** « 10 h 42 » (français) ou « 10:42 » (anglais) dans le fuseau de l'école. */
+function heure(iso: string, fuseau: string, langue: Langue): string {
+  const parties = new Intl.DateTimeFormat(BALISE_INTL[langue], {
     timeZone: fuseau,
     hour: "2-digit",
     minute: "2-digit",
   }).formatToParts(new Date(iso));
   const h = parties.find((p) => p.type === "hour")?.value ?? "";
   const m = parties.find((p) => p.type === "minute")?.value ?? "";
-  return `${h} h ${m}`;
+  return langue === "fr" ? `${h} h ${m}` : `${h}:${m}`;
 }
 
 /** Temps restant avant le déverrouillage : « 14 min 32 s ». */
@@ -96,7 +88,8 @@ export function EcranCompteVerrouille({
   titulaire?: Titulaire;
   deverrouillageA?: string;
 }) {
-  const nom = nomDe(titulaire);
+  const t = useTranslations("securite.refus");
+  const langue = useLocale();
   const fin = deverrouillageA ? new Date(deverrouillageA).getTime() : Number.NaN;
   const [maintenant, setMaintenant] = useState<number | null>(null);
 
@@ -112,11 +105,8 @@ export function EcranCompteVerrouille({
 
   return (
     <div className="flex flex-col gap-4">
-      <EnTeteEcran titre="Compte verrouillé" icone={<Lock />} ton="danger">
-        <p>
-          Code incorrect pour la 5e fois : par sécurité, {nom ? `le compte de ${nom}` : "le compte"}{" "}
-          est verrouillé pendant 15 minutes. Un e-mail vous a été envoyé.
-        </p>
+      <EnTeteEcran titre={t("verrouilleTitre")} icone={<Lock />} ton="danger">
+        <p>{t("verrouille", variables(titulaire))}</p>
       </EnTeteEcran>
 
       {deverrouillageA && !Number.isNaN(fin) ? (
@@ -124,29 +114,28 @@ export function EcranCompteVerrouille({
           <Clock className="mt-0.5 size-4 shrink-0 text-status-danger" aria-hidden />
           <div className="flex flex-col gap-0.5">
             <p className="text-sm font-medium text-fg-primary">
-              Nouvelle tentative possible à {heure(deverrouillageA, FUSEAU_PAR_DEFAUT)}
+              {t("nouvelleTentative", {
+                heure: heure(deverrouillageA, FUSEAU_PAR_DEFAUT, langue),
+              })}
             </p>
             <p className="text-xs text-fg-tertiary" aria-live="off">
               {restant === null
-                ? "Le compte se déverrouille tout seul"
+                ? t("deverrouillageAuto")
                 : restant > 0
-                  ? `Dans ${dureeRestante(restant)} · le compte se déverrouille tout seul`
-                  : "Le compte est de nouveau accessible."}
+                  ? t("deverrouillageDans", { duree: dureeRestante(restant) })
+                  : t("deverrouille")}
             </p>
           </div>
         </div>
       ) : null}
 
       <Alert variant="neutral" role="note">
-        <AlertTitle>Mot de passe oublié ?</AlertTitle>
-        <AlertDescription>
-          Vous pouvez déjà demander un lien de réinitialisation. Le verrouillage reste actif jusqu’à
-          la fin des 15 minutes.
-        </AlertDescription>
+        <AlertTitle>{t("oublieTitre")}</AlertTitle>
+        <AlertDescription>{t("oublieAide")}</AlertDescription>
       </Alert>
 
       <Link href={ROUTES.motDePasseOublie} className={buttonVariants({ variant: "secondary" })}>
-        Réinitialiser mon mot de passe
+        {t("reinitialiser")}
       </Link>
       <LienRetour />
     </div>

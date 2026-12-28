@@ -1,25 +1,17 @@
 "use client";
 
 import { MonitorIcon, MoonIcon, SunIcon, type LucideIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { estTheme, type Theme } from "@/lib/theme/theme";
 import { useTheme } from "@/lib/theme/use-theme";
 
-const OPTIONS: { valeur: Theme; libelle: string; aide: string; Icone: LucideIcon }[] = [
-  { valeur: "clair", libelle: "Clair", aide: "Fond blanc", Icone: SunIcon },
-  {
-    valeur: "sombre",
-    libelle: "Sombre",
-    aide: "Fond sombre, plus reposant le soir",
-    Icone: MoonIcon,
-  },
-  {
-    valeur: "systeme",
-    libelle: "Système",
-    aide: "Suit le réglage de votre appareil",
-    Icone: MonitorIcon,
-  },
+/** Libellés : « securite.monCompte.theme » du catalogue (décision 0019). */
+const OPTIONS: { valeur: Theme; Icone: LucideIcon }[] = [
+  { valeur: "clair", Icone: SunIcon },
+  { valeur: "sombre", Icone: MoonIcon },
+  { valeur: "systeme", Icone: MonitorIcon },
 ];
 
 /**
@@ -27,17 +19,18 @@ const OPTIONS: { valeur: Theme; libelle: string; aide: string; Icone: LucideIcon
  * aussitôt, retenu dans ce navigateur seulement.
  */
 export function ChoixTheme() {
+  const t = useTranslations("securite.monCompte.theme");
   const [theme, choisir] = useTheme();
   return (
     <RadioGroup
-      aria-label="Thème"
+      aria-label={t("groupe")}
       value={theme}
       onValueChange={(valeur) => {
         if (estTheme(valeur)) choisir(valeur);
       }}
       className="gap-0 divide-y divide-border-divider"
     >
-      {OPTIONS.map(({ valeur, libelle, aide, Icone }) => {
+      {OPTIONS.map(({ valeur, Icone }) => {
         const id = `theme-${valeur}`;
         return (
           <label
@@ -48,8 +41,8 @@ export function ChoixTheme() {
             <RadioGroupItem id={id} value={valeur} />
             <Icone aria-hidden className="size-4 shrink-0 text-fg-tertiary" />
             <span className="flex min-w-0 flex-col">
-              <span className="text-sm text-fg-primary">{libelle}</span>
-              <span className="text-xs text-fg-tertiary">{aide}</span>
+              <span className="text-sm text-fg-primary">{t(valeur)}</span>
+              <span className="text-xs text-fg-tertiary">{t(`${valeur}Aide`)}</span>
             </span>
           </label>
         );

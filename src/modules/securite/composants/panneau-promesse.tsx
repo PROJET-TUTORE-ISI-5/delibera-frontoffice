@@ -3,12 +3,13 @@ import { Gavel, History, Scale, type LucideIcon } from "lucide-react";
 import { DecisionBadge, type EtatDecision } from "@/components/ui/badge";
 import { StatCard } from "@/components/ui/stat-card";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 /** Les trois garanties de la plateforme (maquette « Auth/Panneau »). */
-const GARANTIES: ReadonlyArray<{ icone: LucideIcon; texte: string }> = [
-  { icone: Scale, texte: "Règles de passage paramétrées pour chaque école et chaque niveau" },
-  { icone: Gavel, texte: "Décisions du jury motivées, situations recalculées en direct" },
-  { icone: History, texte: "Chaque modification consignée au journal d’audit" },
+const GARANTIES: ReadonlyArray<{ icone: LucideIcon; cle: "regles" | "decisions" | "audit" }> = [
+  { icone: Scale, cle: "regles" },
+  { icone: Gavel, cle: "decisions" },
+  { icone: History, cle: "audit" },
 ];
 
 /**
@@ -16,9 +17,9 @@ const GARANTIES: ReadonlyArray<{ icone: LucideIcon; texte: string }> = [
  * valeur, masquées aux technologies d'assistance (aria-hidden).
  */
 const APERCU_INDICATEURS = [
-  { valeur: "112", libelle: "Admis", ton: "success" },
-  { valeur: "9", libelle: "À délibérer", ton: "warning" },
-  { valeur: "14", libelle: "Ajourné", ton: "danger" },
+  { valeur: "112", cle: "admis", ton: "success" },
+  { valeur: "9", cle: "aDeliberer", ton: "warning" },
+  { valeur: "14", cle: "ajourne", ton: "danger" },
 ] as const;
 
 const APERCU_LIGNES: ReadonlyArray<{ matricule: string; nom: string; etat: EtatDecision }> = [
@@ -39,6 +40,7 @@ const GRILLE = {
  * délibération (StatCard, DecisionBadge). Pas de composant équivalent dans le design system.
  */
 export function PanneauPromesse({ className }: { className?: string }) {
+  const t = useTranslations("securite.promesse");
   return (
     <aside
       className={cn(
@@ -52,17 +54,15 @@ export function PanneauPromesse({ className }: { className?: string }) {
         style={GRILLE}
       />
       <div className="flex max-w-[500px] flex-col">
-        <p className="text-sm font-medium text-fg-inverse/80">
-          Plateforme de délibération des étudiants
-        </p>
+        <p className="text-sm font-medium text-fg-inverse/80">{t("surtitre")}</p>
         <p className="mt-3 text-[32px] leading-[38px] font-semibold tracking-tight text-fg-inverse">
-          Des délibérations justes, rapides et traçables.
+          {t("titre")}
         </p>
         <ul className="mt-7 flex flex-col gap-3.5">
-          {GARANTIES.map(({ icone: Icone, texte }) => (
-            <li key={texte} className="flex items-start gap-3 text-base text-fg-inverse/90">
+          {GARANTIES.map(({ icone: Icone, cle }) => (
+            <li key={cle} className="flex items-start gap-3 text-base text-fg-inverse/90">
               <Icone className="mt-[3px] size-[18px] shrink-0" aria-hidden />
-              {texte}
+              {t(cle)}
             </li>
           ))}
         </ul>
@@ -73,12 +73,12 @@ export function PanneauPromesse({ className }: { className?: string }) {
         className="flex w-full max-w-[540px] flex-col gap-3.5 rounded-(--radius-card) bg-bg-surface p-5 shadow-(--shadow-pop)"
       >
         <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold text-fg-primary">Suivi de la délibération</p>
+          <p className="text-sm font-semibold text-fg-primary">{t("suivi")}</p>
           <p className="text-xs text-fg-tertiary">Ing 1 · 2025-2026</p>
         </div>
         <div className="grid grid-cols-3 gap-2.5 blur-[6px] select-none">
           {APERCU_INDICATEURS.map((i) => (
-            <StatCard key={i.libelle} value={i.valeur} label={i.libelle} tone={i.ton} />
+            <StatCard key={i.cle} value={i.valeur} label={t(`apercu.${i.cle}`)} tone={i.ton} />
           ))}
         </div>
         <div className="divide-y divide-border-divider overflow-hidden rounded-(--radius-row) border border-border-subtle blur-[6px] select-none">
