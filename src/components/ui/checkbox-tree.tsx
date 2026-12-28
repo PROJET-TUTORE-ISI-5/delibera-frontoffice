@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { ChevronRightIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -25,6 +26,7 @@ checked: Set<string>;
 set: (next: Set<string>) => void;
 defaultExpanded: boolean;
 }) {
+  const t = useTranslations("ui");
   const [open, setOpen] = React.useState(defaultExpanded);
   const ls = leaves(node);
   const n = ls.filter((l) => checked.has(l)).length;
@@ -34,7 +36,7 @@ defaultExpanded: boolean;
     <li role="treeitem" aria-expanded={node.children ? open : undefined} aria-selected={state === true}>
       <div className="flex h-8 items-center gap-1.5 rounded-md pr-2 hover:bg-black/4 dark:hover:bg-white/5" style={{ paddingLeft: depth * 20 + 4 }}>
         {node.children?.length ? (
-          <button type="button" aria-label={open ? "Replier" : "Déplier"} onClick={() => setOpen(!open)} className="flex size-5 cursor-pointer items-center justify-center rounded text-fg-tertiary hover:text-fg-primary">
+          <button type="button" aria-label={open ? t("replier") : t("deplier")} onClick={() => setOpen(!open)} className="flex size-5 cursor-pointer items-center justify-center rounded text-fg-tertiary hover:text-fg-primary">
             <ChevronRightIcon className={cn("size-4 transition-transform", open && "rotate-90")} />
           </button>
         ) : (

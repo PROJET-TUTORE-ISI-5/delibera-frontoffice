@@ -4,6 +4,9 @@ import { Calculator, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
+import { useFormatage } from "@/i18n/formatage";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +18,6 @@ import { Input } from "@/components/ui/input";
 import { StatCard } from "@/components/ui/stat-card";
 import { toast } from "@/components/ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { formaterDateHeure } from "@/lib/format";
 
 import { lancerPreDeliberation } from "../actions";
 import {
@@ -24,7 +26,7 @@ import {
   exclureNoteRattrapage,
 } from "../actions-rattrapage";
 import { useEnvoiRepris } from "../hooks/use-envoi-repris";
-import { cheminDeliberation, note } from "../libelles";
+import { cheminDeliberation } from "../libelles";
 import {
   aEnvoyer,
   badgeLigne,
@@ -57,6 +59,9 @@ export function EcranRattrapage({
   peutRelancer: boolean;
   fuseau: string;
 }) {
+  const traduire = useTexte();
+  const { formaterDateHeure, formaterNote: note } = useFormatage();
+  const t = useTranslations("deliberation.ecrans");
   const router = useRouter();
   const [vue, setVue] = useState(rattrapage);
   const [brouillon, setBrouillon] = useState<Brouillon>({});
@@ -80,7 +85,7 @@ export function EcranRattrapage({
       return;
     }
     const n = envoyees.current;
-    toast.success(`${n} note${n > 1 ? "s" : ""} enregistrée${n > 1 ? "s" : ""}`);
+    toast.success(t("notesEnregistrees", { n }));
     setVue(resultat.valeur);
     setBrouillon({});
     router.refresh();
@@ -125,7 +130,7 @@ export function EcranRattrapage({
         setErreur(resultat.message);
         return;
       }
-      toast.success(action === "confirmer" ? "Note confirmée" : "Note exclue", {
+      toast.success(action === "confirmer" ? t("noteConfirmee") : t("noteExclue"), {
         description: `${ligne.matricule} · ${ligne.codeEC}`,
       });
       setVue(resultat.valeur);
@@ -141,8 +146,8 @@ export function EcranRattrapage({
         setErreur(resultat.message);
         return;
       }
-      toast.success("Pré-délibération relancée", {
-        description: `${resultat.valeur.situations} situations recalculées.`,
+      toast.success(t("preDeliberationRelancee"), {
+        description: t("situationsRecalculees", { situations: resultat.valeur.situations }),
       });
       setVue((v) => ({ ...v, notesApresCalcul: 0 }));
       router.refresh();
@@ -153,14 +158,14 @@ export function EcranRattrapage({
     return (
       <EmptyState
         icon={<Calculator />}
-        title="Notes attendues inconnues"
-        description="Les notes de rattrapage attendues se déduisent de la session normale : lancez d’abord la pré-délibération depuis le suivi de la délibération."
+        title={t("notesAttenduesInconnues")}
+        description={t("notesRattrapageAttenduesSe")}
         action={
           <Link
             href={cheminDeliberation(d.id)}
             className={buttonVariants({ variant: "secondary" })}
           >
-            Suivi de la délibération
+            {t("suiviDeliberation")}
           </Link>
         }
       />
@@ -168,10 +173,15 @@ export function EcranRattrapage({
   }
 
   const colonnes: DataGridColumn<LigneRattrapage>[] = [
-    { id: "matricule", header: "Matricule", accessor: (l) => l.matricule, sortable: true },
+    {
+      id: "matricule",
+      header: t("colonnes.matricule"),
+      accessor: (l) => l.matricule,
+      sortable: true,
+    },
     {
       id: "nom",
-      header: "Nom",
+      header: t("nom"),
       accessor: (l) => `${l.nom} ${l.prenom}`,
       cell: (l) => (
         <span className="text-fg-primary">
@@ -188,14 +198,14 @@ export function EcranRattrapage({
     },
     {
       id: "sn",
-      header: "Note SN",
+      header: t("noteSn"),
       accessor: (l) => l.noteSessionNormale,
       cell: (l) => note(l.noteSessionNormale),
       numeric: true,
     },
     {
       id: "rat",
-      header: "Note RAT",
+      header: t("noteRat"),
       accessor: (l) => l.noteRattrapage,
       cell: (l) => {
         const texte = brouillon[l.inscriptionPedagogiqueId];
@@ -207,7 +217,7 @@ export function EcranRattrapage({
             rightItem="/ 20"
             inputMode="decimal"
             placeholder="—"
-            aria-label={`Note de rattrapage de ${l.matricule} en ${l.codeEC}`}
+            aria-label={t("noteRattrapage", { matricule: l.matricule, codeEC: l.codeEC })}
             aria-invalid={invalide || undefined}
             disabled={verrouille}
             value={texte ?? texteInitial(l)}
@@ -218,8 +228,8 @@ export function EcranRattrapage({
     },
     {
       id: "statut",
-      header: "Statut",
-      accessor: (l) => badgeLigne(l, brouillon[l.inscriptionPedagogiqueId]).libelle,
+      header: t("statut"),
+      accessor: (l) => traduire(badgeLigne(l, brouillon[l.inscriptionPedagogiqueId]).libelle),
       filterable: true,
       cell: (l) => {
         const texte = brouillon[l.inscriptionPedagogiqueId];
@@ -232,7 +242,7 @@ export function EcranRattrapage({
                 disabled={verrouille}
                 onClick={() => traiter(l, "confirmer")}
               >
-                Confirmer
+                {t("confirmer")}
               </Button>
               <Button
                 size="sm"
@@ -240,7 +250,7 @@ export function EcranRattrapage({
                 disabled={verrouille}
                 onClick={() => traiter(l, "exclure")}
               >
-                Exclure
+                {t("exclure")}
               </Button>
             </span>
           );
@@ -249,7 +259,7 @@ export function EcranRattrapage({
         return (
           <span className="flex items-center gap-1">
             <Badge variant={badge.variant} layout="dot">
-              {badge.libelle}
+              {traduire(badge.libelle)}
             </Badge>
             {vue.modifiable && texte === undefined && l.etat === "CONFIRMEE" ? (
               <Button
@@ -258,7 +268,7 @@ export function EcranRattrapage({
                 disabled={verrouille}
                 onClick={() => traiter(l, "exclure")}
               >
-                Exclure
+                {t("exclure")}
               </Button>
             ) : null}
           </span>
@@ -275,31 +285,27 @@ export function EcranRattrapage({
         <Alert variant="info">
           <AlertTitle>
             {vue.statut === "EN_SEANCE" && d.dateSeance
-              ? `La délibération est en séance depuis le ${formaterDateHeure(d.dateSeance, fuseau)}`
-              : "La séance de délibération a eu lieu"}
+              ? t("deliberationSeanceDepuis", {
+                  dateHeure: formaterDateHeure(d.dateSeance, fuseau),
+                })
+              : t("seanceDeliberationEuLieu")}
           </AlertTitle>
-          <AlertDescription>
-            Les notes de rattrapage ne peuvent plus être importées ni modifiées. Une erreur se
-            corrige par une réclamation, après la publication des résultats.
-          </AlertDescription>
+          <AlertDescription>{t("notesRattrapagePeuventPlus")}</AlertDescription>
         </Alert>
       ) : !vue.modifiable ? (
         <Alert variant="info">
-          <AlertDescription>
-            Lecture seule : la saisie des notes de rattrapage est réservée au gestionnaire
-            (RATTRAPAGE_SAISIR).
-          </AlertDescription>
+          <AlertDescription>{t("lectureSeuleRattrapage")}</AlertDescription>
         </Alert>
       ) : null}
 
       {!ouverteAuJury && vue.notesApresCalcul > 0 ? (
         <Alert variant="warning">
-          <AlertTitle>Pré-délibération à relancer</AlertTitle>
+          <AlertTitle>{t("preDeliberationRelancer")}</AlertTitle>
           <AlertDescription>
-            Les propositions ont été calculées le{" "}
-            {formaterDateHeure(vue.datePreDeliberation, fuseau)}, avant {vue.notesApresCalcul} de
-            ces notes. Relancez la pré-délibération pour qu’elles remplacent les notes de session
-            normale.
+            {t("notesApresCalcul", {
+              date: formaterDateHeure(vue.datePreDeliberation, fuseau),
+              n: vue.notesApresCalcul,
+            })}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -308,14 +314,10 @@ export function EcranRattrapage({
         <Alert variant="warning">
           <AlertTitle>
             {c.signalees > 1
-              ? `${c.signalees} notes portent sur un EC déjà validé en session normale`
-              : "1 note porte sur un EC déjà validé en session normale"}
+              ? t("notesPortentEcDeja", { signalees: c.signalees })
+              : t("t1NotePorteEc")}
           </AlertTitle>
-          <AlertDescription>
-            À la pré-délibération, la note de rattrapage remplace celle de la session normale, même
-            si elle est plus basse. Confirmez chaque note pour la garder, ou excluez-la : le calcul
-            reprend alors la session normale.
-          </AlertDescription>
+          <AlertDescription>{t("preDeliberationNoteRattrapage")}</AlertDescription>
         </Alert>
       ) : null}
 
@@ -323,7 +325,7 @@ export function EcranRattrapage({
         <BandeauCoupure
           coupure={coupure}
           enCours={enCours}
-          texte="Les notes ne sont pas encore envoyées. Elles restent saisies ici : ne fermez pas la page. Elles partiront dès le retour de la connexion."
+          texte={t("notesEncoreEnvoyeesElles")}
           onReessayer={reessayer}
           onModifier={abandonner}
         />
@@ -332,28 +334,28 @@ export function EcranRattrapage({
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatCard
           value={c.attendues}
-          label="Notes attendues"
+          label={t("notesAttendues")}
           active={onglet === "toutes"}
           onClick={() => setOnglet("toutes")}
         />
         <StatCard
           value={c.saisies}
-          label="Saisies"
+          label={t("saisies")}
           tone="success"
           active={onglet === "saisies"}
           onClick={() => setOnglet("saisies")}
         />
-        <StatCard value={c.absences} label="Absences" />
+        <StatCard value={c.absences} label={t("absences")} />
         <StatCard
           value={c.aSaisir}
-          label="À saisir"
+          label={t("saisir")}
           tone="warning"
           active={onglet === "a-saisir"}
           onClick={() => setOnglet("a-saisir")}
         />
         <StatCard
           value={c.signalees}
-          label="Signalées"
+          label={t("signalees")}
           tone="danger"
           active={onglet === "signalees"}
           onClick={() => setOnglet("signalees")}
@@ -364,20 +366,20 @@ export function EcranRattrapage({
         <ToggleGroup
           type="single"
           variant="outline"
-          aria-label="Notes affichées"
+          aria-label={t("notesAffichees")}
           value={onglet}
           onValueChange={(v) => v && setOnglet(v as OngletRattrapage)}
         >
           {ONGLETS.map((o) => (
             <ToggleGroupItem key={o.valeur} value={o.valeur}>
-              {o.libelle} ({nombreDansOnglet(vue.lignes, o.valeur)})
+              {traduire(o.libelle)} ({nombreDansOnglet(vue.lignes, o.valeur)})
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
         <FilterSearch
           value={recherche}
           onValueChange={setRecherche}
-          placeholder="Matricule, nom ou EC"
+          placeholder={t("matriculeNomOuEc")}
         />
       </FilterBar>
 
@@ -385,11 +387,9 @@ export function EcranRattrapage({
         data={lignes}
         columns={colonnes}
         getRowId={(l) => String(l.inscriptionPedagogiqueId)}
-        emptyTitle={vue.lignes.length === 0 ? "Aucune note attendue" : "Aucune note"}
+        emptyTitle={vue.lignes.length === 0 ? t("aucuneNoteAttendue") : t("aucuneNote")}
         emptyDescription={
-          vue.lignes.length === 0
-            ? "Tous les EC sont acquis en session normale."
-            : "Aucune note ne correspond à ces critères."
+          vue.lignes.length === 0 ? t("tousEcAcquisSession") : t("aucuneNoteCorrespondCes")
         }
       />
 
@@ -406,12 +406,12 @@ export function EcranRattrapage({
             disabled={!modifiee || verrouille}
             onClick={() => setBrouillon({})}
           >
-            Annuler les modifications
+            {t("annulerModifications")}
           </Button>
           <div className="flex flex-wrap items-center gap-3">
             {invalides > 0 ? (
               <span className="text-sm text-badge-red">
-                {invalides > 1 ? `${invalides} notes à corriger` : "1 note à corriger"}
+                {invalides > 1 ? t("notesCorriger", { invalides }) : t("t1NoteCorriger")}
               </span>
             ) : null}
             {peutRelancer && vue.notesApresCalcul > 0 ? (
@@ -422,7 +422,7 @@ export function EcranRattrapage({
                 onClick={relancer}
               >
                 <RefreshCw />
-                Relancer la pré-délibération
+                {t("relancerPreDeliberation")}
               </Button>
             ) : null}
             <Button
@@ -432,8 +432,8 @@ export function EcranRattrapage({
               onClick={enregistrer}
             >
               {notes.length > 1
-                ? `Enregistrer ${notes.length} notes`
-                : `Enregistrer ${notes.length} note`}
+                ? t("enregistrerNotes", { length: notes.length })
+                : t("enregistrerNote", { length: notes.length })}
             </Button>
           </div>
         </div>

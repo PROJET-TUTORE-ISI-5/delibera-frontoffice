@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { cva, type VariantProps } from "class-variance-authority";
 import { XIcon } from "lucide-react";
 
@@ -32,6 +33,7 @@ const Chip = withRef(function Chip({
   ...props
 }: Omit<React.ComponentProps<"span">, "onClick"> &
   VariantProps<typeof chipVariants> & { onRemove?: () => void; onClick?: () => void }) {
+  const t = useTranslations("ui");
   return (
     <span
       data-slot="chip"
@@ -48,7 +50,7 @@ const Chip = withRef(function Chip({
       {onRemove ? (
         <button
           type="button"
-          aria-label="Retirer"
+          aria-label={t("retirer")}
           onClick={(e) => {
             e.stopPropagation();
             onRemove();

@@ -2,17 +2,19 @@
 
 import * as React from "react";
 import { DayPicker, type DayPickerProps } from "react-day-picker";
-import { fr } from "react-day-picker/locale";
+import { enGB, fr } from "react-day-picker/locale";
+import { useLocale } from "next-intl";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 
-/** Calendrier (react-day-picker), en français, semaine commençant le lundi. */
+/** Calendrier (react-day-picker), dans la langue de l’interface, semaine commençant le lundi. */
 function Calendar({ className, classNames, showOutsideDays = true, ...props }: DayPickerProps) {
+  const langue = useLocale();
   return (
     <DayPicker
-      locale={fr}
+      locale={langue === "en" ? enGB : fr}
       showOutsideDays={showOutsideDays}
       className={cn("w-fit p-3 text-sm", className)}
       classNames={{

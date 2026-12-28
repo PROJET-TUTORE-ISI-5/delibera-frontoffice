@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -23,7 +24,9 @@ import { cheminDeliberation } from "@/modules/deliberation/libelles";
 import { lireDeliberation, lireDossier } from "@/modules/deliberation/serveur";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Dossier étudiant" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("deliberation.pages"))("titres.dossier") };
+}
 
 /** M7 – CU05, CU06 : dossier d'un étudiant et décision du jury (maquette 2, page dédiée). */
 export default function PageDossier({
@@ -57,6 +60,7 @@ async function Contenu({
   ]);
   if (dossier.deliberationId !== id) notFound();
   const s = dossier.situation;
+  const t = await getTranslations("deliberation.pages");
   // Statuer et relever : membre du jury de cette délibération (A8), pas un rôle.
   const juge = moi.jurys.some((j) => j.deliberationId === id);
   return (
@@ -67,7 +71,7 @@ async function Contenu({
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href={ROUTES.deliberations}>Délibérations</Link>
+                  <Link href={ROUTES.deliberations}>{t("titres.deliberations")}</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />

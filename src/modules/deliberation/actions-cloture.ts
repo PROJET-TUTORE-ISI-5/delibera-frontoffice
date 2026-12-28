@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { messageErreurApi, texteServeur } from "@/i18n/serveur";
 import { appelerApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
@@ -27,21 +28,22 @@ import type {
  */
 
 const MESSAGES: Readonly<Partial<Record<string, string>>> = {
-  DELIBERATION_NON_MODIFIABLE: "La délibération est clôturée : le jury est figé.",
-  DOSSIERS_EN_ATTENTE: "Des dossiers attendent encore une décision du jury.",
-  RESSOURCE_INTROUVABLE: "Cette délibération n’existe plus.",
+  DELIBERATION_NON_MODIFIABLE: "deliberation.serveur.juryFige",
+  DOSSIERS_EN_ATTENTE: "deliberation.serveur.dossiersEnAttente",
+  RESSOURCE_INTROUVABLE: "deliberation.serveur.deliberationIntrouvable",
 };
 /** Codes dont le détail de l'API est le meilleur message. */
 const DETAIL = new Set(["JURY_INVALIDE", "TRANSITION_INTERDITE"]);
 
-function echec(erreur: unknown): { ok: false; message: string; code?: string } {
+async function echec(erreur: unknown): Promise<{ ok: false; message: string; code?: string }> {
   if (!estErreurApi(erreur)) {
-    return { ok: false, message: "Une erreur inattendue est survenue. Réessayez." };
+    return { ok: false, message: await texteServeur("deliberation.serveur.inattendue") };
   }
   const code = erreur.code;
+  const cle = code && !DETAIL.has(code) ? MESSAGES[code] : undefined;
   const message =
-    (code && DETAIL.has(code) ? erreur.probleme.detail : code ? MESSAGES[code] : undefined) ??
-    erreur.messageUtilisateur;
+    (code && DETAIL.has(code) ? erreur.probleme.detail : undefined) ??
+    (cle ? await texteServeur(cle) : await messageErreurApi(erreur, erreur.messageUtilisateur));
   return { ok: false, message, code };
 }
 
@@ -52,10 +54,12 @@ export async function constituerJury(
   presidentId: number | undefined,
   membreIds: number[],
 ): Promise<ResultatAction<DeliberationVue>> {
-  if (presidentId === undefined) return { ok: false, message: "Choisissez le président du jury." };
-  if (membreIds.length === 0) return { ok: false, message: "Ajoutez au moins un membre." };
+  if (presidentId === undefined)
+    return { ok: false, message: await texteServeur("deliberation.serveur.choisirPresident") };
+  if (membreIds.length === 0)
+    return { ok: false, message: await texteServeur("deliberation.serveur.ajouterMembre") };
   if (![deliberationId, presidentId, ...membreIds].every((x) => id.safeParse(x).success)) {
-    return { ok: false, message: "Composition invalide." };
+    return { ok: false, message: await texteServeur("deliberation.serveur.compositionInvalide") };
   }
   try {
     const valeur = config.sessionFictive

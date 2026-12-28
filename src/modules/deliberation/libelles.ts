@@ -1,26 +1,32 @@
-import { DECISION_STATES } from "@/components/ui/badge";
 import type { QualiteJury } from "@/lib/permissions";
 
 import type { EtatDecision, StatutDeliberation } from "./types";
+
+/*
+ * Les libellés des tables sont des clés du catalogue (décision 0019) : les afficher avec
+ * `useTexte()` (ou `lireTexte()` dans un Server Component asynchrone).
+ */
 
 export const STATUTS: Record<
   StatutDeliberation,
   { libelle: string; variant: "neutral" | "blue" | "orange" | "green" | "violet" }
 > = {
-  EN_PREPARATION: { libelle: "En préparation", variant: "neutral" },
-  PRE_DELIBEREE: { libelle: "Pré-délibérée", variant: "blue" },
-  EN_SEANCE: { libelle: "En séance", variant: "orange" },
-  CLOTUREE: { libelle: "Clôturée", variant: "green" },
-  ROUVERTE: { libelle: "Rouverte", variant: "violet" },
+  EN_PREPARATION: { libelle: "deliberation.statuts.EN_PREPARATION", variant: "neutral" },
+  PRE_DELIBEREE: { libelle: "deliberation.statuts.PRE_DELIBEREE", variant: "blue" },
+  EN_SEANCE: { libelle: "deliberation.statuts.EN_SEANCE", variant: "orange" },
+  CLOTUREE: { libelle: "deliberation.statuts.CLOTUREE", variant: "green" },
+  ROUVERTE: { libelle: "deliberation.statuts.ROUVERTE", variant: "violet" },
 };
 
+/** Clé du libellé d'un état de décision (à traduire, `useTexte`). */
 export function libelleEtat(etat: EtatDecision): string {
-  return DECISION_STATES[etat].label;
+  return `ui.decisions.${etat}`;
 }
 
+/** Clés des qualités au jury (à traduire, `useTexte`). */
 export const QUALITES: Record<QualiteJury, string> = {
-  PRESIDENT: "Président du jury",
-  MEMBRE: "Membre du jury",
+  PRESIDENT: "deliberation.qualites.PRESIDENT",
+  MEMBRE: "deliberation.qualites.MEMBRE",
 };
 
 /** « Ing 1 · 2026-2027 ». */

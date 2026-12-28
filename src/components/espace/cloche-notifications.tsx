@@ -2,12 +2,14 @@
 
 import { BellOff } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { TraducteurLibre } from "@/i18n/cles";
 import { cn } from "@/lib/utils";
 import {
   chargerCloche,
@@ -15,7 +17,11 @@ import {
   marquerLue,
   marquerToutesLues,
 } from "@/modules/notifications/actions";
-import { dateRelative, lienNotification } from "@/modules/notifications/libelles";
+import {
+  dateRelative,
+  lienNotification,
+  titreNotification,
+} from "@/modules/notifications/libelles";
 import type { NotificationVue } from "@/modules/notifications/types";
 
 import { BoutonNotifications } from "./bouton-notifications";
@@ -29,6 +35,7 @@ export const INTERVALLE_MS = 60_000;
  * l'onglet. Un clic marque la notification comme lue et ouvre la délibération concernée.
  */
 export function ClocheNotifications() {
+  const t = useTranslations("notifications");
   const router = useRouter();
   const [ouvert, setOuvert] = useState(false);
   const [nonLues, setNonLues] = useState(0);
@@ -105,10 +112,10 @@ export function ClocheNotifications() {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(24rem,calc(100vw-2rem))] p-0">
         <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-4 py-3">
-          <h2 className="text-sm font-semibold text-fg-primary">Notifications</h2>
+          <h2 className="text-sm font-semibold text-fg-primary">{t("titre")}</h2>
           {nonLues > 0 ? (
             <Button variant="ghost" size="sm" onClick={toutMarquer} disabled={enCours}>
-              Tout marquer comme lu
+              {t("toutMarquer")}
             </Button>
           ) : null}
         </div>
@@ -134,6 +141,9 @@ function Contenu({
   chargement: boolean;
   onOuvrir: (n: NotificationVue) => void;
 }) {
+  const t = useTranslations("notifications");
+  const libre = useTranslations() as unknown as TraducteurLibre;
+  const langue = useLocale();
   if (erreur) {
     return (
       <p role="alert" className="px-4 py-6 text-sm text-status-danger">
@@ -153,8 +163,8 @@ function Contenu({
     return (
       <EmptyState
         icon={<BellOff aria-hidden />}
-        title="Aucune notification"
-        description="Vous serez prévenu ici des jurys, des réclamations et des publications."
+        title={t("aucune")}
+        description={t("aucuneDetail")}
         className="py-8"
       />
     );
@@ -181,10 +191,12 @@ function Contenu({
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline justify-between gap-2">
                 <span className={cn("truncate text-sm text-fg-primary", !n.lue && "font-semibold")}>
-                  {n.titre}
-                  {!n.lue ? <span className="sr-only"> (non lue)</span> : null}
+                  {titreNotification(libre, n)}
+                  {!n.lue ? <span className="sr-only">{t("nonLue")}</span> : null}
                 </span>
-                <span className="shrink-0 text-xs text-fg-tertiary">{dateRelative(n.creeLe)}</span>
+                <span className="shrink-0 text-xs text-fg-tertiary">
+                  {dateRelative(libre, langue, n.creeLe)}
+                </span>
               </span>
               <span className="mt-0.5 block text-sm text-fg-secondary">{n.message}</span>
             </span>

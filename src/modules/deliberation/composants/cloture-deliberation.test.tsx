@@ -106,7 +106,7 @@ describe("validation et clôture", () => {
       "href",
       "/deliberations/1/dossiers/19",
     );
-    await user.click(screen.getByRole("button", { name: "Voir les 1 dossier(s)" }));
+    await user.click(screen.getByRole("button", { name: "Voir le dossier" }));
     expect(onVoirEnAttente).toHaveBeenCalled();
     expect(validerDeliberation).not.toHaveBeenCalled();
   });

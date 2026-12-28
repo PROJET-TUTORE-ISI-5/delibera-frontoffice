@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { messageErreurApi, texteServeur } from "@/i18n/serveur";
 import { appelerApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
@@ -30,13 +31,14 @@ const DETAIL = new Set([
   "ANNEE_NON_OUVERTE",
 ]);
 
-function echec(erreur: unknown): { ok: false; message: string; code?: string } {
+async function echec(erreur: unknown): Promise<{ ok: false; message: string; code?: string }> {
   if (!estErreurApi(erreur)) {
-    return { ok: false, message: "Une erreur inattendue est survenue. Réessayez." };
+    return { ok: false, message: await texteServeur("deliberation.serveur.inattendue") };
   }
   const code = erreur.code;
   const message =
-    (code && DETAIL.has(code) ? erreur.probleme.detail : undefined) ?? erreur.messageUtilisateur;
+    (code && DETAIL.has(code) ? erreur.probleme.detail : undefined) ??
+    (await messageErreurApi(erreur, erreur.messageUtilisateur));
   return { ok: false, message, code };
 }
 
@@ -62,7 +64,7 @@ export async function enregistrerNotesRattrapage(
 ): Promise<ResultatAction<RattrapageVue>> {
   const lues = saisies.safeParse(notes);
   if (!id.safeParse(deliberationId).success || !lues.success) {
-    return { ok: false, message: "Notes invalides : vérifiez les champs signalés." };
+    return { ok: false, message: await texteServeur("deliberation.serveur.notesInvalides") };
   }
   try {
     const valeur = config.sessionFictive
@@ -84,7 +86,7 @@ async function traiter(
   action: "confirmation" | "exclusion",
 ): Promise<ResultatAction<RattrapageVue>> {
   if (!id.safeParse(deliberationId).success || !id.safeParse(noteId).success) {
-    return { ok: false, message: "Note inconnue." };
+    return { ok: false, message: await texteServeur("deliberation.serveur.noteInconnue") };
   }
   try {
     const valeur = config.sessionFictive

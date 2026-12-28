@@ -1,3 +1,5 @@
+import type { TraducteurLibre } from "@/i18n/cles";
+import type { Formatage } from "@/lib/format";
 import type { ProcesVerbalVue } from "@/modules/documents/types";
 
 import type { DeliberationVue, RegleFigee, StatutDeliberation } from "./types";
@@ -33,24 +35,43 @@ export function seuilCommun(regles: readonly RegleFigee[]): SeuilCredits | undef
   return memes ? { ...premier, filiere: null } : undefined;
 }
 
-const nombre = (n: number) => String(n).replace(".", ",");
-
-function texteSeuil(s: SeuilCredits, unite: boolean): string {
-  const seuil = `seuil ${nombre(s.seuil)}${unite ? " crédits" : ""}`;
-  return s.seuilLimite === null ? seuil : `${seuil}, seuil limite ${nombre(s.seuilLimite)}`;
+function texteSeuil(t: TraducteurLibre, f: Formatage, s: SeuilCredits, unite: boolean): string {
+  const valeurs = { seuil: f.formaterNombre(s.seuil) };
+  const seuil = t(
+    (unite ? "deliberation.reperes.seuilCredits" : "deliberation.reperes.seuil") as never,
+    valeurs as never,
+  );
+  return s.seuilLimite === null
+    ? seuil
+    : t(
+        "deliberation.reperes.seuilLimite" as never,
+        { seuil, limite: f.formaterNombre(s.seuilLimite) } as never,
+      );
 }
 
 /**
  * « seuil 45 crédits, seuil limite 42 » si toutes les règles l'ont ; sinon par filière
  * (« TC : seuil 45, seuil limite 42 · GI : seuil 50 ») ; `undefined` sans seuil connu.
  */
-export function texteSeuils(regles: readonly RegleFigee[]): string | undefined {
+export function texteSeuils(
+  t: TraducteurLibre,
+  f: Formatage,
+  regles: readonly RegleFigee[],
+): string | undefined {
   const commun = seuilCommun(regles);
-  if (commun) return texteSeuil(commun, true);
+  if (commun) return texteSeuil(t, f, commun, true);
   const seuils = seuilsCredits(regles);
   if (seuils.length === 0) return undefined;
   return seuils
-    .map((s) => `${s.filiere ?? "autres filières"} : ${texteSeuil(s, false)}`)
+    .map((s) =>
+      t(
+        "deliberation.reperes.filiere" as never,
+        {
+          filiere: s.filiere ?? t("deliberation.reperes.autresFilieres" as never),
+          seuil: texteSeuil(t, f, s, false),
+        } as never,
+      ),
+    )
     .join(" · ");
 }
 
@@ -95,13 +116,14 @@ export function etatDelai(d: DeliberationVue, aujourdhui: string): EtatDelai | u
 }
 
 /** « Délai ouvert jusqu'au 20/07/2026 · 3 jours restants », ou délai clos. */
-export function texteDelai(e: EtatDelai): string {
-  if (!e.ouvert) return `Délai de réclamation clos depuis le ${dateCourte(e.fin)}`;
+export function texteDelai(t: TraducteurLibre, e: EtatDelai): string {
+  const date = dateCourte(e.fin);
+  if (!e.ouvert) return t("deliberation.reperes.delaiClos" as never, { date } as never);
   const reste =
     e.restants === 0
-      ? "dernier jour"
-      : `${e.restants} jour${e.restants > 1 ? "s" : ""} restant${e.restants > 1 ? "s" : ""}`;
-  return `Délai ouvert jusqu’au ${dateCourte(e.fin)} · ${reste}`;
+      ? t("deliberation.reperes.dernierJour" as never)
+      : t("deliberation.reperes.joursRestants" as never, { n: e.restants } as never);
+  return t("deliberation.reperes.delaiOuvert" as never, { date, reste } as never);
 }
 
 /** Dernière version signée du PV, ou `undefined`. */

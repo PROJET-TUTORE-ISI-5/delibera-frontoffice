@@ -5,6 +5,10 @@ import { Calculator, FileText, Gavel } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
+import { useFormatage } from "@/i18n/formatage";
+import { useTexte, type Texte } from "@/i18n/texte";
+import type { Formatage } from "@/lib/format";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge, DecisionBadge } from "@/components/ui/badge";
@@ -17,7 +21,6 @@ import { SelectMenu } from "@/components/ui/select-menu";
 import { StatCard } from "@/components/ui/stat-card";
 import { toast } from "@/components/ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { formaterDateHeure } from "@/lib/format";
 import type { ProcesVerbalVue } from "@/modules/documents/types";
 
 import { lancerPreDeliberation, ouvrirSeance } from "../actions";
@@ -48,11 +51,36 @@ const INDICATEURS: {
   etats: EtatDecision[];
   tone: "success" | "warning" | "danger" | "neutral" | "brand";
 }[] = [
-  { id: "admis", libelle: "Admis", etats: ["ADMIS", "ADMIS_APRES_RATTRAPAGE"], tone: "success" },
-  { id: "a-deliberer", libelle: "À délibérer", etats: ["A_DELIBERER"], tone: "warning" },
-  { id: "sous-condition", libelle: "Sous condition", etats: ["SOUS_CONDITION"], tone: "brand" },
-  { id: "ajourne", libelle: "Ajourné", etats: ["AJOURNE"], tone: "danger" },
-  { id: "dette", libelle: "Bloqué pour dette", etats: ["BLOQUE_POUR_DETTE"], tone: "neutral" },
+  {
+    id: "admis",
+    libelle: "deliberation.ecrans.indicateurs.admis",
+    etats: ["ADMIS", "ADMIS_APRES_RATTRAPAGE"],
+    tone: "success",
+  },
+  {
+    id: "a-deliberer",
+    libelle: "deliberation.ecrans.indicateurs.a-deliberer",
+    etats: ["A_DELIBERER"],
+    tone: "warning",
+  },
+  {
+    id: "sous-condition",
+    libelle: "deliberation.ecrans.indicateurs.sous-condition",
+    etats: ["SOUS_CONDITION"],
+    tone: "brand",
+  },
+  {
+    id: "ajourne",
+    libelle: "deliberation.ecrans.indicateurs.ajourne",
+    etats: ["AJOURNE"],
+    tone: "danger",
+  },
+  {
+    id: "dette",
+    libelle: "deliberation.ecrans.indicateurs.dette",
+    etats: ["BLOQUE_POUR_DETTE"],
+    tone: "neutral",
+  },
 ];
 
 const TOUS = "TOUS";
@@ -93,7 +121,11 @@ export function TableauDeBord({
   fictif: boolean;
   fuseau: string;
 }) {
+  const t = useTranslations("deliberation.ecrans");
   const router = useRouter();
+  const texte = useTexte();
+  const { formaterNote, formaterDateHeure } = useFormatage();
+  const colonnes = useMemo(() => creerColonnes(texte, formaterNote), [texte, formaterNote]);
   const client = useQueryClient();
   const situations = useSituations(d.id, initiales, fictif);
   const [vue, setVue] = useState<VueDossiers>("tous");
@@ -169,8 +201,8 @@ export function TableauDeBord({
         return;
       }
       setRapport(resultat.valeur);
-      toast.success("Pré-délibération terminée", {
-        description: `${resultat.valeur.situations} situations calculées.`,
+      toast.success(t("preDeliberationTerminee"), {
+        description: t("situationsCalculees", { situations: resultat.valeur.situations }),
       });
       rafraichir();
     });
@@ -184,7 +216,7 @@ export function TableauDeBord({
         setErreur(resultat.message);
         return;
       }
-      toast.success("Séance ouverte", { description: "Le jury peut statuer sur les dossiers." });
+      toast.success(t("seanceOuverte"), { description: t("juryPeutStatuerDossiers") });
       rafraichir();
     });
   }
@@ -205,10 +237,8 @@ export function TableauDeBord({
       {rapport ? <RapportLancement rapport={rapport} /> : null}
       {lancement ? (
         <Alert variant="info">
-          <AlertTitle>Calcul des situations en cours</AlertTitle>
-          <AlertDescription>
-            Jusqu’à 30 secondes pour 500 étudiants. Ne fermez pas la page.
-          </AlertDescription>
+          <AlertTitle>{t("calculSituationsCours")}</AlertTitle>
+          <AlertDescription>{t("jusqu30Secondes500")}</AlertDescription>
         </Alert>
       ) : null}
 
@@ -217,17 +247,15 @@ export function TableauDeBord({
       {situations.length === 0 ? (
         <EmptyState
           icon={<Calculator />}
-          title="Aucune proposition calculée"
+          title={t("aucunePropositionCalculee")}
           description={
-            peutLancer
-              ? "Lancez la pré-délibération : Délibéra fige les paramètres et les règles actifs, puis calcule la situation de chaque inscrit."
-              : "La pré-délibération n’a pas encore été lancée."
+            peutLancer ? t("lancezPreDeliberationDelibera") : t("preDeliberationEncoreEte")
           }
           action={
             peutLancer && relancable ? (
               <Button variant="primary" onClick={lancer} loading={lancement}>
                 <Calculator />
-                Lancer la pré-délibération
+                {t("lancerPreDeliberation")}
               </Button>
             ) : undefined
           }
@@ -239,34 +267,40 @@ export function TableauDeBord({
               <ToggleGroup
                 type="single"
                 variant="outline"
-                aria-label="Dossiers affichés"
+                aria-label={t("dossiersAffiches")}
                 value={vue}
                 onValueChange={(v) => v && setVue(v as VueDossiers)}
               >
-                <ToggleGroupItem value="tous">Tous ({situations.length})</ToggleGroupItem>
-                <ToggleGroupItem value="critiques">Cas critiques ({critiques})</ToggleGroupItem>
-                <ToggleGroupItem value="non-statues">Non statués ({nonStatues})</ToggleGroupItem>
+                <ToggleGroupItem value="tous">
+                  {t("tousN", { length: situations.length })}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="critiques">
+                  {t("casCritiques", { critiques })}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="non-statues">
+                  {t("nonStatues", { nonStatues })}
+                </ToggleGroupItem>
               </ToggleGroup>
               {filieres.length > 1 ? (
                 <SelectMenu
-                  label="Filière"
-                  allLabel="Toutes"
+                  label={t("filiere")}
+                  allLabel={t("toutes")}
                   value={filiere}
                   onValueChange={setFiliere}
                   options={[
-                    { value: TOUS, label: "Toutes" },
+                    { value: TOUS, label: t("toutes") },
                     ...filieres.map((f) => ({ value: f, label: f })),
                   ]}
                 />
               ) : null}
               <SelectMenu
-                label="État"
-                allLabel="Tous"
+                label={t("etat")}
+                allLabel={t("tous")}
                 value={etat}
                 onValueChange={choisirEtat}
                 options={[
-                  { value: TOUS, label: "Tous" },
-                  ...ETATS_DECISION.map((e) => ({ value: e, label: libelleEtat(e) })),
+                  { value: TOUS, label: t("tous") },
+                  ...ETATS_DECISION.map((e) => ({ value: e, label: texte(libelleEtat(e)) })),
                 ]}
               />
             </div>
@@ -278,11 +312,11 @@ export function TableauDeBord({
               <StatCard
                 key={i.id}
                 value={compte(i.etats)}
-                label={i.libelle}
+                label={texte(i.libelle)}
                 tone={i.tone}
                 hint={
                   i.id === "admis" && apresRattrapage > 0
-                    ? `dont ${apresRattrapage} après rattrapage`
+                    ? t("dontApresRattrapage", { apresRattrapage })
                     : undefined
                 }
                 active={carte === i.id}
@@ -298,9 +332,12 @@ export function TableauDeBord({
               </AlertTitle>
               <AlertDescription>
                 {seuil?.seuilLimite != null
-                  ? `Dossiers entre le seuil limite (${seuil.seuilLimite}) et le seuil (${seuil.seuil}), proposés « À délibérer ».`
-                  : "Dossiers entre le seuil limite et le seuil, proposés « À délibérer »."}{" "}
-                Ouvrez un dossier pour voir les options de relèvement et les UE prioritaires.
+                  ? t("dossiersEntreSeuilLimite", {
+                      seuilLimite: seuil.seuilLimite,
+                      seuil: seuil.seuil,
+                    })
+                  : t("dossiersEntreSeuilLimite2")}{" "}
+                {t("ouvrezDossierOptions")}
               </AlertDescription>
             </Alert>
           ) : null}
@@ -308,17 +345,15 @@ export function TableauDeBord({
           {enLot ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-(--radius-card) border border-border-subtle bg-bg-surface px-4 py-3 text-sm">
               <span className="text-fg-secondary">
-                Décision en lot : cochez des propositions à confirmer telles quelles.
-                {ignorees > 0
-                  ? ` ${ignorees} dossier(s) coché(s) à délibérer ou déjà décidé(s) seront ignorés.`
-                  : ""}
+                {t("decisionLotCochezPropositions")}
+                {ignorees > 0 ? t("dossierCocheDelibererOu", { ignorees }) : ""}
               </span>
               <ConfirmationLot
                 deliberationId={d.id}
                 propositionIds={confirmables}
                 onTermine={(n) => {
-                  toast.success("Décisions enregistrées", {
-                    description: `${n} proposition(s) confirmée(s).`,
+                  toast.success(t("decisionsEnregistrees"), {
+                    description: t("propositionConfirmee", { n }),
                   });
                   setSelection([]);
                   rafraichir();
@@ -329,15 +364,15 @@ export function TableauDeBord({
 
           <DataGrid<SituationVue>
             data={visibles}
-            columns={COLONNES}
+            columns={colonnes}
             getRowId={(s) => String(s.id)}
             onRowClick={(s) => router.push(cheminDossier(d.id, s.id))}
             selectable={enLot}
             selected={selection}
             onSelectedChange={setSelection}
             pageSize={50}
-            emptyTitle="Aucun dossier"
-            emptyDescription="Aucun dossier ne correspond à ces filtres."
+            emptyTitle={t("aucunDossier")}
+            emptyDescription={t("aucunDossierCorrespondCes")}
           />
         </>
       )}
@@ -345,10 +380,10 @@ export function TableauDeBord({
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-divider pt-4">
         <p className="text-xs text-fg-tertiary">
           {d.datePreDeliberation
-            ? `Propositions calculées le ${formaterDateHeure(`${d.datePreDeliberation}Z`, fuseau)}${version ? ` · version ${version}` : ""}`
-            : "Pré-délibération non lancée"}
+            ? `${t("propositionsCalculees", { date: formaterDateHeure(`${d.datePreDeliberation}Z`, fuseau) })}${version ? t("versionSuffixe", { version }) : ""}`
+            : t("preDeliberationNonLancee")}
           {d.dateSeance
-            ? ` · séance ouverte le ${formaterDateHeure(`${d.dateSeance}Z`, fuseau)}`
+            ? t("seanceOuverte2", { date: formaterDateHeure(`${d.dateSeance}Z`, fuseau) })
             : ""}
         </p>
         <div className="flex flex-wrap gap-2">
@@ -358,34 +393,34 @@ export function TableauDeBord({
               className={buttonVariants({ variant: "secondary" })}
             >
               <FileText />
-              Procès-verbaux
+              {t("procesVerbaux")}
             </Link>
           ) : null}
           {peutLancer && relancable && situations.length > 0 ? (
             <ConfirmButton
               variant="secondary"
-              title="Relancer la pré-délibération ?"
-              description="Les situations sont recalculées (notes de rattrapage, corrections) et enregistrées comme nouvelle version. Les versions précédentes restent consultables."
-              confirmLabel="Relancer"
+              title={t("relancerPreDeliberation2")}
+              description={t("situationsRecalculeesNotesRattrapage")}
+              confirmLabel={t("relancer")}
               onConfirm={lancer}
               loading={lancement}
             >
               <Calculator />
-              Relancer la pré-délibération
+              {t("relancerPreDeliberation")}
             </ConfirmButton>
           ) : null}
           {peutOuvrirSeance && d.statut === "PRE_DELIBEREE" ? (
             <ConfirmButton
               variant="primary"
-              title="Ouvrir la séance ?"
-              description="Le jury pourra statuer sur les dossiers. Ensuite, la pré-délibération ne se relance plus."
-              confirmLabel="Ouvrir la séance"
+              title={t("ouvrirSeance")}
+              description={t("juryPourraStatuerDossiers")}
+              confirmLabel={t("ouvrirSeance2")}
               onConfirm={ouvrir}
               loading={seance}
               disabled={d.jury.length === 0}
             >
               <Gavel />
-              Ouvrir la séance
+              {t("ouvrirSeance2")}
             </ConfirmButton>
           ) : null}
           <ActionsCloture
@@ -414,11 +449,19 @@ const COLONNE_FIGEE = [
   "max-lg:[tr[data-state=selected]>&]:bg-brand-blue-soft [th&]:max-lg:bg-bg-inset",
 ].join(" ");
 
-const COLONNES: DataGridColumn<SituationVue>[] = [
-  { id: "matricule", header: "Matricule", accessor: (s) => s.matricule, sortable: true },
+const creerColonnes = (
+  texte: Texte,
+  formaterNote: Formatage["formaterNote"],
+): DataGridColumn<SituationVue>[] => [
+  {
+    id: "matricule",
+    header: texte("deliberation.ecrans.colonnes.matricule"),
+    accessor: (s) => s.matricule,
+    sortable: true,
+  },
   {
     id: "nom",
-    header: "Nom et prénom",
+    header: texte("deliberation.ecrans.colonnes.nomPrenom"),
     // Tablette en portrait : le tableau défile en largeur, la colonne Nom reste visible.
     className: COLONNE_FIGEE,
     accessor: (s) => `${s.nom} ${s.prenom}`,
@@ -431,17 +474,21 @@ const COLONNES: DataGridColumn<SituationVue>[] = [
     ),
     sortable: true,
   },
-  { id: "filiere", header: "Filière", accessor: (s) => s.filiere ?? "—" },
+  {
+    id: "filiere",
+    header: texte("deliberation.ecrans.colonnes.filiere"),
+    accessor: (s) => s.filiere ?? "—",
+  },
   {
     id: "annuels",
-    header: "Crédits an.",
+    header: texte("deliberation.ecrans.colonnes.creditsAn"),
     accessor: (s) => s.creditsAnnuels,
     numeric: true,
     sortable: true,
   },
   {
     id: "cumules",
-    header: "Cumulés",
+    header: texte("deliberation.ecrans.colonnes.cumules"),
     // Colonne secondaire, masquée sous 1 280 px (revue « Adaptation tablette »).
     className: "max-xl:hidden",
     accessor: (s) => s.creditsCumules,
@@ -449,41 +496,41 @@ const COLONNES: DataGridColumn<SituationVue>[] = [
   },
   {
     id: "moyenne",
-    header: "Moyenne",
+    header: texte("deliberation.ecrans.colonnes.moyenne"),
     accessor: (s) => s.moyenne,
-    cell: (s) => (s.moyenne === null ? "—" : s.moyenne.toFixed(2).replace(".", ",")),
+    cell: (s) => formaterNote(s.moyenne),
     numeric: true,
   },
   {
     id: "proposition",
-    header: "Proposition",
-    accessor: (s) => libelleEtat(s.etatPropose),
+    header: texte("deliberation.ecrans.colonnes.proposition"),
+    accessor: (s) => texte(libelleEtat(s.etatPropose)),
     cell: (s) => <DecisionBadge etat={s.etatPropose} />,
     sortable: true,
   },
   {
     id: "decision",
-    header: "Décision du jury",
-    accessor: (s) => (s.etatDecide ? libelleEtat(s.etatDecide) : ""),
+    header: texte("deliberation.ecrans.colonnes.decision"),
+    accessor: (s) => (s.etatDecide ? texte(libelleEtat(s.etatDecide)) : ""),
     cell: (s) =>
       s.etatDecide ? (
         <DecisionBadge etat={s.etatDecide} />
       ) : (
-        <span className="text-fg-tertiary">Non statué</span>
+        <span className="text-fg-tertiary">{texte("deliberation.ecrans.nonStatue")}</span>
       ),
   },
   {
     id: "alerte",
-    header: "Alerte",
+    header: texte("deliberation.ecrans.colonnes.alerte"),
     accessor: (s) =>
       alertes(s)
-        .map((a) => a.libelle)
+        .map((a) => texte(a.libelle))
         .join(", "),
     cell: (s) => (
       <span className="flex flex-wrap gap-1">
         {alertes(s).map((a) => (
           <Badge key={a.libelle} variant={a.variant} layout="dot">
-            {a.libelle}
+            {texte(a.libelle)}
           </Badge>
         ))}
       </span>
@@ -502,41 +549,45 @@ function Reperes({
   deliberation: DeliberationVue;
   peutComposerJury: boolean;
 }) {
+  const t = useTranslations("deliberation.ecrans");
   const president = d.jury.find((m) => m.qualite === "PRESIDENT");
   const membres = d.jury.filter((m) => m.qualite === "MEMBRE");
   const figees = versionsFigees(d.statut);
   return (
     <dl className="grid gap-4 rounded-(--radius-card) border border-border-subtle bg-bg-surface px-5 py-4 text-sm sm:grid-cols-3">
       <div>
-        <dt className="text-xs text-fg-tertiary uppercase">Règles de passage</dt>
+        <dt className="text-xs text-fg-tertiary uppercase">{t("reglesPassage")}</dt>
         <dd className="font-medium text-fg-primary">
           {d.regles.length > 0
-            ? `${d.regles.map((r) => `${r.code} v${r.version}`).join(", ")}${figees ? "" : " · figées à la séance"}`
-            : "Retenues au lancement"}
+            ? `${d.regles.map((r) => `${r.code} v${r.version}`).join(", ")}${figees ? "" : t("figeesSeance")}`
+            : t("retenuesLancement")}
         </dd>
       </div>
       <div>
-        <dt className="text-xs text-fg-tertiary uppercase">Paramètres</dt>
+        <dt className="text-xs text-fg-tertiary uppercase">{t("parametres")}</dt>
         <dd className="font-medium text-fg-primary">
           {d.parametres
             ? figees
-              ? `Jeu figé, version ${d.parametres.version}`
-              : `Jeu retenu, version ${d.parametres.version} · figé à la séance`
-            : "Retenus au lancement"}
+              ? t("jeuFigeVersion", { version: d.parametres.version })
+              : t("jeuRetenuVersionFige", { version: d.parametres.version })
+            : t("retenusLancement")}
         </dd>
       </div>
       <div>
-        <dt className="text-xs text-fg-tertiary uppercase">Jury</dt>
+        <dt className="text-xs text-fg-tertiary uppercase">{t("jury")}</dt>
         <dd className="font-medium text-fg-primary">
           {president
-            ? `${president.nomComplet ?? "Président"} (président)${membres.length > 0 ? ` + ${membres.length} membre(s)` : ""}`
-            : "Non constitué"}
+            ? t("resumeJury", {
+                president: president.nomComplet ?? t("president"),
+                membres: membres.length,
+              })
+            : t("nonConstitue")}
           {peutComposerJury ? (
             <Link
               href={`${cheminDeliberation(d.id)}/jury`}
               className="ml-2 text-sm font-normal text-brand-blue hover:underline"
             >
-              {d.statut === "CLOTUREE" ? "Voir" : president ? "Modifier" : "Constituer"}
+              {d.statut === "CLOTUREE" ? t("voir") : president ? t("modifier") : t("constituer")}
             </Link>
           ) : null}
         </dd>
@@ -546,34 +597,42 @@ function Reperes({
 }
 
 function RapportLancement({ rapport }: { rapport: RapportPreDeliberation }) {
+  const texte = useTexte();
+  const t = useTranslations("deliberation.ecrans");
   const etats = ETATS_DECISION.filter((e) => (rapport.parEtat[e] ?? 0) > 0);
   const signalements = rapport.sansRegle.length + rapport.reprisesSansDette.length;
   return (
     <Alert variant={signalements > 0 || rapport.incompletes > 0 ? "warning" : "success"}>
       <AlertTitle>
-        {rapport.situations} situations calculées
-        {rapport.figee ? " · nouvelles versions des paramètres et des règles retenues" : ""}
+        {t("situationsCalculeesTitre", { n: rapport.situations })}
+        {rapport.figee ? t("nouvellesVersionsParametresRegles") : ""}
       </AlertTitle>
       <AlertDescription className="flex flex-col gap-1">
-        <span>{etats.map((e) => `${libelleEtat(e)} : ${rapport.parEtat[e]}`).join(" · ")}</span>
+        <span>
+          {etats.map((e) => `${texte(libelleEtat(e))} : ${rapport.parEtat[e]}`).join(" · ")}
+        </span>
         {rapport.incompletes > 0 ? (
-          <span>{rapport.incompletes} dossier(s) incomplet(s) : des notes manquent.</span>
+          <span>{t("dossierIncompletNotesManquent", { incompletes: rapport.incompletes })}</span>
         ) : null}
         {rapport.sansRegle.length > 0 ? (
           <span>
-            Aucune règle ne couvre {rapport.sansRegle.length} étudiant(s), sans situation (la
-            validation sera bloquée) :{" "}
-            {rapport.sansRegle.map((e) => `${e.matricule} ${e.nom} ${e.prenom}`).join(", ")}.
+            {t("sansRegle", {
+              n: rapport.sansRegle.length,
+              liste: rapport.sansRegle.map((e) => `${e.matricule} ${e.nom} ${e.prenom}`).join(", "),
+            })}
           </span>
         ) : null}
         {rapport.reprisesSansDette.length > 0 ? (
           <span>
-            Reprises sans dette connue :{" "}
-            {rapport.reprisesSansDette.map((e) => `${e.matricule} (${e.ec})`).join(", ")}.
+            {t("reprisesSansDette", {
+              liste: rapport.reprisesSansDette.map((e) => `${e.matricule} (${e.ec})`).join(", "),
+            })}
           </span>
         ) : null}
         {rapport.reprisesRattachees > 0 ? (
-          <span>{rapport.reprisesRattachees} reprise(s) rattachée(s) à leur dette.</span>
+          <span>
+            {t("repriseRattacheeLeurDette", { reprisesRattachees: rapport.reprisesRattachees })}
+          </span>
         ) : null}
       </AlertDescription>
     </Alert>

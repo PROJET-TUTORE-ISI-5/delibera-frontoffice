@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
@@ -84,7 +85,9 @@ const DecisionBadge = withRef(function DecisionBadge({
   children,
   ...props
 }: Omit<BadgeProps, "variant" | "layout" | "shape"> & { etat: EtatDecision }) {
-  const { label, variant } = DECISION_STATES[etat];
+  const t = useTranslations("ui.decisions");
+  const { variant } = DECISION_STATES[etat];
+  const label = t(etat);
   return (
     <Badge
       variant={variant}

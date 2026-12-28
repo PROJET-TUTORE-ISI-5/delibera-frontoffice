@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -18,9 +19,9 @@ function Combobox({
   value,
   defaultValue,
   onValueChange,
-  placeholder = "Choisir…",
-  searchPlaceholder = "Rechercher…",
-  emptyText = "Aucun résultat.",
+  placeholder,
+  searchPlaceholder,
+  emptyText,
   size = "lg",
   disabled,
   className,
@@ -40,6 +41,10 @@ function Combobox({
   id?: string;
   "aria-invalid"?: boolean;
 }) {
+  const t = useTranslations("ui");
+  placeholder ??= t("choisir");
+  searchPlaceholder ??= t("rechercher");
+  emptyText ??= t("aucunResultat");
   const [open, setOpen] = React.useState(false);
   const [inner, setInner] = React.useState(defaultValue ?? "");
   const current = value ?? inner;

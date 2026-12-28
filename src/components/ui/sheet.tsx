@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import { XIcon } from "lucide-react";
 
@@ -26,6 +27,7 @@ const SheetContent = withRef(function SheetContent({
   side = "right",
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & { side?: "top" | "right" | "bottom" | "left" }) {
+  const t = useTranslations("ui");
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40" />
@@ -44,7 +46,7 @@ const SheetContent = withRef(function SheetContent({
         {children}
         <SheetPrimitive.Close className="absolute top-4 right-4 flex size-7 cursor-pointer items-center justify-center rounded-md text-fg-tertiary transition-colors hover:bg-black/6 hover:text-fg-primary focus-visible:shadow-(--shadow-focus) focus-visible:outline-none [&_svg]:size-4">
           <XIcon />
-          <span className="sr-only">Fermer</span>
+          <span className="sr-only">{t("fermer")}</span>
         </SheetPrimitive.Close>
       </SheetPrimitive.Content>
     </SheetPrimitive.Portal>

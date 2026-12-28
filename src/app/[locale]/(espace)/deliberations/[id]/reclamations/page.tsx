@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -16,7 +17,9 @@ import {
 } from "@/components/ui/breadcrumb";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FUSEAU_PAR_DEFAUT, formaterDate } from "@/lib/format";
+import { FUSEAU_PAR_DEFAUT } from "@/lib/format";
+import { lireFormatage } from "@/i18n/formatage-serveur";
+import { lireTexte } from "@/i18n/serveur";
 import { aUneDesPermissions, peutSurDeliberation } from "@/lib/permissions";
 import { ROUTES } from "@/lib/routes";
 import { EcranReclamations } from "@/modules/deliberation/composants/ecran-reclamations";
@@ -24,7 +27,9 @@ import { cheminDeliberation, STATUTS } from "@/modules/deliberation/libelles";
 import { lireDeliberation, lireReclamations, lireSituations } from "@/modules/deliberation/serveur";
 import { lireMoi } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Réclamations" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("deliberation.pages"))("titres.reclamations") };
+}
 
 /**
  * M7 – CU14 : réclamations d'une délibération publiée et réouverture. Le gestionnaire
@@ -56,11 +61,14 @@ async function Contenu({
     lireSituations(id),
   ]);
   const fuseau = moi.ecole?.fuseauHoraire ?? FUSEAU_PAR_DEFAUT;
+  const t = await getTranslations("deliberation.pages");
+  const texte = await lireTexte();
+  const { formaterDate } = await lireFormatage();
   const reperes = [
-    STATUTS[d.statut].libelle,
+    texte(STATUTS[d.statut].libelle),
     d.datePublication
-      ? `résultats publiés le ${formaterDate(d.datePublication, fuseau)}`
-      : "résultats non publiés",
+      ? t("resultatsPubliesLe", { date: formaterDate(d.datePublication, fuseau) })
+      : t("resultatsNonPublies"),
   ];
   return (
     <div className="flex flex-col gap-6">
@@ -70,7 +78,7 @@ async function Contenu({
             <BreadcrumbList>
               <BreadcrumbItem>
                 <BreadcrumbLink asChild>
-                  <Link href={ROUTES.deliberations}>Délibérations</Link>
+                  <Link href={ROUTES.deliberations}>{t("titres.deliberations")}</Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
@@ -83,12 +91,12 @@ async function Contenu({
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>Réclamations</BreadcrumbPage>
+                <BreadcrumbPage>{t("titres.reclamations")}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
         }
-        title="Réclamations"
+        title={t("titres.reclamations")}
         description={`${d.niveauCode} · ${d.anneeCode} · ${reperes.join(" · ")}`}
       />
       {reclamations ? (
@@ -102,10 +110,7 @@ async function Contenu({
         />
       ) : (
         <Alert variant="warning">
-          <AlertDescription>
-            Les réclamations de cette délibération sont réservées au gestionnaire
-            (RECLAMATION_TRAITER) et au président de son jury.
-          </AlertDescription>
+          <AlertDescription>{t("reclamationsReservees")}</AlertDescription>
         </Alert>
       )}
     </div>

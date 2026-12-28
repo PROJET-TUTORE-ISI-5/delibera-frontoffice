@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, FilterIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -41,7 +42,7 @@ function DataGrid<T>({
   onSelectedChange,
   onRowClick,
   maxHeight = 560,
-  emptyTitle = "Aucune ligne",
+  emptyTitle,
   emptyDescription,
   className,
 }: {
@@ -58,6 +59,8 @@ function DataGrid<T>({
   emptyDescription?: string;
   className?: string;
 }) {
+  const t = useTranslations("ui");
+  emptyTitle ??= t("aucuneLigne");
   const [sort, setSort] = React.useState<{ id: string; dir: "asc" | "desc" } | null>(null);
   const [filters, setFilters] = React.useState<Record<string, string>>({});
   const [page, setPage] = React.useState(0);
@@ -82,7 +85,7 @@ function DataGrid<T>({
         r = [...r].sort((a, b) => {
           const x = col.accessor(a);
           const y = col.accessor(b);
-          const cmp = typeof x === "number" && typeof y === "number" ? x - y : String(x ?? "").localeCompare(String(y ?? ""), "fr", { numeric: true });
+          const cmp = typeof x === "number" && typeof y === "number" ? x - y : String(x ?? "").localeCompare(String(y ?? ""), undefined, { numeric: true });
           return sort.dir === "asc" ? cmp : -cmp;
         });
       }
@@ -119,7 +122,7 @@ function DataGrid<T>({
           <TableRow className="hover:bg-transparent">
             {selectable ? (
               <TableHead className="cursor-pointer" onClick={(e) => e.target === e.currentTarget && togglePage()}>
-                <Checkbox aria-label="Sélectionner la page" checked={allOn ? true : someOn ? "indeterminate" : false} onCheckedChange={togglePage} />
+                <Checkbox aria-label={t("selectionnerPage")} checked={allOn ? true : someOn ? "indeterminate" : false} onCheckedChange={togglePage} />
               </TableHead>
             ) : null}
             {columns.map((c) => {
@@ -139,7 +142,7 @@ function DataGrid<T>({
                     {c.filterable ? (
                       <Popover>
                         <PopoverTrigger asChild>
-                          <button type="button" aria-label={`Filtrer ${typeof c.header === "string" ? c.header : c.id}`} className={cn("flex size-5 cursor-pointer items-center justify-center rounded hover:bg-black/6", filters[c.id] ? "text-brand-blue" : "opacity-40 hover:opacity-100")}>
+                          <button type="button" aria-label={t("filtrer", { colonne: typeof c.header === "string" ? c.header : c.id })} className={cn("flex size-5 cursor-pointer items-center justify-center rounded hover:bg-black/6", filters[c.id] ? "text-brand-blue" : "opacity-40 hover:opacity-100")}>
                             <FilterIcon className="size-3" />
                           </button>
                         </PopoverTrigger>
@@ -147,7 +150,7 @@ function DataGrid<T>({
                           <Input
                             size="sm"
                             autoFocus
-                            placeholder="Contient…"
+                            placeholder={t("contient")}
                             value={filters[c.id] ?? ""}
                             onChange={(e) => {
                               setFilters((f) => ({ ...f, [c.id]: e.target.value }));
@@ -176,7 +179,7 @@ function DataGrid<T>({
                       if (e.target === e.currentTarget) toggleRow(id);
                     }}
                   >
-                    <Checkbox aria-label={`Sélectionner ${id}`} checked={sel.has(id)} onCheckedChange={() => toggleRow(id)} />
+                    <Checkbox aria-label={t("selectionner", { id })} checked={sel.has(id)} onCheckedChange={() => toggleRow(id)} />
                   </TableCell>
                 ) : null}
                 {columns.map((c) => (
@@ -192,8 +195,8 @@ function DataGrid<T>({
       {rows.length === 0 ? <EmptyState title={emptyTitle} description={emptyDescription} /> : null}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-tertiary">
         <span className="tabular-nums">
-          {rows.length ? `${current * pageSize + 1}–${Math.min(rows.length, (current + 1) * pageSize)} sur ${rows.length}` : "0 ligne"}
-          {selectable && sel.size ? ` · ${sel.size} sélectionné${sel.size > 1 ? "s" : ""}` : ""}
+          {rows.length ? t("plage", { debut: current * pageSize + 1, fin: Math.min(rows.length, (current + 1) * pageSize), total: rows.length }) : t("zeroLigne")}
+          {selectable && sel.size ? t("selectionnes", { nombre: sel.size }) : ""}
         </span>
         {pages > 1 ? (
           <Pagination className="mx-0 w-auto">

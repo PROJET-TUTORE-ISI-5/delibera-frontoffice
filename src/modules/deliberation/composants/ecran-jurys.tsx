@@ -3,6 +3,8 @@
 import { ChevronRight, Gavel } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -31,12 +33,7 @@ import {
 import { cheminDeliberation, STATUTS } from "../libelles";
 import type { DeliberationVue } from "../types";
 
-const ONGLETS: { valeur: OngletJurys; libelle: string }[] = [
-  { valeur: "TOUTES", libelle: "Toutes" },
-  { valeur: "A_COMPLETER", libelle: "À compléter" },
-  { valeur: "COMPLETS", libelle: "Complets" },
-  { valeur: "FIGES", libelle: "Figés" },
-];
+const ONGLETS: OngletJurys[] = ["TOUTES", "A_COMPLETER", "COMPLETS", "FIGES"];
 
 const normaliser = (t: string) =>
   t
@@ -46,6 +43,8 @@ const normaliser = (t: string) =>
 
 /** M7 – CU17 : jury de chaque délibération ; l'action ouvre la page du jury. */
 export function EcranJurys({ deliberations }: { deliberations: DeliberationVue[] }) {
+  const texte = useTexte();
+  const tx = useTranslations("deliberation.ecrans");
   const [onglet, setOnglet] = useState<OngletJurys>("TOUTES");
   const [annee, setAnnee] = useState("");
   const [recherche, setRecherche] = useState("");
@@ -71,8 +70,8 @@ export function EcranJurys({ deliberations }: { deliberations: DeliberationVue[]
     return (
       <EmptyState
         icon={<Gavel />}
-        title="Aucune délibération"
-        description="Créez une délibération pour constituer son jury."
+        title={tx("aucuneDeliberation")}
+        description={tx("creezDeliberationConstituerSon")}
       />
     );
   }
@@ -85,9 +84,9 @@ export function EcranJurys({ deliberations }: { deliberations: DeliberationVue[]
           variant="outline"
           value={onglet}
           onValueChange={(v) => v && setOnglet(v as OngletJurys)}
-          aria-label="État du jury"
+          aria-label={tx("etatJury")}
         >
-          {ONGLETS.map((o) => (
+          {ONGLETS.map((valeur) => ({ valeur, libelle: tx(`ongletsJurys.${valeur}`) })).map((o) => (
             <ToggleGroupItem key={o.valeur} value={o.valeur}>
               {o.libelle} ({dansAnnee.filter(({ etat }) => dansOnglet(etat, o.valeur)).length})
             </ToggleGroupItem>
@@ -95,8 +94,8 @@ export function EcranJurys({ deliberations }: { deliberations: DeliberationVue[]
         </ToggleGroup>
         <FilterBar>
           <SelectMenu
-            label="Année"
-            allLabel="Toutes"
+            label={tx("annee")}
+            allLabel={tx("toutes")}
             value={annee}
             onValueChange={setAnnee}
             options={annees.map((a) => ({ value: a, label: a }))}
@@ -104,27 +103,24 @@ export function EcranJurys({ deliberations }: { deliberations: DeliberationVue[]
           <FilterSearch
             value={recherche}
             onValueChange={setRecherche}
-            placeholder="Délibération ou membre"
+            placeholder={tx("deliberationOuMembre")}
           />
         </FilterBar>
       </div>
       <Alert>
-        <AlertTitle>Les droits de jury ne valent que pour la délibération concernée</AlertTitle>
-        <AlertDescription>
-          Le président valide et clôture, signe le PV et autorise les réouvertures ; les membres
-          consultent les dossiers et statuent. Chaque personne désignée reçoit un avis par courriel.
-        </AlertDescription>
+        <AlertTitle>{tx("droitsJuryValentDeliberation")}</AlertTitle>
+        <AlertDescription>{tx("droitsJuryDetail")}</AlertDescription>
       </Alert>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Délibération</TableHead>
-            <TableHead>Statut</TableHead>
-            <TableHead>Président</TableHead>
-            <TableHead className="text-right">Membres</TableHead>
-            <TableHead>Jury</TableHead>
+            <TableHead>{tx("deliberation")}</TableHead>
+            <TableHead>{tx("statut")}</TableHead>
+            <TableHead>{tx("president")}</TableHead>
+            <TableHead className="text-right">{tx("membres")}</TableHead>
+            <TableHead>{tx("jury")}</TableHead>
             <TableHead>
-              <span className="sr-only">Action</span>
+              <span className="sr-only">{tx("action")}</span>
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -132,13 +128,13 @@ export function EcranJurys({ deliberations }: { deliberations: DeliberationVue[]
           {visibles.length === 0 ? (
             <TableRow>
               <TableCell colSpan={6} className="py-8 text-center text-fg-tertiary">
-                Aucune délibération ne correspond aux filtres.
+                {tx("aucuneDeliberationCorrespondFiltres")}
               </TableCell>
             </TableRow>
           ) : null}
           {visibles.map(({ d, etat }) => {
             const president = d.jury.find((m) => m.qualite === "PRESIDENT");
-            const action = actionJury(etat);
+            const action = texte(actionJury(etat));
             return (
               <TableRow key={d.id}>
                 <TableCell>
@@ -151,7 +147,7 @@ export function EcranJurys({ deliberations }: { deliberations: DeliberationVue[]
                 </TableCell>
                 <TableCell>
                   <Badge variant={STATUTS[d.statut].variant} size="sm">
-                    {STATUTS[d.statut].libelle}
+                    {texte(STATUTS[d.statut].libelle)}
                   </Badge>
                 </TableCell>
                 <TableCell>{president?.nomComplet ?? "—"}</TableCell>
@@ -160,14 +156,18 @@ export function EcranJurys({ deliberations }: { deliberations: DeliberationVue[]
                 </TableCell>
                 <TableCell>
                   <Badge variant={ETATS_JURY[etat].variant} size="sm">
-                    {libelleEtatJury(etat, d)}
+                    {texte(libelleEtatJury(etat, d))}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right">
                   <Link
                     href={`${cheminDeliberation(d.id)}/jury`}
                     className={buttonVariants({ variant: "ghost", size: "sm" })}
-                    aria-label={`${action} le jury de ${d.niveauCode} · ${d.anneeCode}`}
+                    aria-label={tx("actionJuryDe", {
+                      action,
+                      niveau: d.niveauCode,
+                      annee: d.anneeCode,
+                    })}
                   >
                     {action}
                     <ChevronRight aria-hidden />
@@ -179,9 +179,7 @@ export function EcranJurys({ deliberations }: { deliberations: DeliberationVue[]
         </TableBody>
       </Table>
       <p className="text-xs text-fg-tertiary">
-        {visibles.length} délibération{visibles.length > 1 ? "s" : ""} affichée
-        {visibles.length > 1 ? "s" : ""} sur {deliberations.length} · la composition se fige à la
-        clôture
+        {tx("juryAffichees", { n: visibles.length, total: deliberations.length })}
       </p>
     </div>
   );

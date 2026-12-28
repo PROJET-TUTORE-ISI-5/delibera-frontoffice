@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { ExigerPermission } from "@/components/espace/acces";
@@ -9,16 +10,16 @@ import { FormulaireCreation } from "@/modules/deliberation/composants/formulaire
 import { lireDeliberations } from "@/modules/deliberation/serveur";
 import { lireAnnees, lireNiveaux } from "@/modules/referentiel/serveur";
 
-export const metadata: Metadata = { title: "Nouvelle délibération" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("deliberation.pages"))("titres.nouvelle") };
+}
 
 /** M7 – CU04 : création d'une délibération (PREDELIB_LANCER sur le niveau, vérifié par l'API). */
-export default function PageNouvelleDeliberation() {
+export default async function PageNouvelleDeliberation() {
+  const t = await getTranslations("deliberation.pages");
   return (
     <PageContainer>
-      <PageHeader
-        title="Nouvelle délibération"
-        description="Choisissez l’année ouverte et le niveau. Chaque lancement de la pré-délibération reprend les paramètres et les règles actifs ; ils sont figés à l’ouverture de la séance."
-      />
+      <PageHeader title={t("titres.nouvelle")} description={t("descNouvelle")} />
       <Suspense fallback={<Skeleton className="h-64 w-full max-w-xl" />}>
         <ExigerPermission permissions={["PREDELIB_LANCER"]}>
           <Contenu />

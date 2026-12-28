@@ -4,6 +4,9 @@ import { ArrowUpRight, Download, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
+import { useTexte } from "@/i18n/texte";
+import { useFormatage } from "@/i18n/formatage";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge, DecisionBadge } from "@/components/ui/badge";
@@ -26,12 +29,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Timeline, TimelineItem } from "@/components/ui/timeline";
 import { toast } from "@/components/ui/toast";
 import { api } from "@/lib/api/client";
-import { formaterDateHeure } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { recalculer, relever, statuer } from "../actions-dossier";
 import { useEnvoiRepris } from "../hooks/use-envoi-repris";
-import { cheminDossier, estOuverteAuJury, libelleEtat, note } from "../libelles";
+import { cheminDossier, estOuverteAuJury, libelleEtat } from "../libelles";
 import { BandeauCoupure } from "./bandeau-coupure";
 import type {
   DossierVue,
@@ -42,8 +44,7 @@ import type {
 } from "../types";
 
 /** Conflit après une coupure : la saisie est peut-être arrivée avant que la connexion tombe. */
-const CONFLIT_APRES_COUPURE =
-  "La connexion est revenue, mais le dossier a changé entre-temps : votre saisie a peut-être déjà été enregistrée. Vérifiez le dossier rechargé avant de recommencer.";
+const CONFLIT_APRES_COUPURE = "conflitApresCoupure";
 
 /**
  * Dossier d'un étudiant (maquette 2, CU05, CU06) : situation d'une version, UE et EC, options de
@@ -71,6 +72,8 @@ export function DossierEtudiant({
   peutRecalculer: boolean;
   fuseau: string;
 }) {
+  const { formaterDateHeure, formaterNote: note } = useFormatage();
+  const tx = useTranslations("deliberation.ecrans");
   const s = dossier.situation;
   const modifiable = dossier.enVigueur && estOuverteAuJury(statut);
   const [releve, setReleve] = useState<CibleReleve>();
@@ -83,7 +86,7 @@ export function DossierEtudiant({
       <div className="flex flex-col gap-6">
         {!dossier.enVigueur && enVigueur ? (
           <Alert variant="info">
-            <AlertTitle>Version {s.version}, remplacée</AlertTitle>
+            <AlertTitle>{tx("versionRemplacee", { version: s.version })}</AlertTitle>
             <AlertDescription>
               Cette version reste consultable, en lecture seule.{" "}
               <Link
@@ -97,21 +100,21 @@ export function DossierEtudiant({
         ) : null}
         {statut === "CLOTUREE" ? (
           <Alert variant="neutral">
-            <AlertDescription>
-              Délibération clôturée : le dossier est en lecture seule. Une correction passe par une
-              réclamation.
-            </AlertDescription>
+            <AlertDescription>{tx("deliberationClotureeDossierLecture")}</AlertDescription>
           </Alert>
         ) : null}
 
         <section className="flex flex-col gap-4 rounded-(--radius-card) bg-bg-surface p-5 shadow-(--shadow-card)">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-fg-primary">Situation</h2>
+              <h2 className="text-base font-semibold text-fg-primary">{tx("situation")}</h2>
               <p className="text-xs text-fg-tertiary">
-                Version {s.version} · calculée le{" "}
-                {formaterDateHeure(`${dossier.dateCalcul}Z`, fuseau)} · règle {s.regle} v
-                {s.regleVersion}
+                {tx("versionCalculee", {
+                  version: s.version,
+                  date: formaterDateHeure(`${dossier.dateCalcul}Z`, fuseau),
+                  regle: s.regle,
+                  regleVersion: s.regleVersion,
+                })}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -121,22 +124,22 @@ export function DossierEtudiant({
                 download
               >
                 <Download />
-                Relevé (PDF)
+                {tx("relevePdf")}
               </a>
-              <span className="text-xs text-fg-tertiary">Proposition</span>
+              <span className="text-xs text-fg-tertiary">{tx("proposition")}</span>
               <DecisionBadge etat={s.etatPropose} />
             </div>
           </div>
           <CreditGauge value={s.creditsAnnuels} max={maximum} />
           <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <Repere
-              libelle="Crédits cumulés"
+              libelle={tx("creditsCumules")}
               valeur={
                 s.creditsReputes > 0 ? (
                   <>
                     {s.creditsCumules}{" "}
                     <span className="text-xs font-normal text-fg-tertiary">
-                      dont {s.creditsReputes} réputés acquis
+                      {tx("dontReputes", { n: s.creditsReputes })}
                     </span>
                   </>
                 ) : (
@@ -144,20 +147,20 @@ export function DossierEtudiant({
                 )
               }
             />
-            <Repere libelle="Moyenne" valeur={note(s.moyenne)} />
-            <Repere libelle="Dette" valeur={`${s.detteTotale} crédit(s)`} />
-            <Repere libelle="Filière" valeur={s.filiere ?? "—"} />
+            <Repere libelle={tx("moyenne")} valeur={note(s.moyenne)} />
+            <Repere libelle={tx("dette")} valeur={tx("credit", { detteTotale: s.detteTotale })} />
+            <Repere libelle={tx("filiere")} valeur={s.filiere ?? "—"} />
           </dl>
           {s.explication ? <p className="text-sm text-fg-secondary">{s.explication}</p> : null}
           {s.incomplete ? (
             <Alert variant="warning">
-              <AlertDescription>Des notes manquent : le dossier est incomplet.</AlertDescription>
+              <AlertDescription>{tx("notesManquentDossierIncomplet")}</AlertDescription>
             </Alert>
           ) : null}
         </section>
 
         <section className="flex flex-col gap-3">
-          <h2 className="text-base font-semibold text-fg-primary">Unités d’enseignement</h2>
+          <h2 className="text-base font-semibold text-fg-primary">{tx("unitesEnseignement")}</h2>
           {dossier.ues.map((ue) => (
             <TableauUE
               key={ue.maquetteUeId}
@@ -178,11 +181,16 @@ export function DossierEtudiant({
 
         {dossier.dettes.length > 0 ? (
           <section className="flex flex-col gap-2 rounded-(--radius-card) bg-bg-surface p-5 shadow-(--shadow-card)">
-            <h2 className="text-base font-semibold text-fg-primary">Dettes</h2>
+            <h2 className="text-base font-semibold text-fg-primary">{tx("dettes")}</h2>
             <ul className="text-sm text-fg-secondary">
               {dossier.dettes.map((d) => (
                 <li key={`${d.ec}-${d.anneeOrigine}`}>
-                  {d.ec} · {d.credits} crédit(s) · {d.niveauOrigine} {d.anneeOrigine}
+                  {tx("ligneDette", {
+                    ec: d.ec,
+                    credits: d.credits,
+                    niveau: d.niveauOrigine,
+                    annee: d.anneeOrigine,
+                  })}
                 </li>
               ))}
             </ul>
@@ -191,7 +199,7 @@ export function DossierEtudiant({
 
         <section className="grid gap-6 md:grid-cols-2">
           <div className="flex flex-col gap-3">
-            <h2 className="text-base font-semibold text-fg-primary">Versions</h2>
+            <h2 className="text-base font-semibold text-fg-primary">{tx("versions")}</h2>
             <ul className="flex flex-col gap-1 text-sm">
               {dossier.versions.map((v) => (
                 <li key={v.situationId}>
@@ -204,8 +212,11 @@ export function DossierEtudiant({
                     )}
                   >
                     <span>
-                      Version {v.numero}
-                      {v.enVigueur ? " (en vigueur)" : ""} · {v.creditsAnnuels} crédits
+                      {tx("ligneVersion", {
+                        numero: v.numero,
+                        enVigueur: v.enVigueur ? "oui" : "non",
+                        credits: v.creditsAnnuels,
+                      })}
                     </span>
                     <DecisionBadge etat={v.etatPropose} />
                   </Link>
@@ -214,9 +225,9 @@ export function DossierEtudiant({
             </ul>
           </div>
           <div className="flex flex-col gap-3">
-            <h2 className="text-base font-semibold text-fg-primary">Relèvements</h2>
+            <h2 className="text-base font-semibold text-fg-primary">{tx("relevements")}</h2>
             {dossier.relevements.length === 0 ? (
-              <p className="text-sm text-fg-tertiary">Aucun relèvement.</p>
+              <p className="text-sm text-fg-tertiary">{tx("aucunRelevement")}</p>
             ) : (
               <Timeline>
                 {dossier.relevements.map((r) => (
@@ -241,23 +252,23 @@ export function DossierEtudiant({
       <aside className="flex flex-col gap-4 lg:sticky lg:top-4">
         {dossier.decision ? (
           <section className="flex flex-col gap-2 rounded-(--radius-card) bg-bg-surface p-5 shadow-(--shadow-card)">
-            <h2 className="text-sm font-semibold text-fg-primary">Décision du jury</h2>
+            <h2 className="text-sm font-semibold text-fg-primary">{tx("decisionJury")}</h2>
             <div className="flex items-center gap-2">
               <DecisionBadge etat={dossier.decision.etat} />
               {dossier.decision.change ? (
                 <Badge variant="neutral" size="sm">
-                  Change la proposition
+                  {tx("changeProposition")}
                 </Badge>
               ) : null}
             </div>
             <p className="text-sm text-fg-secondary">{dossier.decision.motif}</p>
             {dossier.decision.uesExigees.length > 0 ? (
               <p className="text-xs text-fg-tertiary">
-                UE exigées : {dossier.decision.uesExigees.join(", ")}
+                {tx("uesExigeesListe", { ues: dossier.decision.uesExigees.join(", ") })}
               </p>
             ) : null}
             <p className="text-xs text-fg-tertiary">
-              {dossier.decision.auteur ?? "Jury"} ·{" "}
+              {dossier.decision.auteur ?? tx("juryAuteur")} ·{" "}
               {formaterDateHeure(`${dossier.decision.dateDecision}Z`, fuseau)}
             </p>
           </section>
@@ -265,10 +276,8 @@ export function DossierEtudiant({
 
         {dossier.options.length > 0 ? (
           <section className="flex flex-col gap-2 rounded-(--radius-card) bg-bg-surface p-5 shadow-(--shadow-card)">
-            <h2 className="text-sm font-semibold text-fg-primary">Options de relèvement</h2>
-            <p className="text-xs text-fg-tertiary">
-              Calculées par Délibéra, les moins coûteuses d’abord. Le jury décide.
-            </p>
+            <h2 className="text-sm font-semibold text-fg-primary">{tx("optionsRelevement")}</h2>
+            <p className="text-xs text-fg-tertiary">{tx("calculeesDeliberaMoinsCouteuses")}</p>
             <ol className="flex flex-col gap-1.5">
               {dossier.options.map((o) => (
                 <li
@@ -279,7 +288,10 @@ export function DossierEtudiant({
                     <span className="font-medium">{o.ec}</span> : {note(o.noteActuelle)} →{" "}
                     {note(o.noteCible)}
                     <span className="block text-xs text-fg-tertiary">
-                      +{note(o.pointsAjoutes)} point(s), +{o.creditsObtenus} crédit(s)
+                      {tx("gainOption", {
+                        points: note(o.pointsAjoutes),
+                        credits: o.creditsObtenus,
+                      })}
                     </span>
                   </span>
                   {modifiable && peutStatuer ? (
@@ -295,7 +307,7 @@ export function DossierEtudiant({
                         })
                       }
                     >
-                      Relever
+                      {tx("relever")}
                     </Button>
                   ) : null}
                 </li>
@@ -304,17 +316,19 @@ export function DossierEtudiant({
           </section>
         ) : s.etatPropose === "A_DELIBERER" ? (
           <Alert variant="warning">
-            <AlertDescription>Aucune option de relèvement pour ce dossier.</AlertDescription>
+            <AlertDescription>{tx("aucuneOptionRelevementDossier")}</AlertDescription>
           </Alert>
         ) : null}
 
         {dossier.uesPrioritaires.length > 0 ? (
           <section className="flex flex-col gap-2 rounded-(--radius-card) bg-bg-surface p-5 shadow-(--shadow-card)">
-            <h2 className="text-sm font-semibold text-fg-primary">UE prioritaires (rattrapage)</h2>
+            <h2 className="text-sm font-semibold text-fg-primary">
+              {tx("uePrioritairesRattrapage")}
+            </h2>
             <ol className="list-inside list-decimal text-sm text-fg-secondary">
               {dossier.uesPrioritaires.map((u) => (
                 <li key={u.maquetteUeId}>
-                  {u.ue} · {u.creditsApportes} crédit(s)
+                  {tx("ligneUePrioritaire", { ue: u.ue, credits: u.creditsApportes })}
                 </li>
               ))}
             </ol>
@@ -325,14 +339,14 @@ export function DossierEtudiant({
           <FormulaireDecision key={s.id} dossier={dossier} />
         ) : dossier.enVigueur && !estOuverteAuJury(statut) && statut !== "CLOTUREE" ? (
           <Alert variant="info">
-            <AlertDescription>Le jury statue une fois la séance ouverte.</AlertDescription>
+            <AlertDescription>{tx("juryStatueFoisSeance")}</AlertDescription>
           </Alert>
         ) : null}
 
         {statut === "ROUVERTE" && dossier.enVigueur && peutRecalculer ? (
           <Button variant="secondary" onClick={() => setRecalcul(true)}>
             <RefreshCw />
-            Recalculer le dossier
+            {tx("recalculerDossier")}
           </Button>
         ) : null}
       </aside>
@@ -361,6 +375,8 @@ function TableauUE({
   ue: UEVue;
   onRelever?: (ec: UEVue["ecs"][number]) => void;
 }) {
+  const { formaterNote: note } = useFormatage();
+  const tx = useTranslations("deliberation.ecrans");
   return (
     <div className="overflow-hidden rounded-(--radius-card) border border-border-subtle bg-bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-2 bg-black/2 px-4 py-2.5 dark:bg-white/4">
@@ -368,9 +384,13 @@ function TableauUE({
           {ue.code} · {ue.libelle}
         </span>
         <span className="flex items-center gap-3 text-xs text-fg-tertiary">
-          moyenne {note(ue.moyenne)} · {ue.creditsAcquis}/{ue.credits} crédits
+          {tx("resumeUe", {
+            moyenne: note(ue.moyenne),
+            acquis: ue.creditsAcquis,
+            credits: ue.credits,
+          })}
           <Badge variant={ue.valide ? "success-soft" : "warning-soft"} size="sm">
-            {ue.valide ? "Validée" : "Non validée"}
+            {ue.valide ? tx("validee") : tx("nonValidee")}
           </Badge>
         </span>
       </div>
@@ -378,12 +398,12 @@ function TableauUE({
         <thead className="text-xs text-fg-tertiary">
           <tr>
             <th className="px-4 py-1.5 text-left font-normal">EC</th>
-            <th className="px-2 py-1.5 text-right font-normal">Crédits</th>
-            <th className="px-2 py-1.5 text-right font-normal">Note</th>
-            <th className="px-2 py-1.5 text-right font-normal">Relevée</th>
-            <th className="px-2 py-1.5 text-right font-normal">Retenue</th>
+            <th className="px-2 py-1.5 text-right font-normal">{tx("credits")}</th>
+            <th className="px-2 py-1.5 text-right font-normal">{tx("note")}</th>
+            <th className="px-2 py-1.5 text-right font-normal">{tx("relevee")}</th>
+            <th className="px-2 py-1.5 text-right font-normal">{tx("retenue")}</th>
             <th className="px-4 py-1.5 text-right font-normal">
-              <span className="sr-only">Action</span>
+              <span className="sr-only">{tx("action")}</span>
             </th>
           </tr>
         </thead>
@@ -394,7 +414,7 @@ function TableauUE({
                 <span className="font-medium">{ec.code}</span>{" "}
                 <span className="text-fg-tertiary">{ec.libelle}</span>
                 {ec.eliminatoire ? (
-                  <span className="ml-2 text-xs text-status-danger">éliminatoire</span>
+                  <span className="ml-2 text-xs text-status-danger">{tx("eliminatoire")}</span>
                 ) : null}
               </td>
               <td className="px-2 py-1.5 text-right tabular-nums">{ec.credits}</td>
@@ -414,10 +434,10 @@ function TableauUE({
                     size="sm"
                     variant="ghost"
                     onClick={() => onRelever(ec)}
-                    aria-label={`Relever la note de ${ec.code}`}
+                    aria-label={tx("releverNote", { code: ec.code })}
                   >
                     <ArrowUpRight />
-                    Relever
+                    {tx("relever")}
                   </Button>
                 ) : null}
               </td>
@@ -430,6 +450,8 @@ function TableauUE({
 }
 
 function FormulaireDecision({ dossier }: { dossier: DossierVue }) {
+  const texte = useTexte();
+  const tx = useTranslations("deliberation.ecrans");
   const router = useRouter();
   const s = dossier.situation;
   const [etat, setEtat] = useState<EtatDecision>();
@@ -447,13 +469,13 @@ function FormulaireDecision({ dossier }: { dossier: DossierVue }) {
   } = useEnvoiRepris<ResultatDossier<DossierVue>>((resultat, apresCoupure) => {
     if (!resultat.ok) {
       const conflit = resultat.code === "MODIFICATION_CONCURRENTE";
-      setErreur(conflit && apresCoupure ? { message: CONFLIT_APRES_COUPURE } : resultat);
+      setErreur(conflit && apresCoupure ? { message: tx(CONFLIT_APRES_COUPURE) } : resultat);
       // Conflit : le dossier est rechargé, la saisie reste en place.
       if (conflit) router.refresh();
       return;
     }
-    toast.success("Décision enregistrée", {
-      description: libelleEtat(resultat.valeur.situation.etatRetenu),
+    toast.success(tx("decisionEnregistree"), {
+      description: texte(libelleEtat(resultat.valeur.situation.etatRetenu)),
     });
     setEtat(undefined);
     setUes([]);
@@ -473,11 +495,11 @@ function FormulaireDecision({ dossier }: { dossier: DossierVue }) {
   function envoyer() {
     if (!etat) return;
     if (etat === "SOUS_CONDITION" && ues.length === 0) {
-      setErreur({ message: "Choisissez au moins une UE exigée.", champ: "ues" });
+      setErreur({ message: tx("choisissezMoinsUeExigee"), champ: "ues" });
       return;
     }
     if (!motif.trim()) {
-      setErreur({ message: "Le motif est obligatoire.", champ: "motif" });
+      setErreur({ message: tx("motifObligatoire"), champ: "motif" });
       return;
     }
     setErreur(undefined);
@@ -493,13 +515,13 @@ function FormulaireDecision({ dossier }: { dossier: DossierVue }) {
   return (
     <section className="flex flex-col gap-4 rounded-(--radius-card) bg-bg-surface p-5 shadow-(--shadow-card)">
       <h2 className="text-sm font-semibold text-fg-primary">
-        {dossier.decision ? "Modifier la décision" : "Statuer"}
+        {dossier.decision ? tx("modifierDecision") : tx("statuer")}
       </h2>
       {coupure ? (
         <BandeauCoupure
           coupure={coupure}
           enCours={enCours}
-          texte="Votre décision n’est pas encore envoyée. Elle reste saisie ici : ne fermez pas le dossier. Elle partira dès le retour de la connexion."
+          texte={tx("votreDecisionEncoreEnvoyee")}
           onReessayer={reessayer}
           onModifier={abandonner}
         />
@@ -514,13 +536,13 @@ function FormulaireDecision({ dossier }: { dossier: DossierVue }) {
             setErreur(undefined);
           }}
           suffix={{
-            SOUS_CONDITION: "(UE exigées)",
-            ...(confirmable ? { [s.etatPropose]: "(confirmer la proposition)" } : {}),
+            SOUS_CONDITION: tx("ueExigeesParenthese"),
+            ...(confirmable ? { [s.etatPropose]: tx("confirmerProposition2") } : {}),
           }}
         />
         {etat === "SOUS_CONDITION" ? (
           <Field invalid={erreur?.champ === "ues"}>
-            <FieldLabel required>UE exigées</FieldLabel>
+            <FieldLabel required>{tx("ueExigees")}</FieldLabel>
             <div className="flex flex-col gap-1.5">
               {nonValidees.map((u) => (
                 <Label key={u.maquetteUeId} className="flex items-center gap-2 font-normal">
@@ -546,19 +568,19 @@ function FormulaireDecision({ dossier }: { dossier: DossierVue }) {
         ) : null}
         <Field invalid={erreur?.champ === "motif"}>
           <FieldLabel htmlFor="motif-decision" required>
-            Motif
+            {tx("motif")}
           </FieldLabel>
           <Textarea
             id="motif-decision"
             value={motif}
             onChange={(e) => setMotif(e.target.value)}
             rows={3}
-            placeholder="Ex. assiduité et progression au second semestre"
+            placeholder={tx("exAssiduiteProgressionSecond")}
           />
           {erreur?.champ === "motif" ? (
             <FieldError>{erreur.message}</FieldError>
           ) : (
-            <FieldDescription>Journalisé avec la proposition et la décision.</FieldDescription>
+            <FieldDescription>{tx("journaliseAvecPropositionDecision")}</FieldDescription>
           )}
         </Field>
       </fieldset>
@@ -573,7 +595,7 @@ function FormulaireDecision({ dossier }: { dossier: DossierVue }) {
         disabled={!etat || coupure !== undefined}
         loading={enCours && !coupure}
       >
-        Enregistrer la décision
+        {tx("enregistrerDecision")}
       </Button>
     </section>
   );
@@ -588,6 +610,9 @@ function DialogueReleve({
   cible: CibleReleve;
   onFermer: () => void;
 }) {
+  const texte = useTexte();
+  const { formaterNote: note } = useFormatage();
+  const tx = useTranslations("deliberation.ecrans");
   const router = useRouter();
   const [valeur, setValeur] = useState(cible.cible !== undefined ? note(cible.cible) : "");
   const [motif, setMotif] = useState("");
@@ -601,13 +626,16 @@ function DialogueReleve({
   } = useEnvoiRepris<ResultatDossier<DossierVue>>((resultat, apresCoupure) => {
     if (!resultat.ok) {
       const conflit = resultat.code === "MODIFICATION_CONCURRENTE";
-      setErreur(conflit && apresCoupure ? { message: CONFLIT_APRES_COUPURE } : resultat);
+      setErreur(conflit && apresCoupure ? { message: tx(CONFLIT_APRES_COUPURE) } : resultat);
       if (conflit) router.refresh();
       return;
     }
     const nouvelle = resultat.valeur.situation;
-    toast.success("Note relevée", {
-      description: `Version ${nouvelle.version} : ${libelleEtat(nouvelle.etatPropose)}.`,
+    toast.success(tx("noteRelevee"), {
+      description: tx("versionEtat", {
+        version: nouvelle.version,
+        etat: texte(libelleEtat(nouvelle.etatPropose)),
+      }),
     });
     onFermer();
     router.replace(cheminDossier(dossier.deliberationId, nouvelle.id));
@@ -622,13 +650,13 @@ function DialogueReleve({
       nouvelleNote > 20
     ) {
       setErreur({
-        message: `Une note supérieure à ${note(cible.actuelle)}, au plus 20.`,
+        message: tx("noteSuperieurePlus20", { note: note(cible.actuelle) }),
         champ: "note",
       });
       return;
     }
     if (!motif.trim()) {
-      setErreur({ message: "Le motif est obligatoire.", champ: "motif" });
+      setErreur({ message: tx("motifObligatoire"), champ: "motif" });
       return;
     }
     setErreur(undefined);
@@ -640,17 +668,16 @@ function DialogueReleve({
     <Dialog open onOpenChange={(o) => !o && !coupure && onFermer()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Relever la note de {cible.ec}</DialogTitle>
+          <DialogTitle>{tx("releverNote2", { ec: cible.ec })}</DialogTitle>
           <DialogDescription>
-            Note actuelle : {note(cible.actuelle)}. La note d’origine ne change pas : le dossier est
-            recalculé dans une nouvelle version, la version actuelle reste consultable.
+            {tx("noteActuelle", { note: note(cible.actuelle) })}
           </DialogDescription>
         </DialogHeader>
         {coupure ? (
           <BandeauCoupure
             coupure={coupure}
             enCours={enCours}
-            texte="Le relèvement n’est pas encore envoyé. Il reste saisi ici : ne fermez pas cette fenêtre. Il partira dès le retour de la connexion."
+            texte={tx("relevementEncoreEnvoyeIl")}
             onReessayer={reessayer}
             onModifier={abandonner}
           />
@@ -658,7 +685,7 @@ function DialogueReleve({
         <fieldset disabled={coupure !== undefined} className="flex flex-col gap-4">
           <Field invalid={erreur?.champ === "note"}>
             <FieldLabel htmlFor="nouvelle-note" required>
-              Nouvelle note sur 20
+              {tx("nouvelleNote20")}
             </FieldLabel>
             <Input
               id="nouvelle-note"
@@ -671,7 +698,7 @@ function DialogueReleve({
           </Field>
           <Field invalid={erreur?.champ === "motif"}>
             <FieldLabel htmlFor="motif-releve" required>
-              Motif
+              {tx("motif")}
             </FieldLabel>
             <Textarea
               id="motif-releve"
@@ -689,7 +716,7 @@ function DialogueReleve({
         ) : null}
         <DialogFooter>
           <Button variant="secondary" onClick={onFermer} disabled={coupure !== undefined}>
-            Annuler
+            {tx("annuler")}
           </Button>
           <Button
             variant="primary"
@@ -697,7 +724,7 @@ function DialogueReleve({
             loading={enCours && !coupure}
             disabled={coupure !== undefined}
           >
-            Relever
+            {tx("relever")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -706,6 +733,7 @@ function DialogueReleve({
 }
 
 function DialogueRecalcul({ dossier, onFermer }: { dossier: DossierVue; onFermer: () => void }) {
+  const tx = useTranslations("deliberation.ecrans");
   const router = useRouter();
   const [motif, setMotif] = useState("");
   const [erreur, setErreur] = useState<Erreur>();
@@ -713,7 +741,7 @@ function DialogueRecalcul({ dossier, onFermer }: { dossier: DossierVue; onFermer
 
   function envoyer() {
     if (!motif.trim()) {
-      setErreur({ message: "Le motif est obligatoire.", champ: "motif" });
+      setErreur({ message: tx("motifObligatoire"), champ: "motif" });
       return;
     }
     demarrer(async () => {
@@ -726,8 +754,8 @@ function DialogueRecalcul({ dossier, onFermer }: { dossier: DossierVue; onFermer
         if (resultat.code === "MODIFICATION_CONCURRENTE") router.refresh();
         return;
       }
-      toast.success("Dossier recalculé", {
-        description: `Nouvelle version ${resultat.valeur.situation.version}.`,
+      toast.success(tx("dossierRecalcule"), {
+        description: tx("nouvelleVersion", { version: resultat.valeur.situation.version }),
       });
       onFermer();
       router.replace(cheminDossier(dossier.deliberationId, resultat.valeur.situation.id));
@@ -738,15 +766,12 @@ function DialogueRecalcul({ dossier, onFermer }: { dossier: DossierVue; onFermer
     <Dialog open onOpenChange={(o) => !o && onFermer()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Recalculer le dossier</DialogTitle>
-          <DialogDescription>
-            Après l’import d’une note corrigée : nouvelle version avec les notes actuelles et la
-            règle figée. Le jury statue ensuite sur la nouvelle proposition.
-          </DialogDescription>
+          <DialogTitle>{tx("recalculerDossier")}</DialogTitle>
+          <DialogDescription>{tx("apresImportNoteCorrigee")}</DialogDescription>
         </DialogHeader>
         <Field invalid={!!erreur}>
           <FieldLabel htmlFor="motif-recalcul" required>
-            Motif
+            {tx("motif")}
           </FieldLabel>
           <Textarea
             id="motif-recalcul"
@@ -758,10 +783,10 @@ function DialogueRecalcul({ dossier, onFermer }: { dossier: DossierVue; onFermer
         </Field>
         <DialogFooter>
           <Button variant="secondary" onClick={onFermer}>
-            Annuler
+            {tx("annuler")}
           </Button>
           <Button variant="primary" onClick={envoyer} loading={enCours}>
-            Recalculer
+            {tx("recalculer")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -139,7 +139,7 @@ describe("dossier de l'étudiant", () => {
   it("affiche les options de relèvement d'un dossier à délibérer (T03)", () => {
     afficher();
     expect(screen.getByText("Options de relèvement")).toBeInTheDocument();
-    expect(screen.getByText(/\+1,50 point\(s\), \+3 crédit\(s\)/)).toBeInTheDocument();
+    expect(screen.getByText(/\+1,50 point\(s\), \+3 crédits/)).toBeInTheDocument();
   });
 
   it("distingue la part des crédits cumulés réputée acquise (décision API 0040)", () => {
