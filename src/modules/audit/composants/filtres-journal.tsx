@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+
+import { useFormatage } from "@/i18n/formatage";
+import { useTexte, useTraducteurLibre } from "@/i18n/texte";
 
 import { DatePicker } from "@/components/ui/date-picker";
 import { ActiveFilters, FilterBar, FilterSearch } from "@/components/ui/filter";
@@ -15,10 +19,10 @@ import type { ActionVue, CategorieAction } from "../types";
 const DELAI_RECHERCHE_MS = 400;
 
 const LIBELLE_CATEGORIE: Record<CategorieAction, string> = {
-  SECURITE: "Sécurité",
-  NOTE: "Notes",
-  DELIBERATION: "Délibération",
-  AUTRE: "Autre",
+  SECURITE: "audit.libelles.categories.SECURITE",
+  NOTE: "audit.libelles.categories.NOTE",
+  DELIBERATION: "audit.libelles.categories.DELIBERATION",
+  AUTRE: "audit.libelles.categories.AUTRE",
 };
 
 /**
@@ -38,6 +42,10 @@ export function FiltresJournalBarre({
   fuseau: string;
   onChange: (filtres: FiltresJournal) => void;
 }) {
+  const t = useTranslations("audit.ecrans");
+  const traduire = useTexte();
+  const tl = useTraducteurLibre();
+  const { formaterDate } = useFormatage();
   const [texte, setTexte] = useState(filtres.texte ?? "");
   const [texteApplique, setTexteApplique] = useState(filtres.texte ?? "");
 
@@ -58,7 +66,7 @@ export function FiltresJournalBarre({
 
   const du = depuisJour(filtres.du);
   const au = depuisJour(filtres.au);
-  const actifs = filtresActifs(filtres, actions, auteurs, fuseau);
+  const actifs = filtresActifs(tl, { formaterDate }, filtres, actions, auteurs, fuseau);
 
   return (
     <div className="flex flex-col gap-3">
@@ -66,40 +74,40 @@ export function FiltresJournalBarre({
         <FilterSearch
           value={texte}
           onValueChange={setTexte}
-          placeholder="Rechercher (objet, motif, auteur)…"
+          placeholder={t("rechercherObjetMotifAuteur")}
           className="w-72"
         />
         <div className="flex items-center gap-2">
-          <Label htmlFor="journal-du">Du</Label>
+          <Label htmlFor="journal-du">{t("du")}</Label>
           <DatePicker
             key={`du-${filtres.du ?? ""}`}
             id="journal-du"
             value={du}
-            placeholder="Début"
+            placeholder={t("debut")}
             onValueChange={(d) => onChange({ ...filtres, du: d ? versJour(d) : undefined })}
             calendarProps={au ? { disabled: { after: au } } : undefined}
           />
         </div>
         <div className="flex items-center gap-2">
-          <Label htmlFor="journal-au">Au</Label>
+          <Label htmlFor="journal-au">{t("au")}</Label>
           <DatePicker
             key={`au-${filtres.au ?? ""}`}
             id="journal-au"
             value={au}
-            placeholder="Fin"
+            placeholder={t("fin")}
             onValueChange={(d) => onChange({ ...filtres, au: d ? versJour(d) : undefined })}
             calendarProps={du ? { disabled: { before: du } } : undefined}
           />
         </div>
         <SelectMenu
-          label="Action"
-          allLabel="Toutes"
+          label={t("action")}
+          allLabel={t("toutes")}
           value={filtres.action ?? ""}
           onValueChange={(code) => onChange({ ...filtres, action: code || undefined })}
           options={actions.map((a) => ({
             value: a.code,
             label: a.libelle,
-            description: LIBELLE_CATEGORIE[a.categorie],
+            description: traduire(LIBELLE_CATEGORIE[a.categorie]),
           }))}
         />
       </FilterBar>

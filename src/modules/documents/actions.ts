@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { traduireResultat } from "@/i18n/serveur";
 import { appelerApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
@@ -16,30 +17,31 @@ import type { ProcesVerbalVue } from "./types";
 type Resultat<T> = { ok: true; valeur: T } | { ok: false; message: string; code?: string };
 
 const MESSAGES: Record<string, string> = {
-  PV_EN_COURS: "Une génération du PV est déjà en cours. Réessayez dans un instant.",
-  PV_ALTERE: "Le fichier du PV ne correspond plus à son empreinte. Prévenez l’administrateur.",
-  MODIFICATION_CONCURRENTE: "Le PV a été modifié entre-temps. La page est rechargée.",
+  PV_EN_COURS: "documents.serveur.generationPvDejaCours",
+  PV_ALTERE: "documents.serveur.fichierPvCorrespondPlus",
+  MODIFICATION_CONCURRENTE: "documents.serveur.pvEteModifieEntre",
 };
 /** Codes dont le détail de l'API est le meilleur message. */
 const DETAIL = new Set(["PV_DEJA_SIGNE", "PV_NON_SIGNABLE", "TRANSITION_INTERDITE"]);
 
 function echec(erreur: unknown): { ok: false; message: string; code?: string } {
   if (!estErreurApi(erreur)) {
-    return { ok: false, message: "Une erreur inattendue est survenue. Réessayez." };
+    return { ok: false, message: "documents.serveur.erreurInattendueSurvenueReessayez" };
   }
   const code = erreur.code;
   const message =
     (code && DETAIL.has(code) ? erreur.probleme.detail : undefined) ??
     (code ? MESSAGES[code] : undefined) ??
-    erreur.messageUtilisateur;
+    erreur.probleme.detail ??
+    `erreursApi.statuts.${erreur.status}`;
   return { ok: false, message, code };
 }
 
 const id = z.number().int().positive();
 
-export async function genererPV(deliberationId: number): Promise<Resultat<ProcesVerbalVue>> {
+async function genererPVBrut(deliberationId: number): Promise<Resultat<ProcesVerbalVue>> {
   if (!id.safeParse(deliberationId).success)
-    return { ok: false, message: "Délibération inconnue." };
+    return { ok: false, message: "documents.serveur.deliberationInconnue" };
   try {
     const valeur = config.sessionFictive
       ? genererPVFictif(deliberationId)
@@ -53,8 +55,8 @@ export async function genererPV(deliberationId: number): Promise<Resultat<Proces
   }
 }
 
-export async function signerPV(pvId: number): Promise<Resultat<ProcesVerbalVue>> {
-  if (!id.safeParse(pvId).success) return { ok: false, message: "PV inconnu." };
+async function signerPVBrut(pvId: number): Promise<Resultat<ProcesVerbalVue>> {
+  if (!id.safeParse(pvId).success) return { ok: false, message: "documents.serveur.pvInconnu" };
   try {
     const valeur = config.sessionFictive
       ? signerPVFictif(pvId)
@@ -64,4 +66,18 @@ export async function signerPV(pvId: number): Promise<Resultat<ProcesVerbalVue>>
   } catch (erreur) {
     return echec(erreur);
   }
+}
+
+// --- Points d'entrée : résultats traduits dans la langue de l'interface (décision 0019) ---
+
+export async function genererPV(
+  ...args: Parameters<typeof genererPVBrut>
+): ReturnType<typeof genererPVBrut> {
+  return traduireResultat(await genererPVBrut(...args));
+}
+
+export async function signerPV(
+  ...args: Parameters<typeof signerPVBrut>
+): ReturnType<typeof signerPVBrut> {
+  return traduireResultat(await signerPVBrut(...args));
 }

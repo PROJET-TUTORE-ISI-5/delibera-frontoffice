@@ -1,6 +1,7 @@
 "use client";
 
 import { PanelRightOpen } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { SearchHighlight } from "@/components/ui/search-highlight";
@@ -35,17 +36,18 @@ export function TableauJournal({
   onOuvrir: (id: number) => void;
   onFiltrerAuteur: (utilisateurId: number) => void;
 }) {
+  const t = useTranslations("audit.ecrans");
   return (
     <Table stickyHeader>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className="w-36">Date-heure</TableHead>
-          <TableHead>Utilisateur</TableHead>
-          <TableHead>Action</TableHead>
-          <TableHead>Objet</TableHead>
-          <TableHead>Motif</TableHead>
+          <TableHead className="w-36">{t("dateHeure")}</TableHead>
+          <TableHead>{t("utilisateur")}</TableHead>
+          <TableHead>{t("action")}</TableHead>
+          <TableHead>{t("objet")}</TableHead>
+          <TableHead>{t("motif")}</TableHead>
           <TableHead className="w-10">
-            <span className="sr-only">Détail</span>
+            <span className="sr-only">{t("detail")}</span>
           </TableHead>
         </TableRow>
       </TableHeader>
@@ -71,7 +73,9 @@ export function TableauJournal({
               <Button
                 variant="ghost-muted"
                 size="icon"
-                aria-label={`Détail de l'entrée du ${formaterDateHeure(e.dateAction, fuseau)}`}
+                aria-label={t("detailEntree2", {
+                  dateHeure: formaterDateHeure(e.dateAction, fuseau),
+                })}
                 onClick={() => onOuvrir(e.id)}
               >
                 <PanelRightOpen />

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { formatage, traducteur } from "@/test/langue";
+
 import { ACTIONS_FICTIVES, fabriquerEntree } from "@/test/fixtures/audit";
 
 import {
@@ -14,6 +16,9 @@ import {
 } from "./libelles";
 
 const DOUALA = "Africa/Douala";
+
+const t = traducteur();
+const f = formatage();
 
 describe("affichage du journal", () => {
   it("donne à chaque catégorie la couleur du SPEC", () => {
@@ -45,8 +50,8 @@ describe("affichage du journal", () => {
   });
 
   it("compte les entrées au singulier et au pluriel", () => {
-    expect(nombreEntrees(1)).toBe("1 entrée");
-    expect(nombreEntrees(1250)).toBe("1 250 entrées");
+    expect(nombreEntrees(t, 1)).toBe("1 entrée");
+    expect(nombreEntrees(t, 1250)).toBe("1 250 entrées");
   });
 
   it("compare les valeurs champ par champ", () => {
@@ -70,7 +75,12 @@ describe("affichage du journal", () => {
       { champ: "libelle", avant: "—", apres: "Ing 3 ISI A", change: true },
     ]);
     expect(comparerValeurs(null, "2 entrée(s) exportée(s)")).toEqual([
-      { champ: "Valeur", avant: "—", apres: "2 entrée(s) exportée(s)", change: true },
+      {
+        champ: "audit.libelles.valeur",
+        avant: "—",
+        apres: "2 entrée(s) exportée(s)",
+        change: true,
+      },
     ]);
     expect(formaterValeur(true)).toBe("true");
     expect(formaterValeur(undefined)).toBe("—");
@@ -79,6 +89,8 @@ describe("affichage du journal", () => {
   it("décrit les filtres posés", () => {
     // Étant donné tous les filtres
     const actifs = filtresActifs(
+      t,
+      f,
       {
         du: "2026-07-01",
         au: "2026-07-31",
@@ -107,6 +119,8 @@ describe("affichage du journal", () => {
 
   it("décrit une borne seule, un auteur et une action inconnus", () => {
     const actifs = filtresActifs(
+      t,
+      f,
       { du: "2026-07-01", utilisateurId: 9, action: "ACTION_FUTURE" },
       ACTIONS_FICTIVES,
       new Map(),
@@ -117,7 +131,7 @@ describe("affichage du journal", () => {
       "Auteur : utilisateur n° 9",
       "Action : ACTION_FUTURE",
     ]);
-    expect(filtresActifs({ au: "2026-07-31" }, [], new Map(), DOUALA)[0]?.label).toBe(
+    expect(filtresActifs(t, f, { au: "2026-07-31" }, [], new Map(), DOUALA)[0]?.label).toBe(
       "Jusqu’au 31/07/2026",
     );
   });

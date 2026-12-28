@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
+import { lireTexte } from "@/i18n/serveur";
 import { AppShell, Topbar } from "@/components/ui/app-shell";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { Separator } from "@/components/ui/separator";
@@ -141,10 +142,14 @@ async function logoEcole(): Promise<string | undefined> {
 }
 
 async function Utilisateur() {
-  const moi = await lireMoi();
+  const [moi, texte] = await Promise.all([lireMoi(), lireTexte()]);
   return (
     <>
-      <MenuUtilisateur nom={`${moi.prenom} ${moi.nom}`} role={libelleRole(moi)} email={moi.email} />
+      <MenuUtilisateur
+        nom={`${moi.prenom} ${moi.nom}`}
+        role={texte(libelleRole(moi))}
+        email={moi.email}
+      />
       <DialogueSessionExpiree prenom={moi.prenom} nom={moi.nom} email={moi.email} />
     </>
   );

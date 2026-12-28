@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { fabriquerMoi } from "@/test/fixtures/moi";
+import { texte } from "@/test/langue";
 
 import { initiales, libelleRole, moiDepuisApi, titulaireDe } from "./types";
 
@@ -79,7 +80,7 @@ describe("moiDepuisApi", () => {
   it("présente l'administrateur de la plateforme (école nulle, aucun rôle)", () => {
     const moi = moiDepuisApi({ ...reponse, ecole: null, roles: [] }, "Africa/Douala");
     expect(moi.ecole).toBeUndefined();
-    expect(libelleRole(moi)).toBe("Administrateur de la plateforme");
+    expect(texte(libelleRole(moi))).toBe("Administrateur de la plateforme");
   });
 
   it("ne plante pas sur une réponse incomplète", () => {
@@ -97,7 +98,9 @@ describe("libelleRole", () => {
   });
 
   it("présente un compte sans école comme administrateur de la plateforme", () => {
-    expect(libelleRole(fabriquerMoi({ ecole: undefined }))).toBe("Administrateur de la plateforme");
+    expect(texte(libelleRole(fabriquerMoi({ ecole: undefined })))).toBe(
+      "Administrateur de la plateforme",
+    );
   });
 
   it("présente un membre de jury sans rôle comme membre du jury", () => {
@@ -105,7 +108,8 @@ describe("libelleRole", () => {
       affectations: [],
       jurys: [{ deliberationId: 3, qualite: "MEMBRE" }],
     });
-    expect(libelleRole(moi)).toBe("Membre du jury");
+    expect(texte(libelleRole(moi))).toBe("Membre du jury");
+    expect(texte(libelleRole(moi), "en")).toBe("Jury member");
   });
 });
 

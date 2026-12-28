@@ -1,4 +1,5 @@
-import { formaterDate } from "@/lib/format";
+import type { TraducteurLibre } from "@/i18n/cles";
+import type { Formatage } from "@/lib/format";
 
 import type { FiltresJournal } from "./filtres";
 import type { ActionVue, CategorieAction, EntreeAudit, ValeurJson } from "./types";
@@ -30,8 +31,8 @@ function cleJour(iso: string, fuseau: string): string {
 }
 
 /** « jeudi 10 juillet 2026 » dans le fuseau de l'école. */
-export function libelleJour(iso: string, fuseau: string): string {
-  return new Intl.DateTimeFormat("fr-FR", {
+export function libelleJour(iso: string, fuseau: string, langue = "fr"): string {
+  return new Intl.DateTimeFormat(langue, {
     timeZone: fuseau,
     weekday: "long",
     day: "numeric",
@@ -41,8 +42,8 @@ export function libelleJour(iso: string, fuseau: string): string {
 }
 
 /** « 09:30 » dans le fuseau de l'école. */
-export function heure(iso: string, fuseau: string): string {
-  return new Intl.DateTimeFormat("fr-FR", {
+export function heure(iso: string, fuseau: string, langue = "fr"): string {
+  return new Intl.DateTimeFormat(langue, {
     timeZone: fuseau,
     hour: "2-digit",
     minute: "2-digit",
@@ -52,20 +53,29 @@ export function heure(iso: string, fuseau: string): string {
 export type JourJournal = { cle: string; libelle: string; entrees: EntreeAudit[] };
 
 /** Vue Chronologie : entrées groupées par jour de l'école, dans l'ordre reçu. */
-export function grouperParJour(entrees: EntreeAudit[], fuseau: string): JourJournal[] {
+export function grouperParJour(
+  entrees: EntreeAudit[],
+  fuseau: string,
+  langue = "fr",
+): JourJournal[] {
   const jours: JourJournal[] = [];
   for (const entree of entrees) {
     const cle = cleJour(entree.dateAction, fuseau);
     const dernier = jours.at(-1);
     if (dernier?.cle === cle) dernier.entrees.push(entree);
-    else jours.push({ cle, libelle: libelleJour(entree.dateAction, fuseau), entrees: [entree] });
+    else
+      jours.push({
+        cle,
+        libelle: libelleJour(entree.dateAction, fuseau, langue),
+        entrees: [entree],
+      });
   }
   return jours;
 }
 
 /** « 1 entrée », « 3 entrées ». */
-export function nombreEntrees(n: number): string {
-  return `${n.toLocaleString("fr-FR")} ${n > 1 ? "entrées" : "entrée"}`;
+export function nombreEntrees(t: TraducteurLibre, n: number): string {
+  return t("audit.libelles.entrees" as never, { n } as never);
 }
 
 /** Valeur enregistrée, lisible : texte tel quel, objet ou liste en JSON, absence en tiret. */
@@ -100,51 +110,67 @@ export function comparerValeurs(avant: ValeurJson, apres: ValeurJson): LigneVale
   }
   const gauche = formaterValeur(avant);
   const droite = formaterValeur(apres);
-  return [{ champ: "Valeur", avant: gauche, apres: droite, change: gauche !== droite }];
+  return [
+    { champ: "audit.libelles.valeur", avant: gauche, apres: droite, change: gauche !== droite },
+  ];
 }
 
 export type FiltreActif = { id: keyof FiltresJournal | "periode" | "objet"; label: string };
 
 /**
  * Filtres posés, pour les étiquettes retirables. `auteurs` donne le nom d'un auteur connu de la
- * page ; sinon son numéro.
+ * page ; sinon son numéro. Étiquettes dans la langue de `t` (décision 0019).
  */
 export function filtresActifs(
+  t: TraducteurLibre,
+  f: Pick<Formatage, "formaterDate">,
   filtres: FiltresJournal,
   actions: ActionVue[],
   auteurs: ReadonlyMap<number, string>,
   fuseau: string,
 ): FiltreActif[] {
   const actifs: FiltreActif[] = [];
-  const jourLisible = (j: string) => formaterDate(`${j}T12:00:00Z`, fuseau);
+  const l = (cle: string, valeurs: Record<string, string | number>) =>
+    t(`audit.libelles.${cle}` as never, valeurs as never);
+  const jourLisible = (j: string) => f.formaterDate(`${j}T12:00:00Z`, fuseau);
   if (filtres.du && filtres.au) {
     actifs.push({
       id: "periode",
-      label: `Du ${jourLisible(filtres.du)} au ${jourLisible(filtres.au)}`,
+      label: l("periode", { du: jourLisible(filtres.du), au: jourLisible(filtres.au) }),
     });
   } else if (filtres.du) {
-    actifs.push({ id: "du", label: `Depuis le ${jourLisible(filtres.du)}` });
+    actifs.push({ id: "du", label: l("depuis", { du: jourLisible(filtres.du) }) });
   } else if (filtres.au) {
-    actifs.push({ id: "au", label: `Jusqu’au ${jourLisible(filtres.au)}` });
+    actifs.push({ id: "au", label: l("jusquA", { au: jourLisible(filtres.au) }) });
   }
   if (filtres.utilisateurId !== undefined) {
-    const nom = auteurs.get(filtres.utilisateurId) ?? `utilisateur n° ${filtres.utilisateurId}`;
-    actifs.push({ id: "utilisateurId", label: `Auteur : ${nom}` });
+    const nom =
+      auteurs.get(filtres.utilisateurId) ?? l("utilisateurN", { id: filtres.utilisateurId });
+    actifs.push({ id: "utilisateurId", label: l("auteur", { nom }) });
   }
   if (filtres.action) {
     const action = actions.find((a) => a.code === filtres.action);
-    actifs.push({ id: "action", label: `Action : ${action?.libelle ?? filtres.action}` });
+    actifs.push({
+      id: "action",
+      label: l("action", { action: action?.libelle ?? filtres.action }),
+    });
   }
   if (filtres.entite) {
     actifs.push({
       id: "objet",
-      label: `Objet : ${filtres.entite}${filtres.entiteId !== undefined ? ` n° ${filtres.entiteId}` : ""}`,
+      label:
+        filtres.entiteId !== undefined
+          ? l("objetN", { entite: filtres.entite, id: filtres.entiteId })
+          : l("objet", { entite: filtres.entite }),
     });
   }
   if (filtres.deliberationId !== undefined) {
-    actifs.push({ id: "deliberationId", label: `Délibération n° ${filtres.deliberationId}` });
+    actifs.push({
+      id: "deliberationId",
+      label: l("deliberationN", { id: filtres.deliberationId }),
+    });
   }
-  if (filtres.texte) actifs.push({ id: "texte", label: `« ${filtres.texte} »` });
+  if (filtres.texte) actifs.push({ id: "texte", label: l("texte", { texte: filtres.texte }) });
   return actifs;
 }
 

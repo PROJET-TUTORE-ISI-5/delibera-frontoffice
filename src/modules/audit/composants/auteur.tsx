@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import type { EntreeAudit } from "../types";
 
 /**
@@ -13,15 +15,16 @@ export function Auteur({
   entree: EntreeAudit;
   onFiltrer: (utilisateurId: number) => void;
 }) {
+  const t = useTranslations("audit.ecrans");
   if (entree.utilisateurId === null) {
-    return <span className="text-fg-tertiary">{entree.auteur ?? "Non identifié"}</span>;
+    return <span className="text-fg-tertiary">{entree.auteur ?? t("nonIdentifie")}</span>;
   }
   const id = entree.utilisateurId;
-  const nom = entree.auteur ?? `Utilisateur n° ${id}`;
+  const nom = entree.auteur ?? t("utilisateur2", { id });
   return (
     <button
       type="button"
-      title={`Voir les actions de ${nom}`}
+      title={t("voirActions", { nom })}
       onClick={(e) => {
         e.stopPropagation();
         onFiltrer(id);
