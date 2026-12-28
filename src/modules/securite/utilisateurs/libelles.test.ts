@@ -5,16 +5,26 @@ import {
   compterParStatut,
   filtrerComptes,
   FILTRES_VIDES,
-  libelleDerniereConnexion,
-  libellePerimetre,
-  libellePeriode,
+  libelleDerniereConnexion as derniereConnexion,
+  libellePerimetre as perimetre,
+  libellePeriode as periode,
   peutDesactiver,
   varianteRole,
   versPerimetres,
 } from "./libelles";
 import type { Cycle, Niveau } from "@/modules/referentiel/types";
 
+import { formatage, traducteur } from "@/test/langue";
+
 import type { Affectation, CompteResume } from "./types";
+
+const t = traducteur();
+const f = formatage();
+const libellePerimetre = (a: Parameters<typeof perimetre>[1]) => perimetre(t, a);
+const libellePeriode = (a: Parameters<typeof periode>[2], fuseau?: string) =>
+  periode(t, f, a, fuseau);
+const libelleDerniereConnexion = (iso: string | null | undefined, maintenant: Date, fuseau?: string) =>
+  derniereConnexion(t, f, iso, maintenant, fuseau);
 
 const FUSEAU = "Africa/Douala";
 

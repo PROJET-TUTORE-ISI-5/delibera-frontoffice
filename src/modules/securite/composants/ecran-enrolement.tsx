@@ -3,6 +3,7 @@
 import { Smartphone } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 
 import { BoutonEnvoi, MessageFormulaire } from "@/components/espace/formulaire";
@@ -31,13 +32,15 @@ export function NouvelleApplication({
   /** QR code de `enrolement.uri`, dessiné côté serveur (data URL PNG) ; absent : clé seule. */
   qrCode?: string;
 }) {
+  const t = useTranslations("securite.enrolement");
+  const tApplication = useTranslations("securite.application");
   return (
     <div className="flex flex-col gap-4 rounded-(--radius-card) border border-border-subtle bg-bg-inset p-4 sm:flex-row sm:items-center">
       {qrCode ? (
         <div className="self-center rounded-(--radius-row) bg-bg-surface p-2 shadow-(--shadow-card)">
           <Image
             src={qrCode}
-            alt="QR code à scanner avec votre application d’authentification"
+            alt={t("qrCode")}
             width={120}
             height={120}
             unoptimized
@@ -46,18 +49,18 @@ export function NouvelleApplication({
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         {qrCode ? (
-          <p className="text-sm font-semibold text-fg-primary">Impossible de scanner ?</p>
+          <p className="text-sm font-semibold text-fg-primary">{t("impossibleScanner")}</p>
         ) : null}
-        <p className="text-xs text-fg-tertiary">Saisissez cette clé dans l’application :</p>
+        <p className="text-xs text-fg-tertiary">{t("saisirCle")}</p>
         <code className="rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 font-mono text-sm font-semibold tracking-wider break-all text-fg-primary">
           {grouperCle(enrolement.secret)}
         </code>
         <div className="flex flex-wrap gap-2">
-          <CopyButton value={enrolement.secret} label="Copier la clé" copiedLabel="Clé copiée" />
+          <CopyButton value={enrolement.secret} label={t("copierCle")} copiedLabel={t("cleCopiee")} />
           {/* Sur un téléphone, le lien otpauth:// ouvre directement l'application installée. */}
           <a href={enrolement.uri} className={buttonVariants({ variant: "secondary", size: "sm" })}>
             <Smartphone aria-hidden />
-            Ouvrir dans l’application
+            {tApplication("ouvrir")}
           </a>
         </div>
       </div>
@@ -84,20 +87,23 @@ export function EcranEnrolement({
   parcours: Parcours;
   ecole?: string;
 }) {
+  const t = useTranslations("securite");
   const [code, setCode] = useState("");
   const [etat, action] = useActionState<EtatFormulaire, FormData>(confirmerEnrolement, {});
-  const etapes = etapesPremiereConnexion(true);
+  const etapes = etapesPremiereConnexion(true).map((cle) => ({ title: t(`etapes.${cle}`) }));
 
   return (
     <div className="flex flex-col gap-6">
       {parcours === "activation" ? (
-        <Stepper steps={etapes} current={1} aria-label="Étapes de la première connexion" />
+        <Stepper steps={etapes} current={1} aria-label={t("etapes.libelle")} />
       ) : null}
-      <EnTeteEcran titre="Activez la double authentification">
+      <EnTeteEcran titre={t("enrolement.titre")}>
         <p>
-          {ecole ?? "Votre école"} exige un code à usage unique à chaque connexion.{" "}
-          {qrCode ? "Scannez ce QR code avec" : "Ajoutez Délibéra à"} une application
-          d’authentification (Google Authenticator, Microsoft Authenticator…).
+          {t("enrolement.introduction", {
+            ecole: ecole ?? "",
+            aEcole: ecole ? "oui" : "non",
+            qr: qrCode ? "oui" : "non",
+          })}
         </p>
       </EnTeteEcran>
 
@@ -115,23 +121,23 @@ export function EcranEnrolement({
         <MessageFormulaire message={etat.message} />
         <div className="flex flex-col gap-1.5">
           <SaisieCode
-            libelle="Code affiché par l’application"
+            libelle={t("enrolement.codeAffiche")}
             valeur={code}
             onChange={setCode}
             erreur={code.length === 0 ? etat.erreurs?.code : undefined}
             autoFocus
           />
           {etat.erreurs?.code ? null : (
-            <FieldDescription>Le code change toutes les 30 secondes.</FieldDescription>
+            <FieldDescription>{t("enrolement.codeChange")}</FieldDescription>
           )}
         </div>
         <BoutonEnvoi className="w-full" disabled={code.length !== 6}>
-          Activer et continuer
+          {t("enrolement.activer")}
         </BoutonEnvoi>
       </form>
       {etat.etapeExpiree ? (
         <Link href={ROUTES.connexion} className={buttonVariants({ variant: "primary" })}>
-          Se reconnecter
+          {t("code.seReconnecter")}
         </Link>
       ) : (
         <LienRetour />

@@ -1,6 +1,7 @@
 "use client";
 
 import { RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 
 import { destinationApresGoogle } from "@/lib/routes";
@@ -13,6 +14,7 @@ import { EnTeteEcran } from "@/modules/securite/composants/elements";
  * destination.
  */
 export function FinGoogle({ vers }: { vers: string }) {
+  const t = useTranslations("securite");
   useEffect(() => {
     const destination = destinationApresGoogle(vers);
     const ouvreuse = window.opener as Window | null;
@@ -29,8 +31,8 @@ export function FinGoogle({ vers }: { vers: string }) {
   }, [vers]);
 
   return (
-    <EnTeteEcran titre="Connexion avec Google" icone={<RefreshCw className="animate-spin" />}>
-      <p aria-live="polite">Finalisation de la connexion…</p>
+    <EnTeteEcran titre={t("titres.google")} icone={<RefreshCw className="animate-spin" />}>
+      <p aria-live="polite">{t("google.finalisation")}</p>
     </EnTeteEcran>
   );
 }

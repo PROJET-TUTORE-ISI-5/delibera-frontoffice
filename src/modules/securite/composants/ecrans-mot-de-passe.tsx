@@ -2,6 +2,7 @@
 
 import { MailCheck, MailWarning, Mail } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useState } from "react";
 
 import { BoutonEnvoi, MessageFormulaire } from "@/components/espace/formulaire";
@@ -19,32 +20,30 @@ export const DELAI_RENVOI_S = 45;
 
 /** CU18 – demande du lien (maquettes « Mot de passe oublié » et « – lien envoyé »). */
 export function EcranMotDePasseOublie() {
+  const t = useTranslations("securite");
   const [etat, action] = useActionState<EtatFormulaire, FormData>(demanderReinitialisation, {});
   if (etat.succes && etat.valeurs?.email) {
     return <EcranLienEnvoye email={etat.valeurs.email} action={action} />;
   }
   return (
     <div className="flex flex-col gap-4">
-      <EnTeteEcran titre="Mot de passe oublié">
-        <p>
-          Saisissez l’adresse e-mail de votre compte : nous vous enverrons un lien pour choisir un
-          nouveau mot de passe.
-        </p>
+      <EnTeteEcran titre={t("oubli.titre")}>
+        <p>{t("oubli.introduction")}</p>
       </EnTeteEcran>
       <form action={action} className="flex flex-col gap-4" noValidate>
         <MessageFormulaire message={etat.message} />
         <InputField
-          label="Adresse e-mail"
+          label={t("connexion.email")}
           name="email"
           type="email"
           autoComplete="username"
-          placeholder="prenom.nom@ecole.cm"
+          placeholder={t("connexion.emailExemple")}
           defaultValue={etat.valeurs?.email}
           autoFocus
           required
           error={etat.erreurs?.email}
         />
-        <BoutonEnvoi className="w-full">Envoyer le lien</BoutonEnvoi>
+        <BoutonEnvoi className="w-full">{t("oubli.envoyer")}</BoutonEnvoi>
       </form>
       <LienRetour />
     </div>
@@ -53,6 +52,7 @@ export function EcranMotDePasseOublie() {
 
 /** Même réponse que le compte existe ou non ; renvoi possible après un court délai. */
 function EcranLienEnvoye({ email, action }: { email: string; action: (d: FormData) => void }) {
+  const t = useTranslations("securite.oubli");
   const [restant, setRestant] = useState(DELAI_RENVOI_S);
   useEffect(() => {
     if (restant <= 0) return;
@@ -62,11 +62,8 @@ function EcranLienEnvoye({ email, action }: { email: string; action: (d: FormDat
 
   return (
     <div className="flex flex-col gap-4">
-      <EnTeteEcran titre="Vérifiez votre boîte de réception" icone={<Mail />}>
-        <p>
-          Si un compte est associé à {email}, un lien vient d’y être envoyé. Il est valable 30
-          minutes.
-        </p>
+      <EnTeteEcran titre={t("envoyeTitre")} icone={<Mail />}>
+        <p>{t("envoye", { email })}</p>
       </EnTeteEcran>
       <form
         action={(donnees) => {
@@ -76,10 +73,10 @@ function EcranLienEnvoye({ email, action }: { email: string; action: (d: FormDat
       >
         <input type="hidden" name="email" value={email} />
         <BoutonEnvoi variant="secondary" className="w-full" disabled={restant > 0}>
-          {restant > 0 ? `Renvoyer le lien dans ${restant} s` : "Renvoyer le lien"}
+          {restant > 0 ? t("renvoyerDans", { secondes: restant }) : t("renvoyer")}
         </BoutonEnvoi>
       </form>
-      <Mention>Rien reçu ? Vérifiez vos courriers indésirables.</Mention>
+      <Mention>{t("rienRecu")}</Mention>
       <LienRetour />
     </div>
   );
@@ -87,17 +84,14 @@ function EcranLienEnvoye({ email, action }: { email: string; action: (d: FormDat
 
 /** Lien de réinitialisation (30 min) ou d'activation (72 h) expiré ou déjà utilisé. */
 export function EcranLienExpire({ lien }: { lien: "reinitialisation" | "activation" }) {
+  const t = useTranslations("securite.oubli");
   return (
     <div className="flex flex-col gap-4">
-      <EnTeteEcran titre="Ce lien a expiré" icone={<MailWarning />} ton="avertissement">
-        <p>
-          {lien === "activation"
-            ? "Les liens d’activation sont valables 72 heures et ne servent qu’une seule fois. Demandez un nouveau lien : il vous sera envoyé à l’adresse de votre compte."
-            : "Les liens de réinitialisation sont valables 30 minutes et ne servent qu’une seule fois."}
-        </p>
+      <EnTeteEcran titre={t("expireTitre")} icone={<MailWarning />} ton="avertissement">
+        <p>{lien === "activation" ? t("expireActivation") : t("expireReinitialisation")}</p>
       </EnTeteEcran>
       <Link href={ROUTES.motDePasseOublie} className={buttonVariants({ variant: "primary" })}>
-        Demander un nouveau lien
+        {t("nouveauLien")}
       </Link>
       <LienRetour />
     </div>
@@ -106,20 +100,18 @@ export function EcranLienExpire({ lien }: { lien: "reinitialisation" | "activati
 
 /** CU18 – nouveau mot de passe avec le lien reçu (maquettes « Nouveau mot de passe », « Mot de passe modifié »). */
 export function EcranNouveauMotDePasse({ jeton, email }: { jeton: string; email?: string }) {
+  const t = useTranslations("securite");
   const [etat, action] = useActionState<EtatFormulaire, FormData>(reinitialiser, {});
 
   if (etat.lienExpire) return <EcranLienExpire lien="reinitialisation" />;
   if (etat.succes) {
     return (
       <div className="flex flex-col gap-4">
-        <EnTeteEcran titre="Mot de passe modifié" icone={<MailCheck />} ton="succes">
-          <p>
-            Vous pouvez vous connecter avec votre nouveau mot de passe. Votre application
-            d’authentification reste associée à votre compte.
-          </p>
+        <EnTeteEcran titre={t("oubli.modifieTitre")} icone={<MailCheck />} ton="succes">
+          <p>{t("oubli.modifie")}</p>
         </EnTeteEcran>
         <Link href={ROUTES.connexion} className={buttonVariants({ variant: "primary" })}>
-          Se connecter
+          {t("connexion.seConnecter")}
         </Link>
       </div>
     );
@@ -127,10 +119,10 @@ export function EcranNouveauMotDePasse({ jeton, email }: { jeton: string; email?
 
   return (
     <div className="flex flex-col gap-4">
-      <EnTeteEcran titre="Nouveau mot de passe">
+      <EnTeteEcran titre={t("oubli.nouveauTitre")}>
         <p>
-          {email ? `Pour le compte ${email}. ` : ""}Choisissez un mot de passe que vous n’utilisez
-          nulle part ailleurs.
+          {email ? t("oubli.pourLeCompte", { email }) : ""}
+          {t("oubli.nouveauAide")}
         </p>
       </EnTeteEcran>
       <OuvrirDansApplication jeton={jeton} />
@@ -139,7 +131,7 @@ export function EcranNouveauMotDePasse({ jeton, email }: { jeton: string; email?
         <MessageFormulaire message={etat.message} />
         <ChampsNouveauMotDePasse
           erreurs={etat.erreurs}
-          libelleBouton="Enregistrer le mot de passe"
+          libelleBouton={t("oubli.enregistrer")}
         />
       </form>
     </div>

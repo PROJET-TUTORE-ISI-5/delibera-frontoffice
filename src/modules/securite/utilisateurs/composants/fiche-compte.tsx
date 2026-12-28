@@ -1,6 +1,7 @@
 "use client";
 
 import { RefreshCw } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -11,15 +12,16 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { formaterDate } from "@/lib/format";
+import type { TraducteurLibre } from "@/i18n/cles";
+import { useFormatage } from "@/i18n/formatage";
 
 import {
-  ETAT_DELIBERATION,
   heureDans,
   libelleDerniereConnexion,
+  libelleEtatDeliberation,
   libellePerimetre,
   libellePeriode,
-  STATUT,
+  libelleStatut,
 } from "../libelles";
 import type { CompteDetail } from "../types";
 
@@ -68,6 +70,10 @@ export function FicheCompte({
   onReinitialiserDoubleAuthentification: () => void;
   onFermer: () => void;
 }) {
+  const t = useTranslations("securite.utilisateurs.fiche");
+  const tout = useTranslations();
+  const libre = tout as unknown as TraducteurLibre;
+  const f = useFormatage();
   const echecs = compte.nbEchecs;
   const finVerrou =
     compte.statut === "VERROUILLE" ? heureDans(compte.verrouilleJusqua, fuseau) : undefined;
@@ -78,66 +84,76 @@ export function FicheCompte({
           {compte.prenom} {compte.nom}
         </SheetTitle>
         <SheetDescription>
-          {compte.email} · compte créé le {formaterDate(compte.creeLe, fuseau)}
+          {t("creeLe", { email: compte.email, date: f.formaterDate(compte.creeLe, fuseau) })}
         </SheetDescription>
       </SheetHeader>
       <SheetBody className="pb-5">
-        <Section titre="Compte">
+        <Section titre={t("compte")}>
           <Ligne
-            libelle="Statut"
-            valeur={`${STATUT[compte.statut].libelle}${finVerrou ? ` jusqu’à ${finVerrou}` : ""}`}
-          />
-          <Ligne
-            libelle="Dernière connexion"
-            aide={
-              compte.derniereConnexion
-                ? echecs === 0
-                  ? "aucun échec depuis"
-                  : `${echecs} échec${echecs > 1 ? "s" : ""} depuis`
-                : undefined
+            libelle={t("statut")}
+            valeur={
+              finVerrou
+                ? t("statutJusqua", { statut: libelleStatut(libre, compte.statut), heure: finVerrou })
+                : libelleStatut(libre, compte.statut)
             }
-            valeur={libelleDerniereConnexion(compte.derniereConnexion, maintenant, fuseau)}
           />
-          <Ligne libelle="Sessions ouvertes" valeur={compte.sessionsOuvertes} />
+          <Ligne
+            libelle={t("derniereConnexion")}
+            aide={compte.derniereConnexion ? t("echecs", { nombre: echecs }) : undefined}
+            valeur={libelleDerniereConnexion(
+              libre,
+              f,
+              compte.derniereConnexion,
+              maintenant,
+              fuseau,
+            )}
+          />
+          <Ligne libelle={t("sessions")} valeur={compte.sessionsOuvertes} />
         </Section>
 
-        <Section titre="Rôles et périmètres">
+        <Section titre={t("roles")}>
           {compte.affectations.length === 0 ? (
-            <p className="py-2.5 text-sm text-fg-tertiary">Aucun rôle attribué.</p>
+            <p className="py-2.5 text-sm text-fg-tertiary">{t("aucunRole")}</p>
           ) : (
             compte.affectations.map((a) => (
               <Ligne
                 key={a.id}
                 libelle={a.roleLibelle}
-                aide={`${libellePerimetre(a)}${a.valide ? "" : " · hors période"}`}
-                valeur={libellePeriode(a, fuseau)}
+                aide={
+                  a.valide
+                    ? libellePerimetre(libre, a)
+                    : t("horsPeriode", { perimetre: libellePerimetre(libre, a) })
+                }
+                valeur={libellePeriode(libre, f, a, fuseau)}
               />
             ))
           )}
         </Section>
 
-        <Section titre="Jurys">
+        <Section titre={t("jurys")}>
           {compte.jurys.length === 0 ? (
-            <p className="py-2.5 text-sm text-fg-tertiary">Aucune désignation dans un jury.</p>
+            <p className="py-2.5 text-sm text-fg-tertiary">{t("aucunJury")}</p>
           ) : (
             compte.jurys.map((j) => (
               <Ligne
                 key={j.deliberationId}
-                libelle={`${j.qualite === "PRESIDENT" ? "Présidence" : "Membre"} · ${j.libelle}`}
-                valeur={ETAT_DELIBERATION[j.etat]}
+                libelle={t(j.qualite === "PRESIDENT" ? "presidence" : "membre", {
+                  libelle: j.libelle,
+                })}
+                valeur={libelleEtatDeliberation(libre, j.etat)}
               />
             ))
           )}
         </Section>
 
-        <Section titre="Double authentification">
+        <Section titre={t("double")}>
           <Ligne
-            libelle="Application d’authentification"
-            aide={compte.doubleAuthentificationExigee ? "Exigée par l’école" : "Facultative"}
+            libelle={t("application")}
+            aide={compte.doubleAuthentificationExigee ? t("exigee") : t("facultative")}
             valeur={
               compte.totpEnregistreLe
-                ? `Enregistrée le ${formaterDate(compte.totpEnregistreLe, fuseau)}`
-                : "Non enregistrée"
+                ? t("enregistreeLe", { date: f.formaterDate(compte.totpEnregistreLe, fuseau) })
+                : t("nonEnregistree")
             }
           />
         </Section>
@@ -145,22 +161,21 @@ export function FicheCompte({
           <div className="flex flex-col items-start gap-2 pt-3">
             <Button variant="secondary" onClick={onReinitialiserDoubleAuthentification}>
               <RefreshCw />
-              Réinitialiser la double authentification
+              {tout("securite.utilisateurs.menu.reinitialiser")}
             </Button>
             <p className="text-xs text-fg-tertiary">
-              À utiliser si la personne n’a plus accès à son application, après avoir vérifié son
-              identité.
+              {t("reinitialiserAide")}
             </p>
           </div>
         ) : null}
       </SheetBody>
       <SheetFooter>
         <Button variant="secondary" onClick={onFermer}>
-          Fermer
+          {tout("commun.fermer")}
         </Button>
         {compte.statut !== "DESACTIVE" ? (
           <Button variant="primary" onClick={onModifier}>
-            Modifier le compte
+            {tout("securite.utilisateurs.menu.modifier")}
           </Button>
         ) : null}
       </SheetFooter>

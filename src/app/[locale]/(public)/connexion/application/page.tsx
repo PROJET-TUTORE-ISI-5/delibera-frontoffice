@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
@@ -10,7 +11,9 @@ import { LienRetour } from "@/modules/securite/composants/elements";
 import { qrCodeDe } from "@/modules/securite/qr-code";
 import { demarrerEnrolement, lireEtapeEnCours } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Activez la double authentification" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("securite.titres"))("enrolement") };
+}
 
 /**
  * CU00, CU12 – étape ENROLEMENT_TOTP : l'école exige la double authentification et le compte n'a

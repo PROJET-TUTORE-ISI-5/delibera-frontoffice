@@ -1,12 +1,15 @@
 "use client";
 
 import { Copy, Lock, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CheckboxTree, type CheckboxTreeNode } from "@/components/ui/checkbox-tree";
 import { InputField } from "@/components/ui/input-field";
+import type { TraducteurLibre } from "@/i18n/cles";
+import { traduireMessage } from "@/i18n/cles";
 import { cn } from "@/lib/utils";
 
 import {
@@ -48,6 +51,8 @@ export function EditeurRole({
   onDupliquer: () => void;
   onSupprimer: () => void;
 }) {
+  const t = useTranslations();
+  const libre = t as unknown as TraducteurLibre;
   const lectureSeule = role?.predefini ?? false;
   const [code, setCode] = useState("");
   const [libelle, setLibelle] = useState(role?.libelle ?? "");
@@ -56,7 +61,7 @@ export function EditeurRole({
   );
   const [erreursLocales, setErreursLocales] = useState<Record<string, string>>({});
 
-  const groupes = useMemo(() => grouperPermissions(permissions), [permissions]);
+  const groupes = useMemo(() => grouperPermissions(libre, permissions), [libre, permissions]);
   const colonnes = useMemo(() => repartirEnColonnes(groupes), [groupes]);
   const total = groupes.reduce((n, g) => n + g.permissions.length, 0);
   const nombreAccordees = permissionsProposees(accordees, permissions).length;
@@ -75,7 +80,9 @@ export function EditeurRole({
       : schemaNouveauRole.safeParse({ code, libelle, permissions: accordees });
     if (!lecture.success) {
       const locales: Record<string, string> = {};
-      for (const i of lecture.error.issues) locales[String(i.path[0])] ??= i.message;
+      for (const i of lecture.error.issues) {
+        locales[String(i.path[0])] ??= traduireMessage(libre, i.message);
+      }
       setErreursLocales(locales);
       return;
     }
@@ -97,7 +104,7 @@ export function EditeurRole({
       <header className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <h2 id="titre-role" className="text-lg leading-7 font-semibold text-fg-primary">
-            {role ? role.libelle : "Nouveau rôle"}
+            {role ? role.libelle : t("securite.roles.nouveau")}
           </h2>
           {role ? (
             <Badge
@@ -105,14 +112,12 @@ export function EditeurRole({
               layout={lectureSeule ? "icon" : "default"}
               icon={lectureSeule ? <Lock className="size-3" /> : undefined}
             >
-              {lectureSeule ? "Prédéfini" : "Personnalisé"}
+              {lectureSeule ? t("securite.roles.predefini") : t("securite.roles.personnalise")}
             </Badge>
           ) : null}
         </div>
         <p className="text-sm text-fg-tertiary">
-          {role
-            ? sousTitreRole(role)
-            : "Choisissez un code et un libellé, puis cochez les permissions que ce rôle accorde."}
+          {role ? sousTitreRole(libre, role) : t("securite.roles.nouveauAide")}
         </p>
       </header>
 
@@ -120,12 +125,12 @@ export function EditeurRole({
         <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
           {role ? null : (
             <InputField
-              label="Code du rôle"
+              label={t("securite.roles.code")}
               required
               value={code}
               maxLength={40}
               autoComplete="off"
-              description="Unique dans l’école ; il ne change plus après la création."
+              description={t("securite.roles.codeAide")}
               onChange={(e) => {
                 setCode(e.target.value.toUpperCase());
                 effacer("code");
@@ -134,7 +139,7 @@ export function EditeurRole({
             />
           )}
           <InputField
-            label="Libellé du rôle"
+            label={t("securite.roles.libelle")}
             required
             value={libelle}
             maxLength={100}
@@ -148,10 +153,10 @@ export function EditeurRole({
 
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-0.5">
-            <h3 className="text-sm font-medium text-fg-primary">Permissions</h3>
+            <h3 className="text-sm font-medium text-fg-primary">{t("securite.roles.permissions")}</h3>
             <p className="text-xs text-fg-tertiary">
-              {compteurPermissions(nombreAccordees, total)} {PERMISSION_PLATEFORME} est réservée à
-              l’administration de la plateforme.
+              {compteurPermissions(libre, nombreAccordees, total)}{" "}
+              {t("securite.roles.reservee", { code: PERMISSION_PLATEFORME })}
             </p>
           </div>
           <div className="grid gap-x-8 gap-y-2 md:grid-cols-2">
@@ -176,12 +181,12 @@ export function EditeurRole({
         <div>
           {lectureSeule ? (
             <p className="text-xs text-fg-tertiary">
-              Rôle prédéfini, en lecture seule : dupliquez-le pour l’adapter.
+              {t("securite.roles.lectureSeule")}
             </p>
           ) : role ? (
             <Button type="button" variant="ghost-muted" onClick={onSupprimer} disabled={enCours}>
               <Trash2 />
-              Supprimer le rôle
+              {t("securite.roles.supprimer")}
             </Button>
           ) : null}
         </div>
@@ -189,16 +194,16 @@ export function EditeurRole({
           {role ? (
             <Button type="button" variant="secondary" onClick={onDupliquer} disabled={enCours}>
               <Copy />
-              Dupliquer
+              {t("securite.roles.dupliquer")}
             </Button>
           ) : null}
           {lectureSeule ? null : (
             <>
               <Button type="button" variant="secondary" onClick={onAnnuler} disabled={enCours}>
-                Annuler
+                {t("commun.annuler")}
               </Button>
               <Button type="submit" variant="primary" loading={enCours}>
-                Enregistrer le rôle
+                {t("securite.roles.enregistrer")}
               </Button>
             </>
           )}

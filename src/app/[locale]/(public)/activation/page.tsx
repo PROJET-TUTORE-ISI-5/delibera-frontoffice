@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -6,7 +7,9 @@ import { valeurParametre } from "@/lib/routes";
 import { EcranLienExpire } from "@/modules/securite/composants/ecrans-mot-de-passe";
 import { ParcoursActivation } from "@/modules/securite/composants/parcours-activation";
 
-export const metadata: Metadata = { title: "Première connexion" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("securite.titres"))("activation") };
+}
 
 /**
  * CU12 – première connexion : activation d'un compte créé par l'administrateur (lien de 72 h).

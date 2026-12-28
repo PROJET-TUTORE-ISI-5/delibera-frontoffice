@@ -1,14 +1,22 @@
 import { describe, expect, it } from "vitest";
 
+import { formatage, traducteur } from "@/test/langue";
+
 import {
-  detailSession,
-  libelleAppareil,
-  messageSessionsFermees,
-  messageVerrouillage,
+  detailSession as detail,
+  libelleAppareil as appareil,
+  messageSessionsFermees as sessionsFermees,
+  messageVerrouillage as verrouillage,
 } from "./libelles";
 import { sessionsDepuisApi } from "./types";
 
 const FUSEAU = "Africa/Douala";
+const t = traducteur();
+const libelleAppareil = (agent: string | null | undefined) => appareil(t, agent);
+const detailSession = (s: Parameters<typeof detail>[2], maintenant: Date, fuseau?: string) =>
+  detail(t, formatage(), s, maintenant, fuseau);
+const messageSessionsFermees = (nombre: number) => sessionsFermees(t, nombre);
+const messageVerrouillage = (jusqua: unknown, fuseau?: string) => verrouillage(t, jusqua, fuseau);
 
 describe("libelleAppareil", () => {
   it.each([

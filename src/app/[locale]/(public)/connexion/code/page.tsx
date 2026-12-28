@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
@@ -8,7 +9,9 @@ import { EcranCode } from "@/modules/securite/composants/ecran-code";
 import { lireEtapeEnCours } from "@/modules/securite/serveur";
 import { ETAPES_CODE } from "@/modules/securite/types";
 
-export const metadata: Metadata = { title: "Vérification en deux étapes" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("securite.titres"))("code") };
+}
 
 /**
  * CU00 – second facteur : code de l'application d'authentification (TOTP, RFC 6238) ou, pour un

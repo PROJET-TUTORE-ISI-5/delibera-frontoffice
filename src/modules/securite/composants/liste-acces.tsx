@@ -1,24 +1,35 @@
 import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
 import { buttonVariants } from "@/components/ui/button";
-import { formaterDateLongue } from "@/lib/format";
+import { useFormatage } from "@/i18n/formatage";
+import type { Formatage } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
 
 import type { AffectationResume } from "../types";
 import { Mention } from "./elements";
 
+type TexteAcces = ReturnType<typeof useTranslations<"securite.acces">>;
+
 /** Périmètre d'une affectation, en clair (« Toute l'école », « Cycle Ingénieur · Ing 3 »). */
-export function libellePerimetre(a: AffectationResume): string {
-  if (a.typePerimetre === "ECOLE") return "Toute l’école";
-  return a.perimetre ?? (a.typePerimetre === "CYCLE" ? "Un cycle" : "Un niveau");
+export function libellePerimetre(t: TexteAcces, a: AffectationResume): string {
+  if (a.typePerimetre === "ECOLE") return t("perimetreEcole");
+  return a.perimetre ?? (a.typePerimetre === "CYCLE" ? t("perimetreCycle") : t("perimetreNiveau"));
 }
 
 /** Période d'une affectation (« du 1er septembre 2026 au 31 août 2027 »). */
-export function libellePeriode(a: AffectationResume, fuseau?: string): string | undefined {
+function libellePeriode(
+  t: TexteAcces,
+  { formaterDateLongue }: Formatage,
+  a: AffectationResume,
+  fuseau?: string,
+): string | undefined {
   if (!a.debut) return undefined;
   const debut = formaterDateLongue(a.debut, fuseau);
-  return a.fin ? `du ${debut} au ${formaterDateLongue(a.fin, fuseau)}` : `depuis le ${debut}`;
+  return a.fin
+    ? t("periode", { debut, fin: formaterDateLongue(a.fin, fuseau) })
+    : t("depuis", { debut });
 }
 
 /** Rôles attribués à la personne, avec périmètre et période, puis l'entrée dans l'espace. */
@@ -29,17 +40,18 @@ export function ListeAcces({
   affectations: AffectationResume[];
   fuseau?: string;
 }) {
+  const t = useTranslations("securite.acces");
+  const formatage = useFormatage();
   return (
     <div className="flex flex-col gap-4">
       {affectations.length === 0 ? (
         <p className="rounded-(--radius-row) bg-bg-surface p-4 text-sm text-fg-secondary shadow-(--shadow-card)">
-          Aucun rôle ne vous est encore attribué. Votre administrateur peut vous en affecter un ;
-          les délibérations où vous siégez au jury restent accessibles.
+          {t("aucunRole")}
         </p>
       ) : (
         <ul className="flex flex-col gap-2.5">
           {affectations.map((a, i) => {
-            const periode = libellePeriode(a, fuseau);
+            const periode = libellePeriode(t, formatage, a, fuseau);
             return (
               <li
                 key={`${a.role}-${i}`}
@@ -48,7 +60,7 @@ export function ListeAcces({
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-blue" aria-hidden />
                 <div className="flex flex-col gap-0.5">
                   <p className="text-sm font-medium text-fg-primary">{a.role}</p>
-                  <p className="text-sm text-fg-ink">{libellePerimetre(a)}</p>
+                  <p className="text-sm text-fg-ink">{libellePerimetre(t, a)}</p>
                   {periode ? <p className="text-xs text-fg-tertiary">{periode}</p> : null}
                 </div>
               </li>
@@ -56,12 +68,9 @@ export function ListeAcces({
           })}
         </ul>
       )}
-      <Mention>
-        Membre et président du jury ne sont pas des rôles : ils vous sont attribués pour une
-        délibération, dans la composition de son jury.
-      </Mention>
+      <Mention>{t("jury")}</Mention>
       <Link href={ROUTES.accueil} className={buttonVariants({ variant: "primary" })}>
-        Accéder à Délibéra
+        {t("acceder")}
       </Link>
     </div>
   );

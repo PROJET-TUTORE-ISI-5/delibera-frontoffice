@@ -2,8 +2,10 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { z } from "zod";
+import { getTranslations } from "next-intl/server";
 
+import type { TraducteurLibre } from "@/i18n/cles";
+import { erreursDeValidation, messageErreurApi } from "@/i18n/serveur";
 import { appelerApi, appelerApiAvecEnTetes } from "@/lib/api/serveur";
 import { estErreurApi, type ErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
@@ -24,11 +26,7 @@ import {
   schemaNouveauMotDePasse,
 } from "./schemas";
 import { ecranDeRefus, enTetesNavigateur, poursuivreConnexion } from "./connexion";
-import {
-  MESSAGE_IDENTIFIANTS,
-  messageCodeIncorrect,
-  messageMotDePasseNonConforme,
-} from "./messages";
+import { messageCodeIncorrect, messageMotDePasseNonConforme } from "./messages";
 import { COOKIE_ISSUE_GOOGLE, lireEtapeEnCours } from "./serveur";
 import {
   CODES_SECURITE,
@@ -51,6 +49,7 @@ import {
  * Contrat : Swagger de l'API, étiquette « Authentification » (types.ts).
  * Règles de confidentialité (planche Figma « Connexion – règles de confidentialité ») : rien ne
  * révèle un compte ni son état avant la vérification du mot de passe.
+ * Les messages renvoyés sont dans la langue de l'utilisateur (« securite.serveur », décision 0018).
  */
 
 export type EtatFormulaire = {
@@ -72,33 +71,38 @@ export type EtatFormulaire = {
   etapeExpiree?: boolean;
 };
 
-const MESSAGE_REPONSE_INATTENDUE = "Réponse inattendue du serveur. Réessayez dans un instant.";
-const MESSAGE_ETAPE_EXPIREE = "Cette étape a expiré. Reconnectez-vous pour continuer.";
+/** Messages des Server Functions de l'authentification, dans la langue de l'utilisateur. */
+const textes = () => getTranslations("securite.serveur");
 
-function erreursDeValidation(erreur: z.ZodError): Record<string, string> {
-  return Object.fromEntries(
-    erreur.issues.map((i) => [String(i.path[0] ?? "formulaire"), i.message]),
-  );
+/** Étape expirée (5 min) ou déjà utilisée : il faut se reconnecter. */
+async function etapeExpiree(): Promise<EtatFormulaire> {
+  return { message: (await textes())("etapeExpiree"), etapeExpiree: true };
 }
 
-function messageDe(erreur: unknown, parDefaut: string): string {
-  if (!estErreurApi(erreur)) return parDefaut;
-  if (erreur.status === 502) return erreur.messageUtilisateur;
-  return erreur.probleme.detail ?? parDefaut;
+async function reponseInattendue(): Promise<EtatFormulaire> {
+  return { message: (await textes())("reponseInattendue") };
 }
 
 /** Mot de passe refusé par la politique de l'API : erreur sous le champ (jamais un toast). */
-function erreurMotDePasse(erreur: unknown): EtatFormulaire | undefined {
+async function erreurMotDePasse(erreur: unknown): Promise<EtatFormulaire | undefined> {
   if (!estErreurApi(erreur)) return undefined;
   if (erreur.code === CODES_SECURITE.MOT_DE_PASSE_NON_CONFORME) {
+    const t = (await getTranslations()) as unknown as TraducteurLibre;
     return {
-      erreurs: { motDePasse: messageMotDePasseNonConforme(erreur.probleme.reglesNonRespectees) },
+      erreurs: { motDePasse: messageMotDePasseNonConforme(t, erreur.probleme.reglesNonRespectees) },
     };
   }
   if (erreur.status === 400) {
-    return { erreurs: { motDePasse: messageDe(erreur, "Mot de passe refusé.") } };
+    const t = await textes();
+    return { erreurs: { motDePasse: await messageErreurApi(erreur, t("motDePasseRefuse")) } };
   }
   return undefined;
+}
+
+/** Code faux, avec le nombre d'essais restants quand l'API le donne. */
+async function codeIncorrect(tentativesRestantes: unknown): Promise<string> {
+  const t = (await getTranslations()) as unknown as TraducteurLibre;
+  return messageCodeIncorrect(t, tentativesRestantes);
 }
 
 function estEtapeExpiree(erreur: unknown): erreur is ErreurApi {
@@ -129,7 +133,7 @@ async function continuer(
   parcours: Parcours,
 ): Promise<EtatFormulaire> {
   const vers = await poursuivreConnexion(reponse.donnees, reponse.enTetes, suite, parcours);
-  if (!vers) return { message: MESSAGE_REPONSE_INATTENDUE };
+  if (!vers) return reponseInattendue();
   redirect(vers);
 }
 
@@ -142,7 +146,7 @@ export async function connecter(_etat: EtatFormulaire, donnees: FormData): Promi
     motDePasse: donnees.get("motDePasse"),
   });
   const valeurs = { email: String(donnees.get("email") ?? "") };
-  if (!saisie.success) return { erreurs: erreursDeValidation(saisie.error), valeurs };
+  if (!saisie.success) return { erreurs: await erreursDeValidation(saisie.error), valeurs };
 
   let reponse;
   try {
@@ -155,11 +159,11 @@ export async function connecter(_etat: EtatFormulaire, donnees: FormData): Promi
       // Message neutre (IDENTIFIANTS_INVALIDES et tout autre refus) : ne jamais révéler si le
       // compte existe ni dans quel état il est.
       if (erreur.status >= 400 && erreur.status < 500) {
-        return { message: MESSAGE_IDENTIFIANTS, neutre: true, valeurs };
+        return { message: (await textes())("identifiants"), neutre: true, valeurs };
       }
     }
     return {
-      message: messageDe(erreur, "La connexion a échoué. Réessayez dans un instant."),
+      message: await messageErreurApi(erreur, (await textes())("connexionEchouee")),
       valeurs,
     };
   }
@@ -175,10 +179,10 @@ export async function verifierCode(
   donnees: FormData,
 ): Promise<EtatFormulaire> {
   const saisie = schemaCode.safeParse({ code: donnees.get("code") });
-  if (!saisie.success) return { erreurs: erreursDeValidation(saisie.error) };
+  if (!saisie.success) return { erreurs: await erreursDeValidation(saisie.error) };
 
   const etape = await lireEtapeEnCours(ETAPES_CODE);
-  if (!etape) return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
+  if (!etape) return etapeExpiree();
 
   let reponse;
   try {
@@ -194,14 +198,14 @@ export async function verifierCode(
         return { ecran };
       }
       if (erreur.code === CODES_SECURITE.CODE_INVALIDE) {
-        return { erreurs: { code: messageCodeIncorrect(erreur.probleme.tentativesRestantes) } };
+        return { erreurs: { code: await codeIncorrect(erreur.probleme.tentativesRestantes) } };
       }
       if (estEtapeExpiree(erreur)) {
         await oublierEtape();
-        return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
+        return etapeExpiree();
       }
     }
-    return { message: messageDe(erreur, "Code incorrect ou expiré.") };
+    return { message: await messageErreurApi(erreur, (await textes())("codeIncorrect")) };
   }
   return continuer(reponse, lireSuite(donnees), etape.parcours);
 }
@@ -215,7 +219,7 @@ export async function renvoyerCode(
   donnees: FormData,
 ): Promise<EtatFormulaire> {
   const etape = await lireEtapeEnCours("CODE_EMAIL");
-  if (!etape) return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
+  if (!etape) return etapeExpiree();
   try {
     const reponse = await appelerEtape("/auth/code/renvoi", {
       jetonEtape: etape.jetonEtape,
@@ -226,12 +230,12 @@ export async function renvoyerCode(
       lireSuite(donnees),
       etape.parcours,
     );
-    if (!vers) return { message: MESSAGE_REPONSE_INATTENDUE };
-    return { succes: true, message: "Un nouveau code vient de partir." };
+    if (!vers) return reponseInattendue();
+    return { succes: true, message: (await textes())("nouveauCodeEnvoye") };
   } catch (erreur) {
     if (estErreurApi(erreur)) {
       if (erreur.code === CODES_SECURITE.RENVOI_TROP_TOT) {
-        return { message: "Un code vient d'être envoyé. Patientez avant d'en demander un autre." };
+        return { message: (await textes())("renvoiTropTot") };
       }
       const ecran = ecranDeRefus(erreur, etape.titulaire);
       if (ecran) {
@@ -240,10 +244,10 @@ export async function renvoyerCode(
       }
       if (estEtapeExpiree(erreur)) {
         await oublierEtape();
-        return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
+        return etapeExpiree();
       }
     }
-    return { message: messageDe(erreur, "Le code n'a pas pu être renvoyé.") };
+    return { message: await messageErreurApi(erreur, (await textes())("renvoiEchoue")) };
   }
 }
 
@@ -253,10 +257,10 @@ export async function changerMotDePasse(
   donnees: FormData,
 ): Promise<EtatFormulaire> {
   const saisie = lireNouveauMotDePasse(donnees);
-  if (!saisie.success) return { erreurs: erreursDeValidation(saisie.error) };
+  if (!saisie.success) return { erreurs: await erreursDeValidation(saisie.error) };
 
   const etape = await lireEtapeEnCours("CHANGEMENT_MOT_DE_PASSE");
-  if (!etape) return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
+  if (!etape) return etapeExpiree();
 
   let reponse;
   try {
@@ -265,13 +269,13 @@ export async function changerMotDePasse(
       nouveauMotDePasse: saisie.data.motDePasse,
     } satisfies MotDePasseInitialRequete);
   } catch (erreur) {
-    const refus = erreurMotDePasse(erreur);
+    const refus = await erreurMotDePasse(erreur);
     if (refus) return refus;
     if (estEtapeExpiree(erreur)) {
       await oublierEtape();
-      return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
+      return etapeExpiree();
     }
-    return { message: messageDe(erreur, "Le mot de passe n'a pas pu être changé.") };
+    return { message: await messageErreurApi(erreur, (await textes())("motDePasseNonChange")) };
   }
   return continuer(reponse, lireSuite(donnees), etape.parcours);
 }
@@ -285,10 +289,10 @@ export async function confirmerEnrolement(
   donnees: FormData,
 ): Promise<EtatFormulaire> {
   const saisie = schemaCode.safeParse({ code: donnees.get("code") });
-  if (!saisie.success) return { erreurs: erreursDeValidation(saisie.error) };
+  if (!saisie.success) return { erreurs: await erreursDeValidation(saisie.error) };
 
   const etape = await lireEtapeEnCours("ENROLEMENT_TOTP");
-  if (!etape) return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
+  if (!etape) return etapeExpiree();
 
   let reponse;
   try {
@@ -299,17 +303,17 @@ export async function confirmerEnrolement(
   } catch (erreur) {
     if (estErreurApi(erreur)) {
       if (erreur.code === CODES_SECURITE.CODE_INVALIDE) {
-        return { erreurs: { code: "Code incorrect. Saisissez le code affiché maintenant." } };
+        return { erreurs: { code: (await textes())("codeIncorrectEnrolement") } };
       }
       if (erreur.code === CODES_SECURITE.ENROLEMENT_NON_DEMARRE) {
-        return { message: "Le QR code n'est plus valable. Rechargez la page pour en obtenir un." };
+        return { message: (await textes())("qrCodeExpire") };
       }
       if (estEtapeExpiree(erreur)) {
         await oublierEtape();
-        return { message: MESSAGE_ETAPE_EXPIREE, etapeExpiree: true };
+        return etapeExpiree();
       }
     }
-    return { message: messageDe(erreur, "La vérification a échoué. Réessayez.") };
+    return { message: await messageErreurApi(erreur, (await textes())("verificationEchouee")) };
   }
   return continuer(reponse, lireSuite(donnees), etape.parcours);
 }
@@ -360,7 +364,7 @@ export async function demanderReinitialisation(
 ): Promise<EtatFormulaire> {
   const saisie = schemaDemandeReinitialisation.safeParse({ email: donnees.get("email") });
   const valeurs = { email: String(donnees.get("email") ?? "") };
-  if (!saisie.success) return { erreurs: erreursDeValidation(saisie.error), valeurs };
+  if (!saisie.success) return { erreurs: await erreursDeValidation(saisie.error), valeurs };
   try {
     await appelerApi("/auth/mot-de-passe-oublie", {
       methode: "POST",
@@ -370,7 +374,7 @@ export async function demanderReinitialisation(
   } catch (erreur) {
     // Seule une panne se signale : un refus révélerait l'existence du compte.
     if (estErreurApi(erreur) && erreur.status >= 500)
-      return { message: erreur.messageUtilisateur, valeurs };
+      return { message: await messageErreurApi(erreur, erreur.messageUtilisateur), valeurs };
   }
   return { succes: true, valeurs: { email: saisie.data.email } };
 }
@@ -388,7 +392,7 @@ export async function reinitialiser(
   donnees: FormData,
 ): Promise<EtatFormulaire> {
   const saisie = lireNouveauMotDePasse(donnees);
-  if (!saisie.success) return { erreurs: erreursDeValidation(saisie.error) };
+  if (!saisie.success) return { erreurs: await erreursDeValidation(saisie.error) };
   const jeton = String(donnees.get("jeton") ?? "");
   if (!jeton) return { lienExpire: true };
   try {
@@ -402,10 +406,10 @@ export async function reinitialiser(
       return { lienExpire: true };
     }
     // Un mot de passe refusé laisse le lien valable : on peut réessayer.
-    const refus = erreurMotDePasse(erreur);
+    const refus = await erreurMotDePasse(erreur);
     if (refus) return refus;
     return {
-      message: messageDe(erreur, "Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau."),
+      message: await messageErreurApi(erreur, (await textes())("lienExpire")),
     };
   }
   return { succes: true };
@@ -418,7 +422,7 @@ export async function reinitialiser(
  */
 export async function activer(_etat: EtatFormulaire, donnees: FormData): Promise<EtatFormulaire> {
   const saisie = lireNouveauMotDePasse(donnees);
-  if (!saisie.success) return { erreurs: erreursDeValidation(saisie.error) };
+  if (!saisie.success) return { erreurs: await erreursDeValidation(saisie.error) };
   const jeton = String(donnees.get("jeton") ?? "");
   if (!jeton) return { lienExpire: true };
 
@@ -432,9 +436,9 @@ export async function activer(_etat: EtatFormulaire, donnees: FormData): Promise
     if (estErreurApi(erreur) && erreur.code === CODES_SECURITE.LIEN_INVALIDE) {
       return { lienExpire: true };
     }
-    const refus = erreurMotDePasse(erreur);
+    const refus = await erreurMotDePasse(erreur);
     if (refus) return refus;
-    return { message: messageDe(erreur, "Le compte n'a pas pu être activé. Réessayez.") };
+    return { message: await messageErreurApi(erreur, (await textes())("activationEchouee")) };
   }
   // « Vos accès » rappelle le parcours : 2 étapes, ou 3 avec la double authentification.
   const etapes = reponse.donnees?.statut === "SESSION_OUVERTE" ? 2 : 3;

@@ -1,6 +1,7 @@
 "use client";
 
 import { RefreshCw, ShieldPlus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState, useTransition, type FormEvent } from "react";
 
 import { MessageFormulaire } from "@/components/espace/formulaire";
@@ -29,8 +30,6 @@ import {
   type EtatNouvelleApplication,
 } from "../actions";
 
-const ETAPES = [{ title: "Application actuelle" }, { title: "Nouvelle application" }];
-
 /**
  * « Changer d'application » (nouveau téléphone, SPEC.md § 3.3 bis) : un code de l'application
  * actuelle (POST /moi/application-authentification), puis le QR code et un code de la nouvelle
@@ -43,13 +42,14 @@ export function DialogueApplication({
   /** Compte sans application : « Activer » (décision 0038 de l'API), sans code préalable. */
   activation?: boolean;
 }) {
+  const t = useTranslations("securite.monCompte.application");
   const [ouvert, setOuvert] = useState(false);
   return (
     <Dialog open={ouvert} onOpenChange={setOuvert}>
       <DialogTrigger asChild>
         <Button variant="secondary">
           {activation ? <ShieldPlus aria-hidden /> : <RefreshCw aria-hidden />}
-          {activation ? "Activer une application" : "Changer d’application"}
+          {activation ? t("activer") : t("changer")}
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -57,17 +57,15 @@ export function DialogueApplication({
           <ParcoursActivationApplication
             onTermine={() => {
               setOuvert(false);
-              toast.success("Application enregistrée", {
-                description: "Son code remplace désormais le code reçu par e-mail.",
-              });
+              toast.success(t("enregistree"), { description: t("enregistreeDetail") });
             }}
           />
         ) : ouvert ? (
           <ParcoursChangementApplication
             onTermine={() => {
               setOuvert(false);
-              toast.success("Nouvelle application enregistrée", {
-                description: "L’ancienne ne donne plus de code valable.",
+              toast.success(t("nouvelleEnregistree"), {
+                description: t("nouvelleEnregistreeDetail"),
               });
             }}
           />
@@ -83,6 +81,7 @@ export function DialogueApplication({
  * Ensuite, son code remplace le code reçu par e-mail à la connexion.
  */
 export function ParcoursActivationApplication({ onTermine }: { onTermine: () => void }) {
+  const t = useTranslations();
   const [nouvelle, setNouvelle] = useState<EtatNouvelleApplication["nouvelle"]>();
   const [etat, setEtat] = useState<EtatMonCompte>({});
   const [code, setCode] = useState("");
@@ -109,11 +108,9 @@ export function ParcoursActivationApplication({ onTermine }: { onTermine: () => 
   return (
     <form onSubmit={envoyer} className="flex flex-col gap-4">
       <DialogHeader>
-        <DialogTitle>Activer une application d’authentification</DialogTitle>
+        <DialogTitle>{t("securite.monCompte.application.activerTitre")}</DialogTitle>
         <DialogDescription>
-          {nouvelle
-            ? "Scannez ce QR code avec l’application (Google Authenticator, Microsoft Authenticator…), puis saisissez le code qu’elle affiche."
-            : "Une application d’authentification donne un code à 6 chiffres sur votre téléphone : vous n’attendrez plus le courriel à chaque connexion."}
+          {nouvelle ? t("securite.monCompte.application.activerScanner") : t("securite.monCompte.application.activerAide")}
         </DialogDescription>
       </DialogHeader>
       <MessageFormulaire message={etat.message} />
@@ -122,14 +119,14 @@ export function ParcoursActivationApplication({ onTermine }: { onTermine: () => 
           <NouvelleApplication enrolement={nouvelle.enrolement} qrCode={nouvelle.qrCode} />
           <div className="flex flex-col gap-1.5">
             <SaisieCode
-              libelle="Code affiché par l’application"
+              libelle={t("securite.enrolement.codeAffiche")}
               valeur={code}
               onChange={setCode}
               erreur={code.length === 0 ? etat.erreurs?.code : undefined}
               autoFocus
             />
             {etat.erreurs?.code ? null : (
-              <FieldDescription>Le code change toutes les 30 secondes.</FieldDescription>
+              <FieldDescription>{t("securite.enrolement.codeChange")}</FieldDescription>
             )}
           </div>
         </>
@@ -137,7 +134,7 @@ export function ParcoursActivationApplication({ onTermine }: { onTermine: () => 
       <DialogFooter>
         <DialogClose asChild>
           <Button type="button" variant="secondary">
-            Annuler
+            {t("commun.annuler")}
           </Button>
         </DialogClose>
         <Button
@@ -146,7 +143,7 @@ export function ParcoursActivationApplication({ onTermine }: { onTermine: () => 
           loading={enCours}
           disabled={(nouvelle !== undefined && code.length !== 6) || enCours}
         >
-          {nouvelle ? "Enregistrer l’application" : "Afficher le QR code"}
+          {nouvelle ? t("securite.monCompte.application.enregistrerApplication") : t("securite.monCompte.application.afficherQr")}
         </Button>
       </DialogFooter>
     </form>
@@ -154,6 +151,7 @@ export function ParcoursActivationApplication({ onTermine }: { onTermine: () => 
 }
 
 export function ParcoursChangementApplication({ onTermine }: { onTermine: () => void }) {
+  const t = useTranslations();
   const [nouvelle, setNouvelle] = useState<EtatNouvelleApplication["nouvelle"]>();
   const [etat, setEtat] = useState<EtatMonCompte>({});
   const [code, setCode] = useState("");
@@ -180,17 +178,15 @@ export function ParcoursChangementApplication({ onTermine }: { onTermine: () => 
   return (
     <form onSubmit={envoyer} className="flex flex-col gap-4">
       <DialogHeader>
-        <DialogTitle>Changer d’application</DialogTitle>
+        <DialogTitle>{t("securite.monCompte.application.changer")}</DialogTitle>
         <DialogDescription>
-          {nouvelle
-            ? "Scannez ce QR code avec la nouvelle application, puis saisissez le code qu’elle affiche. L’ancienne cessera alors de fonctionner."
-            : "Saisissez d’abord le code affiché par votre application actuelle. Elle reste valable jusqu’à la confirmation de la nouvelle."}
+          {nouvelle ? t("securite.monCompte.application.changerScanner") : t("securite.monCompte.application.changerAide")}
         </DialogDescription>
       </DialogHeader>
       <Stepper
-        steps={ETAPES}
+        steps={[{ title: t("securite.monCompte.application.etapeActuelle") }, { title: t("securite.monCompte.application.etapeNouvelle") }]}
         current={nouvelle ? 1 : 0}
-        aria-label="Étapes du changement d’application"
+        aria-label={t("securite.monCompte.application.etapes")}
       />
       <MessageFormulaire message={etat.message} />
       {nouvelle ? (
@@ -199,22 +195,20 @@ export function ParcoursChangementApplication({ onTermine }: { onTermine: () => 
       <div className="flex flex-col gap-1.5">
         <SaisieCode
           key={nouvelle ? "nouvelle" : "actuelle"}
-          libelle={
-            nouvelle ? "Code affiché par la nouvelle application" : "Code de l’application actuelle"
-          }
+          libelle={nouvelle ? t("securite.monCompte.application.codeNouvelle") : t("securite.monCompte.application.codeActuelle")}
           valeur={code}
           onChange={setCode}
           erreur={code.length === 0 ? etat.erreurs?.code : undefined}
           autoFocus
         />
         {etat.erreurs?.code ? null : (
-          <FieldDescription>Le code change toutes les 30 secondes.</FieldDescription>
+          <FieldDescription>{t("securite.enrolement.codeChange")}</FieldDescription>
         )}
       </div>
       <DialogFooter>
         <DialogClose asChild>
           <Button type="button" variant="secondary">
-            Annuler
+            {t("commun.annuler")}
           </Button>
         </DialogClose>
         <Button
@@ -223,7 +217,7 @@ export function ParcoursChangementApplication({ onTermine }: { onTermine: () => 
           loading={enCours}
           disabled={code.length !== 6 || enCours}
         >
-          {nouvelle ? "Enregistrer la nouvelle application" : "Continuer"}
+          {nouvelle ? t("securite.monCompte.application.enregistrerNouvelle") : t("commun.continuer")}
         </Button>
       </DialogFooter>
     </form>

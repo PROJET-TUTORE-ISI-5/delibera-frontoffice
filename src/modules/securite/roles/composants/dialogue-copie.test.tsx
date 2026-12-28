@@ -22,11 +22,12 @@ beforeEach(() => dupliquerRole.mockReset());
 
 describe("valeursCopie", () => {
   it("propose un code et un libellé dérivés de l'original, aux longueurs de l'API", () => {
-    expect(valeursCopie(AUDITEUR)).toEqual({
+    expect(valeursCopie(AUDITEUR, "Copie de Auditeur")).toEqual({
       code: "AUDITEUR_COPIE",
       libelle: "Copie de Auditeur",
     });
-    expect(valeursCopie({ code: "X".repeat(40), libelle: "L" }).code).toHaveLength(40);
+    expect(valeursCopie({ code: "X".repeat(40), libelle: "L" }, "Copie de L").code).toHaveLength(40);
+    expect(valeursCopie(AUDITEUR, "C".repeat(120)).libelle).toHaveLength(100);
   });
 });
 

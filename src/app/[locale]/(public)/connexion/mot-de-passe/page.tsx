@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
@@ -7,7 +8,9 @@ import { ROUTES, valeurParametre } from "@/lib/routes";
 import { EcranChangementImpose } from "@/modules/securite/composants/ecran-changement-impose";
 import { lireEtapeEnCours } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Changez votre mot de passe" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("securite.titres"))("impose") };
+}
 
 /**
  * CU00 – étape CHANGEMENT_MOT_DE_PASSE : mot de passe provisoire à remplacer avant l'ouverture de

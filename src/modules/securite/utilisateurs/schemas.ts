@@ -14,33 +14,33 @@ export const schemaAffectation = z
      * Pas `id` : useFieldArray réserve ce nom à la clé de chaque ligne.
      */
     affectationId: z.string(),
-    roleId: z.string().min(1, { error: "Choisissez un rôle." }),
+    roleId: z.string().min(1, { error: "validation.roleRequis" }),
     typePerimetre: z.enum(["ECOLE", "CYCLE", "NIVEAU"]),
     perimetreId: z.string(),
-    debut: z.string().regex(DATE_ISO, { error: "Date de début au format jj/mm/aaaa." }),
+    debut: z.string().regex(DATE_ISO, { error: "validation.debutFormat" }),
     fin: z.union([
       z.literal(""),
-      z.string().regex(DATE_ISO, { error: "Date de fin au format jj/mm/aaaa." }),
+      z.string().regex(DATE_ISO, { error: "validation.finFormat" }),
     ]),
   })
   .refine((a) => a.typePerimetre === "ECOLE" || a.perimetreId !== "", {
-    error: "Choisissez le cycle ou le niveau.",
+    error: "validation.perimetreRequis",
     path: ["perimetreId"],
   })
   .refine((a) => !a.fin || a.fin >= a.debut, {
-    error: "La fin doit suivre le début.",
+    error: "validation.finApresDebut",
     path: ["fin"],
   });
 
 export const schemaCompte = z.object({
-  prenom: z.string().trim().min(1, { error: "Saisissez le prénom." }).max(100),
-  nom: z.string().trim().min(1, { error: "Saisissez le nom." }).max(100),
+  prenom: z.string().trim().min(1, { error: "validation.prenomRequis" }).max(100),
+  nom: z.string().trim().min(1, { error: "validation.nomRequis" }).max(100),
   // Espaces et majuscules retirés avant le contrôle de format (copier-coller d'une adresse).
   email: z
     .string()
     .trim()
     .toLowerCase()
-    .pipe(z.email({ error: "Saisissez une adresse e-mail valide." })),
+    .pipe(z.email({ error: "validation.emailInvalide" })),
   affectations: z.array(schemaAffectation),
 });
 

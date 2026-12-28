@@ -3,8 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { getTranslations } from "next-intl/server";
+
+import { traduireMessage, type TraducteurLibre } from "@/i18n/cles";
 import { appelerApi } from "@/lib/api/serveur";
-import { estErreurApi } from "@/lib/api/probleme";
+import { estErreurApi, type ErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
 import { ROUTES } from "@/lib/routes";
 
@@ -32,23 +35,48 @@ import type { CompteDetail, DonneesCompte, DonneesIdentite, ResultatAction } fro
 
 /** Code de l'API quand l'adresse e-mail appartient déjà à un compte. */
 const EMAIL_DEJA_UTILISE = "EMAIL_DEJA_UTILISE";
-const MESSAGE_EMAIL_PRIS = "Cette adresse est déjà utilisée par un compte.";
-
 const identifiant = z.number().int().nonnegative();
 
-function echec(erreur: unknown): ResultatAction {
+/** Message de « securite.serveur », dans la langue de l'utilisateur (décision 0019). */
+async function texte(cle: string): Promise<string> {
+  return ((await getTranslations()) as unknown as TraducteurLibre)(
+    `securite.serveur.${cle}` as never,
+  );
+}
+
+/** Erreurs de validation, champ par champ (chemin complet), traduites. */
+async function erreursTraduites(issues: readonly z.core.$ZodIssue[]): Promise<Record<string, string>> {
+  const t = (await getTranslations()) as unknown as TraducteurLibre;
+  return Object.fromEntries(issues.map((i) => [i.path.join("."), traduireMessage(t, i.message)]));
+}
+
+/** Message d'une erreur de l'API : traduction de son code, sinon son détail. */
+async function messageApi(erreur: ErreurApi): Promise<string> {
+  const t = (await getTranslations()) as unknown as TraducteurLibre;
+  const cle = `erreursApi.codes.${erreur.code}`;
+  return erreur.code && t.has(cle as never) ? t(cle as never) : erreur.messageUtilisateur;
+}
+
+async function emailPris(): Promise<ResultatAction> {
+  const message = await texte("emailPris");
+  return { ok: false, message, erreurs: { email: message } };
+}
+
+async function introuvable(): Promise<ResultatAction> {
+  return { ok: false, message: await texte("compteIntrouvable") };
+}
+
+async function echec(erreur: unknown): Promise<ResultatAction> {
   if (estErreurApi(erreur)) {
-    if (erreur.code === EMAIL_DEJA_UTILISE) {
-      return { ok: false, message: MESSAGE_EMAIL_PRIS, erreurs: { email: MESSAGE_EMAIL_PRIS } };
-    }
-    return { ok: false, message: erreur.messageUtilisateur, erreurs: erreur.erreursParChamp };
+    if (erreur.code === EMAIL_DEJA_UTILISE) return emailPris();
+    return { ok: false, message: await messageApi(erreur), erreurs: erreur.erreursParChamp };
   }
-  return { ok: false, message: "Une erreur inattendue est survenue. Réessayez." };
+  return { ok: false, message: await texte("inattendue") };
 }
 
 /** Refus d'une affectation : le message de l'API, affiché aussi sous le champ de la ligne. */
-function echecAffectation(erreur: unknown, index: number): ResultatAction {
-  const resultat = echec(erreur);
+async function echecAffectation(erreur: unknown, index: number): Promise<ResultatAction> {
+  const resultat = await echec(erreur);
   if (resultat.ok || !estErreurApi(erreur)) return resultat;
   const champ = champRefuse(erreur.code);
   if (!champ) return resultat;
@@ -58,7 +86,6 @@ function echecAffectation(erreur: unknown, index: number): ResultatAction {
   };
 }
 
-const INTROUVABLE: ResultatAction = { ok: false, message: "Ce compte est introuvable." };
 
 /**
  * Création (id null) ou modification d'un compte et de ses rôles.
@@ -76,11 +103,11 @@ export async function enregistrerCompte(
   if (!lecture.success) {
     return {
       ok: false,
-      message: "Certaines informations sont invalides.",
-      erreurs: Object.fromEntries(lecture.error.issues.map((i) => [i.path.join("."), i.message])),
+      message: await texte("invalide"),
+      erreurs: await erreursTraduites(lecture.error.issues),
     };
   }
-  if (id !== null && !identifiant.safeParse(id).success) return INTROUVABLE;
+  if (id !== null && !identifiant.safeParse(id).success) return introuvable();
   const { prenom, nom, email, affectations } = lecture.data;
 
   if (id === null) {
@@ -93,7 +120,7 @@ export async function enregistrerCompte(
     try {
       if (config.sessionFictive) {
         if (!creerCompteFictif(donnees)) {
-          return { ok: false, message: MESSAGE_EMAIL_PRIS, erreurs: { email: MESSAGE_EMAIL_PRIS } };
+          return emailPris();
         }
       } else {
         await appelerApi("/utilisateurs", { methode: "POST", corps: donnees });
@@ -113,7 +140,7 @@ export async function enregistrerCompte(
   }));
 
   if (config.sessionFictive) {
-    if (!modifierCompteFictif(id, identite, demandees)) return INTROUVABLE;
+    if (!modifierCompteFictif(id, identite, demandees)) return introuvable();
     revalidatePath(ROUTES.utilisateurs);
     return { ok: true };
   }
@@ -151,7 +178,7 @@ type Operation =
   | "reinitialisation-double-authentification";
 
 async function operer(id: number, operation: Operation): Promise<ResultatAction> {
-  if (!identifiant.safeParse(id).success) return INTROUVABLE;
+  if (!identifiant.safeParse(id).success) return introuvable();
   try {
     if (config.sessionFictive) {
       const fait =
@@ -162,7 +189,7 @@ async function operer(id: number, operation: Operation): Promise<ResultatAction>
             : operation === "lien-activation"
               ? compteFictif(id)
               : reinitialiserDoubleAuthentificationFictive(id);
-      if (!fait) return INTROUVABLE;
+      if (!fait) return introuvable();
     } else {
       await appelerApi(`/utilisateurs/${id}/${operation}`, { methode: "POST" });
     }

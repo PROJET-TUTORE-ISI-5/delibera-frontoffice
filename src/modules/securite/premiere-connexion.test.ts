@@ -4,18 +4,11 @@ import { etapesPremiereConnexion, grouperCle } from "./premiere-connexion";
 
 describe("etapesPremiereConnexion", () => {
   it("compte trois étapes quand l'école exige la double authentification", () => {
-    expect(etapesPremiereConnexion(true).map((e) => e.title)).toEqual([
-      "Mot de passe",
-      "Vérification",
-      "Vos accès",
-    ]);
+    expect(etapesPremiereConnexion(true)).toEqual(["motDePasse", "verification", "vosAcces"]);
   });
 
   it("saute la vérification sinon", () => {
-    expect(etapesPremiereConnexion(false).map((e) => e.title)).toEqual([
-      "Mot de passe",
-      "Vos accès",
-    ]);
+    expect(etapesPremiereConnexion(false)).toEqual(["motDePasse", "vosAcces"]);
   });
 });
 

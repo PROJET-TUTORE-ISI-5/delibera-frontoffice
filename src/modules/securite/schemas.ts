@@ -1,43 +1,45 @@
 import { z } from "zod";
 
+import { cleMessage } from "@/i18n/cles";
+
 /**
  * Validation des formulaires du module M1, côté navigateur (confort) et côté Server Function
  * (sécurité). Les règles métier restent vérifiées par l'API : ces schémas n'en ajoutent pas.
+ * Les messages sont des clés du catalogue (« validation », décision 0018), traduites à l'affichage.
  */
 
 /** BNF05 : 10 caractères au minimum (valeur configurable côté API ; ce minimum n'est qu'un confort). */
 export const LONGUEUR_MIN_MOT_DE_PASSE = 10;
 
 export const schemaConnexion = z.object({
-  email: z.email({ error: "Saisissez une adresse e-mail valide." }).trim().toLowerCase(),
-  motDePasse: z.string().min(1, { error: "Saisissez votre mot de passe." }),
+  email: z.email({ error: "validation.emailInvalide" }).trim().toLowerCase(),
+  motDePasse: z.string().min(1, { error: "validation.motDePasseRequis" }),
 });
 export type DonneesConnexion = z.infer<typeof schemaConnexion>;
 
 export const schemaCode = z.object({
-  code: z.string().regex(/^\d{6}$/, { error: "Le code comporte 6 chiffres." }),
+  code: z.string().regex(/^\d{6}$/, { error: "validation.code6Chiffres" }),
 });
 
 export const schemaDemandeReinitialisation = z.object({
-  email: z.email({ error: "Saisissez une adresse e-mail valide." }).trim().toLowerCase(),
+  email: z.email({ error: "validation.emailInvalide" }).trim().toLowerCase(),
 });
 
 /**
  * Critères affichés sous le champ « Nouveau mot de passe » (maquettes « Nouveau mot de passe » et
  * « Première connexion – mot de passe »). [Proposition] à aligner sur la politique de l'API (BNF05).
+ * Libellés : « securite.motDePasse.criteres.<cle> » du catalogue.
  */
 export const CRITERES_MOT_DE_PASSE = [
   {
     cle: "longueur",
-    libelle: `${LONGUEUR_MIN_MOT_DE_PASSE} caractères au moins`,
     respecte: (m: string) => m.length >= LONGUEUR_MIN_MOT_DE_PASSE,
   },
   {
     cle: "casse",
-    libelle: "Une majuscule et une minuscule",
     respecte: (m: string) => /\p{Lu}/u.test(m) && /\p{Ll}/u.test(m),
   },
-  { cle: "chiffre", libelle: "Un chiffre", respecte: (m: string) => /\d/.test(m) },
+  { cle: "chiffre", respecte: (m: string) => /\d/.test(m) },
 ] as const;
 
 export type NiveauMotDePasse = "vide" | "faible" | "moyen" | "robuste";
@@ -67,7 +69,7 @@ export function evaluerMotDePasse(motDePasse: string): {
 
 /** « Mon compte » : mot de passe actuel, vérifié par l'API (PUT /moi/mot-de-passe). */
 export const schemaMotDePasseActuel = z.object({
-  motDePasseActuel: z.string().min(1, { error: "Saisissez votre mot de passe actuel." }),
+  motDePasseActuel: z.string().min(1, { error: "validation.motDePasseActuelRequis" }),
 });
 
 export const schemaNouveauMotDePasse = z
@@ -75,14 +77,14 @@ export const schemaNouveauMotDePasse = z
     motDePasse: z
       .string()
       .min(LONGUEUR_MIN_MOT_DE_PASSE, {
-        error: `Au moins ${LONGUEUR_MIN_MOT_DE_PASSE} caractères.`,
+        error: cleMessage("validation.auMoinsCaracteres", { min: LONGUEUR_MIN_MOT_DE_PASSE }),
       })
       .refine((m) => CRITERES_MOT_DE_PASSE.every((c) => c.respecte(m)), {
-        error: "Le mot de passe doit contenir une majuscule, une minuscule et un chiffre.",
+        error: "validation.motDePasseCriteres",
       }),
     confirmation: z.string(),
   })
   .refine((d) => d.motDePasse === d.confirmation, {
-    error: "Les deux mots de passe ne correspondent pas.",
+    error: "validation.motsDePasseDifferents",
     path: ["confirmation"],
   });

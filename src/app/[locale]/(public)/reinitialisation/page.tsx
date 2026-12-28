@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,7 +9,9 @@ import {
   EcranNouveauMotDePasse,
 } from "@/modules/securite/composants/ecrans-mot-de-passe";
 
-export const metadata: Metadata = { title: "Nouveau mot de passe" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("securite.titres"))("reinitialisation") };
+}
 
 /**
  * CU18 – Réinitialiser son mot de passe avec le lien reçu (30 min, usage unique).

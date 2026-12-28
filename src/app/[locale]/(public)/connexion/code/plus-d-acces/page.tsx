@@ -1,6 +1,8 @@
 import { KeyRound } from "lucide-react";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -9,7 +11,9 @@ import { ROUTES } from "@/lib/routes";
 import { EnTeteEcran, LienRetour } from "@/modules/securite/composants/elements";
 import { lireEtapeEnCours } from "@/modules/securite/serveur";
 
-export const metadata: Metadata = { title: "Plus d’accès à votre application" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("securite.titres"))("plusDAcces") };
+}
 
 /**
  * CU00 – l'application d'authentification est perdue (maquette « Double authentification – plus
@@ -17,39 +21,38 @@ export const metadata: Metadata = { title: "Plus d’accès à votre application
  * authentification (CU12).
  */
 export default function PagePlusDAcces() {
+  const t = useTranslations("securite.plusDAcces");
   return (
     <div className="flex flex-col gap-5">
       <EnTeteEcran
-        titre="Plus d’accès à votre application ?"
+        titre={t("titre")}
         icone={<KeyRound />}
         ton="avertissement"
       >
-        <p>
-          Sans votre application d’authentification, la connexion ne peut pas aboutir. Pour votre
-          sécurité, seul l’administrateur de votre école peut réinitialiser la double
-          authentification.
-        </p>
+        <p>{t("introduction")}</p>
       </EnTeteEcran>
       <Alert variant="info">
-        <AlertTitle>Comment retrouver l’accès ?</AlertTitle>
+        <AlertTitle>{t("commentTitre")}</AlertTitle>
         <AlertDescription>
-          Contactez l’administrateur{" "}
-          <Suspense fallback="de votre école">
-            <NomEcole />
+          <Suspense fallback={t("comment", { ecole: "", aEcole: "non" })}>
+            <CommentRetrouver />
           </Suspense>
-          . Après avoir vérifié votre identité, il réinitialise votre double authentification : à la
-          connexion suivante, vous scannerez un nouveau QR code.
         </AlertDescription>
       </Alert>
       <Link href={ROUTES.codeConnexion} className={buttonVariants({ variant: "secondary" })}>
-        ← Retour au code de vérification
+        {t("retourCode")}
       </Link>
       <LienRetour />
     </div>
   );
 }
 
-async function NomEcole() {
-  const etape = await lireEtapeEnCours("CODE_TOTP");
-  return etape?.titulaire?.ecole ? `de ${etape.titulaire.ecole.code}` : "de votre école";
+/** Explication avec le sigle de l'école quand l'étape en cours le donne. */
+async function CommentRetrouver() {
+  const [etape, t] = await Promise.all([
+    lireEtapeEnCours("CODE_TOTP"),
+    getTranslations("securite.plusDAcces"),
+  ]);
+  const ecole = etape?.titulaire?.ecole?.code ?? "";
+  return t("comment", { ecole, aEcole: ecole ? "oui" : "non" });
 }

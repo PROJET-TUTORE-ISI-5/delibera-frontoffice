@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { valeurParametre } from "@/lib/routes";
 
 import { FinGoogle } from "./fin-google";
 
-export const metadata: Metadata = { title: "Connexion avec Google" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("securite.titres"))("google") };
+}
 
 /** CU00 – dernière étape de la connexion avec Google (fenêtre séparée). */
 export default function PageFinGoogle({

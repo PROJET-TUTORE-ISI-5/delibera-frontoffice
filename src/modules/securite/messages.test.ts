@@ -1,6 +1,17 @@
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
-import { messageCodeIncorrect, messageMotDePasseNonConforme } from "./messages";
+import type { TraducteurLibre } from "@/i18n/cles";
+import fr from "@/messages/fr.json";
+
+import {
+  messageCodeIncorrect as codeIncorrect,
+  messageMotDePasseNonConforme as nonConforme,
+} from "./messages";
+
+const t = createTranslator({ locale: "fr", messages: fr }) as unknown as TraducteurLibre;
+const messageMotDePasseNonConforme = (regles: unknown) => nonConforme(t, regles);
+const messageCodeIncorrect = (tentatives: unknown) => codeIncorrect(t, tentatives);
 
 describe("messageMotDePasseNonConforme", () => {
   it("cite les règles non respectées renvoyées par l'API", () => {

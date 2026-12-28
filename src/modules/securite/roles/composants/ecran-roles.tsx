@@ -2,6 +2,7 @@
 
 import { Plus, ShieldCheck } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 
 import {
@@ -14,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { toast } from "@/components/ui/toast";
+import type { TraducteurLibre } from "@/i18n/cles";
 import { cn } from "@/lib/utils";
 
 import { Confirmation } from "../../utilisateurs/composants/confirmation";
@@ -42,6 +44,8 @@ export function EcranRoles({
   roleInitial?: string;
   codeEcole?: string;
 }) {
+  const t = useTranslations();
+  const libre = t as unknown as TraducteurLibre;
   const router = useRouter();
   const chemin = usePathname();
   const tries = useMemo(() => trierRoles(roles), [roles]);
@@ -92,18 +96,15 @@ export function EcranRoles({
       executer(
         () => modifierRole(role.id, { libelle, permissions: accordees }),
         () => ({
-          titre: `Rôle « ${libelle} » enregistré`,
-          description: "Les comptes qui le portent ont ces permissions dès leur prochaine action.",
+          titre: t("securite.roles.enregistre", { libelle }),
+          description: t("securite.roles.enregistreDetail"),
         }),
       );
       return;
     }
     executer(
       () => creerRole({ code: valeurs.code ?? "", libelle, permissions: accordees }),
-      () => ({
-        titre: `Rôle « ${libelle} » créé`,
-        description: "Vous pouvez maintenant l’attribuer depuis l’écran Utilisateurs.",
-      }),
+      () => ({ titre: t("securite.roles.cree", { libelle }), description: t("securite.roles.creeDetail") }),
       (cree) => (cree !== undefined ? choisir(cree) : undefined),
     );
   }
@@ -113,7 +114,7 @@ export function EcranRoles({
     const { id, libelle } = aSupprimer;
     executer(
       () => supprimerRole(id),
-      () => ({ titre: `Rôle « ${libelle} » supprimé` }),
+      () => ({ titre: t("securite.roles.supprime", { libelle }) }),
       () => {
         setASupprimer(null);
         const suivant = tries.find((r) => r.id !== id);
@@ -140,33 +141,33 @@ export function EcranRoles({
                   <BreadcrumbSeparator />
                 </>
               ) : null}
-              <BreadcrumbItem>Administration</BreadcrumbItem>
+              <BreadcrumbItem>{t("securite.roles.administration")}</BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>Rôles et permissions</BreadcrumbPage>
+                <BreadcrumbPage>{t("securite.roles.titre")}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
         }
-        title="Rôles et permissions"
-        description="Un rôle regroupe des permissions ; les rôles prédéfinis ne sont pas modifiables"
+        title={t("securite.roles.titre")}
+        description={t("securite.roles.description")}
         actions={
           <Button variant="secondary" onClick={() => choisir("nouveau")} disabled={enCours}>
             <Plus />
-            Nouveau rôle
+            {t("securite.roles.nouveau")}
           </Button>
         }
       />
 
       <div className="grid items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-3">
-          <nav aria-label="Rôles de l’école">
+          <nav aria-label={t("securite.roles.listeRoles")}>
             <ul className="flex flex-col gap-2">
               {tries.map((r) => (
                 <li key={r.id}>
                   <CarteRole
                     libelle={r.libelle}
-                    resume={resumeRole(r)}
+                    resume={resumeRole(libre, r)}
                     active={r.id === selection}
                     onClick={() => choisir(r.id)}
                   />
@@ -174,14 +175,17 @@ export function EcranRoles({
               ))}
               {selection === "nouveau" ? (
                 <li>
-                  <CarteRole libelle="Nouveau rôle" resume="Personnalisé · non enregistré" active />
+                  <CarteRole
+                    libelle={t("securite.roles.nouveau")}
+                    resume={t("securite.roles.nouveauResume")}
+                    active
+                  />
                 </li>
               ) : null}
             </ul>
           </nav>
           <p className="text-xs leading-4 text-fg-tertiary">
-            Membre et président du jury ne sont pas des rôles : ils sont attribués pour une
-            délibération dans la composition de son jury.
+            {t("securite.roles.jury")}
           </p>
         </div>
 
@@ -203,9 +207,9 @@ export function EcranRoles({
           enCours={enCours}
           onAnnuler={() => setASupprimer(null)}
           onConfirmer={confirmerSuppression}
-          titre={`Supprimer le rôle « ${aSupprimer.libelle} » ?`}
-          description="Le rôle disparaîtra de la liste des rôles attribuables. La suppression est refusée tant qu’un compte le porte, même par une affectation échue ; elle est inscrite au journal d’audit."
-          libelleAction="Supprimer le rôle"
+          titre={t("securite.roles.supprimerTitre", { libelle: aSupprimer.libelle })}
+          description={t("securite.roles.supprimerDetail")}
+          libelleAction={t("securite.roles.supprimer")}
         />
       ) : null}
 
