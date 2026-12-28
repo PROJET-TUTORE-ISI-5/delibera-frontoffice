@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { texte as traduire, traducteur } from "@/test/langue";
+
 import {
   actionEcole,
   compterParStatut,
@@ -59,16 +61,18 @@ describe("compterParStatut", () => {
 
 describe("detailComptes", () => {
   it("détaille les comptes par état, avec les accords", () => {
-    expect(detailComptes({ actifs: 42, enAttenteActivation: 3, desactives: 1, total: 46 })).toBe(
-      "42 actifs, 3 en attente d’activation, 1 désactivé",
-    );
+    expect(
+      traduire(detailComptes({ actifs: 42, enAttenteActivation: 3, desactives: 1, total: 46 })),
+    ).toBe("42 actifs, 3 en attente d’activation, 1 désactivé");
   });
 });
 
 describe("actionEcole et derniereSuspension", () => {
   it("donne un libellé lisible même à une action inconnue", () => {
-    expect(actionEcole("ECOLE_SUSPENDUE")).toEqual({ libelle: "École suspendue", ton: "warning" });
-    expect(actionEcole("ACTION_FUTURE")).toEqual({ libelle: "Action sur l’école", ton: "neutral" });
+    expect(actionEcole("ECOLE_SUSPENDUE").ton).toBe("warning");
+    expect(traduire(actionEcole("ECOLE_SUSPENDUE").libelle)).toBe("École suspendue");
+    expect(traduire(actionEcole("ACTION_FUTURE").libelle)).toBe("Action sur l’école");
+    expect(traduire(actionEcole("ACTION_FUTURE").libelle, "en")).toBe("Action on the school");
   });
 
   it("retient la suspension la plus récente (l'historique va du plus récent au plus ancien)", () => {
@@ -94,6 +98,10 @@ describe("mois du tableau de bord", () => {
     expect(periodeMois(["2025-12", "2026-05"])).toBe("décembre 2025 à mai 2026");
     expect(periodeMois(["2026-07"])).toBe("juillet 2026");
     expect(periodeMois([])).toBe("");
+    expect(periodeMois(["2025-12", "2026-05"], "en", traducteur("en"))).toBe(
+      "December 2025 to May 2026",
+    );
+    expect(moisCourt("2026-07", "en")).toBe("Jul");
   });
 });
 
@@ -102,10 +110,12 @@ describe("formaterVolume et part", () => {
     expect(texte(formaterVolume(0))).toBe("0 o");
     expect(texte(formaterVolume(14 * 1024))).toBe("14 Ko");
     expect(texte(formaterVolume(1.5 * 1024 ** 3))).toBe("1,5 Go");
+    expect(formaterVolume(1.5 * 1024 ** 3, "en")).toBe("1.5 GB");
   });
 
   it("donne une part en pourcentage, et un tiret sans total", () => {
     expect(texte(part(27, 58))).toBe("46,6 %");
+    expect(part(27, 58, "en")).toBe("46.6%");
     expect(part(3, 0)).toBe("—");
   });
 });

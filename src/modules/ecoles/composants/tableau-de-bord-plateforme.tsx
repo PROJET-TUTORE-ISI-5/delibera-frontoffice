@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { useLocale, useTranslations } from "next-intl";
+import { useTraducteurLibre } from "@/i18n/texte";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -54,27 +56,31 @@ const COULEURS = [
 ];
 const COULEUR_SUSPENDUE = "var(--color-chart-2)";
 
-const NOMBRE = new Intl.NumberFormat("fr-FR");
-const pluriel = (n: number, singulier: string, plurielMot = `${singulier}s`) =>
+const pluriel = (n: number, singulier: string, plurielMot: string) =>
   n > 1 ? plurielMot : singulier;
 
-function seriesGraphique(ecoles: readonly UtilisationEcole[]): ChartConfig {
+type T = ReturnType<typeof useTranslations<"ecoles.ecrans">>;
+
+function seriesGraphique(t: T, ecoles: readonly UtilisationEcole[]): ChartConfig {
   let rang = 0;
   return Object.fromEntries(
     ecoles.map((e) => {
       const suspendue = e.statut === "SUSPENDUE";
       const color = suspendue ? COULEUR_SUSPENDUE : COULEURS[rang++ % COULEURS.length];
-      return [cleSerie(e), { label: suspendue ? `${e.code} (suspendue)` : e.code, color }];
+      return [
+        cleSerie(e),
+        { label: suspendue ? t("serieSuspendue", { code: e.code }) : e.code, color },
+      ];
     }),
   );
 }
 
-function codes(ecoles: readonly UtilisationEcole[]): string {
-  if (ecoles.length === 0) return "Aucune";
+function codes(t: T, ecoles: readonly UtilisationEcole[]): string {
+  if (ecoles.length === 0) return t("aucune");
   const premiers = ecoles.slice(0, 4).map((e) => e.code);
   const reste = ecoles.length - premiers.length;
   return reste > 0
-    ? `${premiers.join(" · ")} et ${reste} autre${reste > 1 ? "s" : ""}`
+    ? t("codesEtAutres", { codes: premiers.join(" · "), n: reste })
     : premiers.join(" · ");
 }
 
@@ -84,10 +90,14 @@ function codes(ecoles: readonly UtilisationEcole[]): string {
  * école. Des volumes seulement : ni note, ni décision, ni identité d'étudiant (BNF13).
  */
 export function TableauDeBordPlateforme({ utilisation }: { utilisation: UtilisationPlateforme }) {
+  const tl = useTraducteurLibre();
+  const t = useTranslations("ecoles.ecrans");
+  const langue = useLocale();
+  const NOMBRE = new Intl.NumberFormat(langue);
   const router = useRouter();
   const [creation, setCreation] = useState(false);
   const synthese = useMemo(() => syntheseUtilisation(utilisation), [utilisation]);
-  const series = useMemo(() => seriesGraphique(utilisation.ecoles), [utilisation.ecoles]);
+  const series = useMemo(() => seriesGraphique(t, utilisation.ecoles), [t, utilisation.ecoles]);
   const lignes = useMemo(() => lignesConnexions(utilisation), [utilisation]);
   const parComptes = useMemo(() => ecolesParComptes(utilisation), [utilisation]);
   const actives = utilisation.ecoles.filter((e) => e.statut === "ACTIVE");
@@ -100,20 +110,20 @@ export function TableauDeBordPlateforme({ utilisation }: { utilisation: Utilisat
         breadcrumb={
           <Breadcrumb>
             <BreadcrumbList>
-              <BreadcrumbItem>Plateforme</BreadcrumbItem>
+              <BreadcrumbItem>{t("plateforme")}</BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>Tableau de bord</BreadcrumbPage>
+                <BreadcrumbPage>{t("tableauBord")}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
         }
-        title="Tableau de bord"
-        description="Écoles clientes de Délibéra · état et utilisation, sans aucune donnée académique"
+        title={t("tableauBord")}
+        description={t("ecolesClientesDeliberaEtat")}
         actions={
           <Button variant="primary" onClick={() => setCreation(true)}>
             <Plus />
-            Nouvelle école
+            {t("nouvelleEcole")}
           </Button>
         }
       />
@@ -122,23 +132,26 @@ export function TableauDeBordPlateforme({ utilisation }: { utilisation: Utilisat
         <StatCard
           tone="success"
           value={NOMBRE.format(synthese.actives)}
-          label={pluriel(synthese.actives, "École active", "Écoles actives")}
-          hint={codes(actives)}
+          label={pluriel(synthese.actives, t("ecoleActive"), t("ecolesActives"))}
+          hint={codes(t, actives)}
         />
         <StatCard
           tone="warning"
           value={NOMBRE.format(synthese.suspendues)}
-          label={pluriel(synthese.suspendues, "École suspendue", "Écoles suspendues")}
-          hint={codes(suspendues)}
+          label={pluriel(synthese.suspendues, t("ecoleSuspendue2"), t("ecolesSuspendues"))}
+          hint={codes(t, suspendues)}
         />
         <StatCard
           tone="brand"
           value={NOMBRE.format(synthese.comptes)}
-          label={pluriel(synthese.comptes, "Compte")}
+          label={t("libelleComptes", { n: synthese.comptes })}
           hint={
             synthese.comptesSuspendues > 0
-              ? `dont ${NOMBRE.format(synthese.comptesSuspendues)} dans ${suspendues.length > 1 ? "les écoles suspendues" : "l’école suspendue"}`
-              : "tous rôles confondus"
+              ? t("dontDans", {
+                  n: NOMBRE.format(synthese.comptesSuspendues),
+                  ou: suspendues.length > 1 ? t("ecolesSuspendues2") : t("ecoleSuspendue3"),
+                })
+              : t("tousRolesConfondus")
           }
         />
         <StatCard
@@ -146,20 +159,19 @@ export function TableauDeBordPlateforme({ utilisation }: { utilisation: Utilisat
           value={NOMBRE.format(synthese.deliberationsEnCours)}
           label={pluriel(
             synthese.deliberationsEnCours,
-            "Délibération en cours",
-            "Délibérations en cours",
+            t("deliberationCours"),
+            t("deliberationsCours"),
           )}
-          hint="toutes écoles"
+          hint={t("toutesEcolesMin")}
         />
       </div>
 
       <Alert variant="info" role="note">
-        <AlertTitle>Aucune donnée académique</AlertTitle>
+        <AlertTitle>{t("aucuneDonneeAcademique")}</AlertTitle>
         <AlertDescription>
-          La console ne montre ni notes, ni décisions, ni dossiers d’étudiants : seulement l’état
-          des écoles clientes et leur utilisation.
+          {t("consoleMontreNiNotes")}
           {utilisation.sourcesEnAttente.length > 0
-            ? ` Pas encore disponibles, comptés à 0 : ${utilisation.sourcesEnAttente.join(", ")}.`
+            ? ` ${t("sourcesEnAttente", { sources: utilisation.sourcesEnAttente.join(", ") })}`
             : null}
         </AlertDescription>
       </Alert>
@@ -167,15 +179,17 @@ export function TableauDeBordPlateforme({ utilisation }: { utilisation: Utilisat
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader>
-            <CardTitle>Connexions réussies par mois</CardTitle>
-            <CardDescription>Toutes écoles, {periodeMois(utilisation.mois)}</CardDescription>
+            <CardTitle>{t("connexionsReussiesMois")}</CardTitle>
+            <CardDescription>
+              {t("toutesEcoles", { periodeMois: periodeMois(utilisation.mois, langue, tl) })}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {utilisation.ecoles.length === 0 ? (
               <EmptyState
                 icon={<Building2 />}
-                title="Aucune école cliente"
-                description="Les connexions apparaîtront ici dès la première école créée."
+                title={t("aucuneEcoleCliente")}
+                description={t("connexionsApparaitrontIciPremiere")}
               />
             ) : (
               <>
@@ -203,13 +217,13 @@ export function TableauDeBordPlateforme({ utilisation }: { utilisation: Utilisat
                   </BarChart>
                 </ChartContainer>
                 <table className="sr-only">
-                  <caption>Connexions réussies par mois et par école</caption>
+                  <caption>{t("connexionsReussiesMoisEcole")}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">École</th>
+                      <th scope="col">{t("ecole")}</th>
                       {utilisation.mois.map((m) => (
                         <th key={m} scope="col">
-                          {moisCourt(m)}
+                          {moisCourt(m, langue)}
                         </th>
                       ))}
                     </tr>
@@ -232,15 +246,17 @@ export function TableauDeBordPlateforme({ utilisation }: { utilisation: Utilisat
 
         <Card>
           <CardHeader>
-            <CardTitle>Comptes par école</CardTitle>
+            <CardTitle>{t("comptesEcole")}</CardTitle>
             <CardDescription>
-              {NOMBRE.format(synthese.comptes)} {pluriel(synthese.comptes, "compte")}, tous rôles
-              confondus
+              {t("comptesTousRoles", {
+                nombre: NOMBRE.format(synthese.comptes),
+                n: synthese.comptes,
+              })}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {parComptes.length === 0 ? (
-              <p className="text-sm text-fg-tertiary">Aucune école cliente.</p>
+              <p className="text-sm text-fg-tertiary">{t("aucuneEcoleCliente2")}</p>
             ) : (
               <ul className="flex flex-col gap-4">
                 {parComptes.map((e) => {
@@ -257,19 +273,19 @@ export function TableauDeBordPlateforme({ utilisation }: { utilisation: Utilisat
                             suspendue ? "text-fg-tertiary" : "text-fg-primary",
                           )}
                         >
-                          {e.nom} ({e.code}){suspendue ? " · suspendue" : ""}
+                          {e.nom} ({e.code}){suspendue ? t("suspendueSuffixe") : ""}
                         </Link>
                         <span className="font-medium text-fg-primary tabular-nums">
                           {NOMBRE.format(e.comptes.total)}
                         </span>
                         <span className="w-14 text-right text-fg-tertiary tabular-nums">
-                          {part(e.comptes.total, synthese.comptes)}
+                          {part(e.comptes.total, synthese.comptes, langue)}
                         </span>
                       </div>
                       <Progress
                         value={valeur}
                         tone={suspendue ? "warning" : "brand"}
-                        aria-label={`Part des comptes de ${e.nom}`}
+                        aria-label={t("partComptes", { nom: e.nom })}
                       />
                     </li>
                   );
@@ -278,11 +294,12 @@ export function TableauDeBordPlateforme({ utilisation }: { utilisation: Utilisat
             )}
             {synthese.comptesSuspendues > 0 ? (
               <p className="text-xs text-fg-tertiary">
-                Les comptes{" "}
-                {suspendues.length > 1
-                  ? "des écoles suspendues"
-                  : `de l’école ${suspendues[0]?.code ?? "suspendue"}`}{" "}
-                sont conservés, mais ne peuvent plus se connecter tant que la suspension dure.
+                {t("comptesConserves", {
+                  de:
+                    suspendues.length > 1
+                      ? t("ecolesSuspendues3")
+                      : t("deLEcole", { code: suspendues[0]?.code ?? "" }),
+                })}
               </p>
             ) : null}
           </CardContent>

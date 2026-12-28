@@ -1,5 +1,7 @@
 import { SearchX } from "lucide-react";
 import type { Metadata } from "next";
+import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -12,7 +14,9 @@ import { ROUTES } from "@/lib/routes";
 import { FicheEcole } from "@/modules/ecoles/composants/fiche-ecole";
 import { lireFicheEcole } from "@/modules/ecoles/serveur";
 
-export const metadata: Metadata = { title: "Fiche d'une école" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("ecoles.pages"))("titres.fiche") };
+}
 
 /**
  * M2 – CU15 : fiche d'une école cliente (SPEC.md du module ecoles). Réservé à l'administrateur
@@ -39,14 +43,15 @@ async function Fiche({ params }: Pick<PageProps<"/[locale]/plateforme/ecoles/[id
 }
 
 function EcoleIntrouvable() {
+  const t = useTranslations("ecoles.pages");
   return (
     <EmptyState
       icon={<SearchX />}
-      title="École introuvable"
-      description="Cette école n’existe pas ou plus sur la plateforme."
+      title={t("introuvable")}
+      description={t("introuvableDetail")}
       action={
         <Link href={ROUTES.ecoles} className={buttonVariants({ variant: "secondary" })}>
-          Retour aux écoles clientes
+          {t("retourEcoles")}
         </Link>
       }
     />

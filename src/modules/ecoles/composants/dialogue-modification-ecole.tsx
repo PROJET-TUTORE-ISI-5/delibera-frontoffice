@@ -4,6 +4,7 @@ import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { useMemo, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,7 @@ export function DialogueModificationEcole({
   ecole: Ecole;
   onFermer: () => void;
 }) {
+  const t = useTranslations("ecoles.ecrans");
   const [enCours, demarrer] = useTransition();
   const initiales: Sortie = {
     nom: ecole.nom,
@@ -79,8 +81,8 @@ export function DialogueModificationEcole({
         formulaire.setError("root", { message: resultat.message });
         return;
       }
-      toast.success(`École « ${valeurs.nom} » modifiée`, {
-        description: "La modification est inscrite au journal d’audit.",
+      toast.success(t("ecoleModifiee", { nom: valeurs.nom }), {
+        description: t("modificationInscriteJournalAudit"),
       });
       onFermer();
     });
@@ -92,11 +94,8 @@ export function DialogueModificationEcole({
     <Dialog open onOpenChange={(ouvert) => !ouvert && !enCours && onFermer()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Modifier l’école {ecole.sigle}</DialogTitle>
-          <DialogDescription>
-            Le code ({ecole.code}) et le sigle restent fixés ; l’administrateur de l’école peut
-            changer le sigle depuis ses paramètres.
-          </DialogDescription>
+          <DialogTitle>{t("modifierEcole", { sigle: ecole.sigle })}</DialogTitle>
+          <DialogDescription>{t("codeSigleFixes", { code: ecole.code })}</DialogDescription>
         </DialogHeader>
 
         <Form {...formulaire}>
@@ -115,7 +114,7 @@ export function DialogueModificationEcole({
               name="nom"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Nom de l’école</FormLabel>
+                  <FormLabel required>{t("nomEcole")}</FormLabel>
                   <FormControl>
                     <Input autoComplete="off" autoFocus maxLength={150} {...field} />
                   </FormControl>
@@ -128,19 +127,17 @@ export function DialogueModificationEcole({
               name="fuseauHoraire"
               render={({ field, fieldState }) => (
                 <FormItem>
-                  <FormLabel required>Fuseau horaire</FormLabel>
+                  <FormLabel required>{t("fuseauHoraire")}</FormLabel>
                   <FormControl>
                     <Combobox
                       options={fuseaux}
                       value={field.value}
                       onValueChange={field.onChange}
-                      searchPlaceholder="Rechercher un fuseau…"
+                      searchPlaceholder={t("rechercherFuseau")}
                       aria-invalid={fieldState.invalid}
                     />
                   </FormControl>
-                  <FormDescription>
-                    Il s’applique aux horodatages, au journal d’audit et aux PV de l’école.
-                  </FormDescription>
+                  <FormDescription>{t("ilAppliqueHorodatagesJournal")}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -151,11 +148,8 @@ export function DialogueModificationEcole({
               render={({ field }) => (
                 <FormItem className="flex flex-row items-center justify-between gap-3 rounded-(--radius-row) border border-border-subtle p-3">
                   <div className="flex flex-col gap-0.5">
-                    <FormLabel>Double authentification</FormLabel>
-                    <FormDescription>
-                      Le code est demandé dès la prochaine connexion de chaque compte ; les sessions
-                      ouvertes ne sont pas fermées.
-                    </FormDescription>
+                    <FormLabel>{t("doubleAuthentification")}</FormLabel>
+                    <FormDescription>{t("codeDemandeProchaine")}</FormDescription>
                   </div>
                   <FormControl>
                     <Switch checked={field.value} onCheckedChange={field.onChange} />
@@ -165,10 +159,10 @@ export function DialogueModificationEcole({
             />
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={onFermer} disabled={enCours}>
-                Annuler
+                {t("annuler")}
               </Button>
               <Button type="submit" variant="primary" loading={enCours}>
-                Enregistrer
+                {t("enregistrer")}
               </Button>
             </DialogFooter>
           </form>

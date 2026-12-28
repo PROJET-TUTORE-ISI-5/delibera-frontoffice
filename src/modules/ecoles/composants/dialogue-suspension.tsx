@@ -4,6 +4,7 @@ import { useResolveurZod } from "@/i18n/resolveur-zod";
 import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
+import { useTranslations } from "next-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ type Sortie = z.output<typeof schemaSuspension>;
  * d'audit. Reste ouverte pendant l'envoi.
  */
 export function DialogueSuspension({ ecole, onFermer }: { ecole: Ecole; onFermer: () => void }) {
+  const t = useTranslations("ecoles.ecrans");
   const [enCours, demarrer] = useTransition();
   const formulaire = useForm<ValeursSuspension, unknown, Sortie>({
     resolver: useResolveurZod(schemaSuspension),
@@ -53,8 +55,8 @@ export function DialogueSuspension({ ecole, onFermer }: { ecole: Ecole; onFermer
         formulaire.setError("root", { message: resultat.message });
         return;
       }
-      toast.success(`École « ${ecole.nom} » suspendue`, {
-        description: "Ses comptes ne peuvent plus se connecter. Ses données sont conservées.",
+      toast.success(t("ecoleSuspendue", { nom: ecole.nom }), {
+        description: t("sesComptesPeuventPlus"),
       });
       onFermer();
     });
@@ -66,11 +68,8 @@ export function DialogueSuspension({ ecole, onFermer }: { ecole: Ecole; onFermer
     <Dialog open onOpenChange={(ouvert) => !ouvert && !enCours && onFermer()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Suspendre l’école {ecole.sigle} ?</DialogTitle>
-          <DialogDescription>
-            Ses comptes ne pourront plus se connecter et leurs sessions ouvertes seront fermées
-            aussitôt. Ses données sont conservées ; vous pourrez la réactiver.
-          </DialogDescription>
+          <DialogTitle>{t("suspendreEcole2", { sigle: ecole.sigle })}</DialogTitle>
+          <DialogDescription>{t("suspensionDetail")}</DialogDescription>
         </DialogHeader>
 
         <Form {...formulaire}>
@@ -89,7 +88,7 @@ export function DialogueSuspension({ ecole, onFermer }: { ecole: Ecole; onFermer
               name="motif"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Motif</FormLabel>
+                  <FormLabel required>{t("motif")}</FormLabel>
                   <FormControl>
                     <Textarea rows={3} maxLength={500} autoFocus {...field} />
                   </FormControl>
@@ -99,10 +98,10 @@ export function DialogueSuspension({ ecole, onFermer }: { ecole: Ecole; onFermer
             />
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={onFermer} disabled={enCours}>
-                Annuler
+                {t("annuler")}
               </Button>
               <Button type="submit" variant="destructive" loading={enCours}>
-                Suspendre l’école
+                {t("suspendreEcole")}
               </Button>
             </DialogFooter>
           </form>

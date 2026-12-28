@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { appelerApi } from "@/lib/api/serveur";
 import { estErreurApi } from "@/lib/api/probleme";
+import { traduireResultat } from "@/i18n/serveur";
 import { config } from "@/lib/config";
 import { routeFicheEcole, ROUTES } from "@/lib/routes";
 
@@ -35,15 +36,15 @@ import type { Ecole, ModifierEcoleRequete, ParametrerEcoleRequete, ResultatEcole
  */
 
 const MESSAGES = {
-  code: "Ce code est déjà utilisé par une autre école.",
-  email: "Cette adresse est déjà utilisée par un compte.",
-  nom: "Saisissez le nom de l’école.",
-  sigle: "Le sigle compte de 2 à 12 caractères.",
-  fuseau: "Ce fuseau horaire est inconnu.",
-  motif: "Saisissez le motif de la suspension.",
+  code: "ecoles.serveur.codeDejaUtiliseAutre",
+  email: "ecoles.serveur.adresseDejaUtiliseeCompte",
+  nom: "ecoles.serveur.saisissezNomEcole",
+  sigle: "ecoles.serveur.sigleCompte212",
+  fuseau: "ecoles.serveur.fuseauHoraireInconnu",
+  motif: "ecoles.serveur.saisissezMotifSuspension",
 };
 
-const INTROUVABLE: ResultatEcole = { ok: false, message: "Cette école est introuvable." };
+const INTROUVABLE: ResultatEcole = { ok: false, message: "ecoles.serveur.ecoleIntrouvable" };
 
 function surChamp(champ: string, message: string): ResultatEcole {
   return { ok: false, message, erreurs: { [champ]: message } };
@@ -52,7 +53,7 @@ function surChamp(champ: string, message: string): ResultatEcole {
 function invalide(erreur: z.ZodError): ResultatEcole {
   return {
     ok: false,
-    message: "Certaines informations sont invalides.",
+    message: "ecoles.serveur.certainesInformationsInvalides",
     erreurs: Object.fromEntries(erreur.issues.map((i) => [i.path.join("."), i.message])),
   };
 }
@@ -60,7 +61,7 @@ function invalide(erreur: z.ZodError): ResultatEcole {
 /** Codes d'erreur de l'API (README du module ecole de delibera-core-api). */
 function echec(erreur: unknown): ResultatEcole {
   if (!estErreurApi(erreur)) {
-    return { ok: false, message: "Une erreur inattendue est survenue. Réessayez." };
+    return { ok: false, message: "ecoles.serveur.erreurInattendueSurvenueReessayez" };
   }
   switch (erreur.code) {
     case "CODE_ECOLE_DEJA_UTILISE":
@@ -78,7 +79,11 @@ function echec(erreur: unknown): ResultatEcole {
     case "RESSOURCE_INTROUVABLE":
       return INTROUVABLE;
     default:
-      return { ok: false, message: erreur.messageUtilisateur, erreurs: erreur.erreursParChamp };
+      return {
+        ok: false,
+        message: erreur.probleme.detail ?? `erreursApi.statuts.${erreur.status}`,
+        erreurs: erreur.erreursParChamp,
+      };
   }
 }
 
@@ -116,7 +121,7 @@ function revaliderConsole(id?: number) {
 }
 
 /** Crée l'école, active, et son premier administrateur (lien d'activation de 72 h). */
-export async function creerEcole(valeurs: ValeursNouvelleEcole): Promise<ResultatEcole> {
+async function creerEcoleBrut(valeurs: ValeursNouvelleEcole): Promise<ResultatEcole> {
   const lecture = schemaNouvelleEcole.safeParse(valeurs);
   if (!lecture.success) return invalide(lecture.error);
   const donnees = versDonneesNouvelleEcole(lecture.data);
@@ -138,10 +143,7 @@ export async function creerEcole(valeurs: ValeursNouvelleEcole): Promise<Resulta
 }
 
 /** Suspend l'école : ses comptes ne se connectent plus, leurs sessions sont fermées. */
-export async function suspendreEcole(
-  id: number,
-  valeurs: ValeursSuspension,
-): Promise<ResultatEcole> {
+async function suspendreEcoleBrut(id: number, valeurs: ValeursSuspension): Promise<ResultatEcole> {
   if (!identifiant.safeParse(id).success) return INTROUVABLE;
   const lecture = schemaSuspension.safeParse(valeurs);
   if (!lecture.success) return surChamp("motif", MESSAGES.motif);
@@ -159,7 +161,7 @@ export async function suspendreEcole(
 }
 
 /** Réactive l'école : ses comptes peuvent de nouveau se connecter. */
-export async function reactiverEcole(id: number): Promise<ResultatEcole> {
+async function reactiverEcoleBrut(id: number): Promise<ResultatEcole> {
   if (!identifiant.safeParse(id).success) return INTROUVABLE;
   try {
     if (config.sessionFictive) {
@@ -178,7 +180,7 @@ export async function reactiverEcole(id: number): Promise<ResultatEcole> {
  * Console (CU15) : modifie le nom, le fuseau ou la double authentification d'une école. Seuls les
  * champs transmis changent ; le code et le sigle ne se modifient pas ici.
  */
-export async function modifierEcole(
+async function modifierEcoleBrut(
   id: number,
   corps: Partial<ValeursModificationEcole>,
 ): Promise<ResultatEcole> {
@@ -205,9 +207,7 @@ export async function modifierEcole(
  * Onglet « École » (PARAM_GERER) : règle l'école de l'utilisateur connecté, jamais une autre
  * (aucun identifiant d'école n'est envoyé, BNF12). Seuls les champs transmis changent.
  */
-export async function parametrerEcole(
-  corps: Partial<ValeursReglagesEcole>,
-): Promise<ResultatEcole> {
+async function parametrerEcoleBrut(corps: Partial<ValeursReglagesEcole>): Promise<ResultatEcole> {
   const lecture = schemaReglagesEcole.partial().safeParse(corps);
   if (!lecture.success) return invalide(lecture.error);
   const requete: ParametrerEcoleRequete = sansVides(lecture.data);
@@ -225,4 +225,36 @@ export async function parametrerEcole(
   // Le nom et le sigle figurent dans la barre supérieure de toutes les pages.
   revalidatePath(ROUTES.accueil, "layout");
   return { ok: true };
+}
+
+// --- Points d'entrée : résultats traduits dans la langue de l'interface (décision 0019) ---
+
+export async function creerEcole(
+  ...args: Parameters<typeof creerEcoleBrut>
+): Promise<ResultatEcole> {
+  return traduireResultat(await creerEcoleBrut(...args));
+}
+
+export async function suspendreEcole(
+  ...args: Parameters<typeof suspendreEcoleBrut>
+): Promise<ResultatEcole> {
+  return traduireResultat(await suspendreEcoleBrut(...args));
+}
+
+export async function reactiverEcole(
+  ...args: Parameters<typeof reactiverEcoleBrut>
+): Promise<ResultatEcole> {
+  return traduireResultat(await reactiverEcoleBrut(...args));
+}
+
+export async function modifierEcole(
+  ...args: Parameters<typeof modifierEcoleBrut>
+): Promise<ResultatEcole> {
+  return traduireResultat(await modifierEcoleBrut(...args));
+}
+
+export async function parametrerEcole(
+  ...args: Parameters<typeof parametrerEcoleBrut>
+): Promise<ResultatEcole> {
+  return traduireResultat(await parametrerEcoleBrut(...args));
 }

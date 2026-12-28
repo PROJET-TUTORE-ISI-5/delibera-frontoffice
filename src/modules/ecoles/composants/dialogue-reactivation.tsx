@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { useTranslations } from "next-intl";
 
 import {
   AlertDialog,
@@ -25,14 +26,15 @@ export function DialogueReactivation({
   ecole: Pick<Ecole, "id" | "nom" | "sigle">;
   onFermer: () => void;
 }) {
+  const t = useTranslations("ecoles.ecrans");
   const [enCours, demarrer] = useTransition();
 
   function reactiver() {
     demarrer(async () => {
       const resultat = await reactiverEcole(ecole.id);
       if (resultat.ok) {
-        toast.success(`École « ${ecole.nom} » réactivée`, {
-          description: "Ses comptes peuvent de nouveau se connecter.",
+        toast.success(t("ecoleReactivee", { nom: ecole.nom }), {
+          description: t("sesComptesPeuventNouveau"),
         });
         onFermer();
       } else {
@@ -45,13 +47,11 @@ export function DialogueReactivation({
     <AlertDialog open onOpenChange={(ouvert) => !ouvert && !enCours && onFermer()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Réactiver l’école {ecole.sigle} ?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Ses comptes pourront de nouveau se connecter. L’action est inscrite au journal d’audit.
-          </AlertDialogDescription>
+          <AlertDialogTitle>{t("reactiverEcole2", { sigle: ecole.sigle })}</AlertDialogTitle>
+          <AlertDialogDescription>{t("sesComptesPourrontNouveau")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={enCours}>Annuler</AlertDialogCancel>
+          <AlertDialogCancel disabled={enCours}>{t("annuler")}</AlertDialogCancel>
           <AlertDialogAction
             disabled={enCours}
             onClick={(e) => {
@@ -59,7 +59,7 @@ export function DialogueReactivation({
               reactiver();
             }}
           >
-            Réactiver l’école
+            {t("reactiverEcole")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
