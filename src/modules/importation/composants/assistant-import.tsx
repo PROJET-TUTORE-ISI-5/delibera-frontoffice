@@ -3,6 +3,9 @@
 import { Download, FileUp, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { traduireEntree, useTexte } from "@/i18n/texte";
+import { useFormatage } from "@/i18n/formatage";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -22,13 +25,12 @@ import { StatCard } from "@/components/ui/stat-card";
 import { Stepper } from "@/components/ui/stepper";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
-import { formaterDateHeure } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { analyser, urlModele, valider } from "../api";
 import { erreurImport, type ErreurImport } from "../erreurs";
-import { nombre, TYPES, unite } from "../libelles";
+import { TYPES, unite } from "../libelles";
 import {
   correspondanceModifiee,
   derniereLigne,
@@ -45,10 +47,10 @@ import type { AnomalieVue, ApercuImport, LigneApercu, RapportImport, TypeDonnees
  */
 
 const ETAPES = [
-  { title: "Type de données" },
-  { title: "Fichier" },
-  { title: "Contrôle" },
-  { title: "Validation" },
+  { title: "importation.ecrans.etapes.type" },
+  { title: "importation.ecrans.etapes.fichier" },
+  { title: "importation.ecrans.etapes.controle" },
+  { title: "importation.ecrans.etapes.validation" },
 ];
 
 /** Un SelectItem ne peut pas valoir "" : colonne du modèle sans en-tête du fichier. */
@@ -72,6 +74,9 @@ export function AssistantImport({
   /** Fuseau de l'école, pour l'échéance de l'aperçu. */
   fuseau?: string;
 }) {
+  const texte = useTexte();
+  const { formaterDateHeure, formaterNombre } = useFormatage();
+  const tx = useTranslations("importation.ecrans");
   const [etape, setEtape] = useState(0);
   const section = useRef<HTMLElement>(null);
   const premierRendu = useRef(true);
@@ -146,7 +151,7 @@ export function AssistantImport({
     if (!apercu || !type) return;
     if (estExpire(apercu.expireLe)) {
       setErreur({
-        message: "Cet aperçu a expiré (24 heures) : téléversez à nouveau le fichier.",
+        message: tx("cetApercuExpire24"),
         reprendre: true,
       });
       return;
@@ -161,8 +166,12 @@ export function AssistantImport({
       );
       setRapport(resultat);
       setEtape(4);
-      toast.success("Import terminé", {
-        description: `${nombre(resultat.importees)} ${unite(type, resultat.importees)} importée(s) · ${nombre(resultat.exclues)} exclue(s)`,
+      toast.success(tx("importTermine"), {
+        description: tx("importeesExclues", {
+          n: resultat.importees,
+          notes: unite(type),
+          exclues: resultat.exclues,
+        }),
       });
     } catch (e) {
       setErreur(erreurImport(e, "validation"));
@@ -174,17 +183,19 @@ export function AssistantImport({
   return (
     <section
       ref={section}
-      aria-label="Assistant d’import"
+      aria-label={tx("assistantImport")}
       className="flex flex-col gap-6 rounded-(--radius-card) bg-bg-surface p-6 shadow-(--shadow-card)"
     >
-      <Stepper steps={ETAPES} current={etape} />
+      <Stepper steps={ETAPES.map((e) => traduireEntree(texte, e))} current={etape} />
       <hr className="border-border-divider" />
 
       {erreur ? (
         <Alert variant="danger">
-          <AlertTitle>{erreur.reprendre ? "Aperçu indisponible" : "Import impossible"}</AlertTitle>
+          <AlertTitle>
+            {erreur.reprendre ? tx("apercuIndisponible") : tx("importImpossible")}
+          </AlertTitle>
           <AlertDescription className="flex flex-col gap-2">
-            <span>{erreur.message}</span>
+            <span>{texte(erreur.message)}</span>
             <span className="flex flex-wrap gap-3">
               {erreur.reprendre ? (
                 <Button
@@ -195,17 +206,17 @@ export function AssistantImport({
                     reprendre();
                   }}
                 >
-                  Téléverser à nouveau le fichier
+                  {tx("televerserNouveauFichier")}
                 </Button>
               ) : null}
               {erreur.referentiel ? (
                 <Link href={ROUTES.referentiel} className="font-medium underline">
-                  Ouvrir le référentiel académique
+                  {tx("ouvrirReferentielAcademique")}
                 </Link>
               ) : null}
               {erreur.modele && type ? (
                 <a href={urlModele(type)} className="font-medium underline">
-                  Télécharger le modèle
+                  {tx("telechargerModele")}
                 </a>
               ) : null}
             </span>
@@ -231,8 +242,8 @@ export function AssistantImport({
       {etape === 1 && type ? (
         <div className="flex flex-col gap-5">
           <Intitule
-            titre={`Déposez le fichier : ${TYPES[type].libelle.toLowerCase()}`}
-            description={`Année ${annee?.code ?? ""} · fichier .xlsx ou .csv (UTF-8), 10 Mo au plus. Rien n’est enregistré à cette étape.`}
+            titre={tx("deposezFichier", { type: texte(TYPES[type].libelle).toLowerCase() })}
+            description={tx("anneeFichier", { annee: annee?.code ?? "" })}
           />
           <FileField
             accept=".xlsx,.csv"
@@ -247,13 +258,13 @@ export function AssistantImport({
               className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               <Download />
-              Modèle .xlsx
+              {tx("modeleXlsx")}
             </a>
             <a
               href={urlModele(type, "CSV")}
               className={buttonVariants({ variant: "ghost", size: "sm" })}
             >
-              Modèle .csv
+              {tx("modeleCsv")}
             </a>
           </div>
           <Actions>
@@ -264,11 +275,11 @@ export function AssistantImport({
                 setEtape(0);
               }}
             >
-              Retour
+              {tx("retour")}
             </Button>
             <Button onClick={analyserFichier} disabled={!fichier} loading={enCours}>
               <FileUp />
-              Analyser le fichier
+              {tx("analyserFichier")}
             </Button>
           </Actions>
         </div>
@@ -277,62 +288,62 @@ export function AssistantImport({
       {etape === 2 && apercu && compte && type ? (
         <div className="flex flex-col gap-5">
           <Intitule
-            titre={`Contrôle de ${apercu.nomFichier}`}
-            description={`${nombre(apercu.nbLignes)} lignes lues. Une ligne en anomalie n’est jamais importée ; vous pouvez en exclure d’autres. Aperçu conservé jusqu’au ${formaterDateHeure(`${apercu.expireLe}Z`, fuseau)}.`}
+            titre={tx("controle", { nomFichier: apercu.nomFichier })}
+            description={tx("lignesLuesDetail", {
+              n: apercu.nbLignes,
+              date: formaterDateHeure(`${apercu.expireLe}Z`, fuseau),
+            })}
           />
           {apercu.dejaImporte ? (
             <Alert variant="warning">
-              <AlertTitle>Ce fichier a déjà été importé</AlertTitle>
-              <AlertDescription>
-                Un fichier identique figure dans l’historique. Rien n’est écrasé : une valeur
-                différente remplace l’ancienne, qui reste conservée.
-              </AlertDescription>
+              <AlertTitle>{tx("fichierDejaEteImporte")}</AlertTitle>
+              <AlertDescription>{tx("fichierIdentiqueFigureDans")}</AlertDescription>
             </Alert>
           ) : null}
           {apercu.colonnesManquantes.length > 0 ? (
             <Alert variant="danger">
-              <AlertTitle>Colonnes obligatoires sans correspondance</AlertTitle>
+              <AlertTitle>{tx("colonnesObligatoiresSansCorrespondance")}</AlertTitle>
               <AlertDescription>
-                {apercu.colonnesManquantes.join(", ")} : choisissez-les dans l’onglet «
-                Correspondance des colonnes ».
+                {tx("colonnesManquantes", { colonnes: apercu.colonnesManquantes.join(", ") })}
               </AlertDescription>
             </Alert>
           ) : null}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatCard value={nombre(compte.lues)} label="Lignes lues" />
+            <StatCard value={formaterNombre(compte.lues)} label={tx("lignesLues")} />
             <StatCard
-              value={nombre(compte.enAnomalie)}
-              label="En anomalie"
+              value={formaterNombre(compte.enAnomalie)}
+              label={tx("anomalie")}
               tone="danger"
-              hint="Jamais importées"
+              hint={tx("jamaisImportees")}
             />
             <StatCard
-              value={nombre(compte.exclues)}
-              label="Exclues"
+              value={formaterNombre(compte.exclues)}
+              label={tx("exclues")}
               tone="warning"
-              hint="Par vous"
+              hint={tx("parVous")}
             />
-            <StatCard value={nombre(compte.aImporter)} label="À importer" tone="success" />
+            <StatCard
+              value={formaterNombre(compte.aImporter)}
+              label={tx("importer")}
+              tone="success"
+            />
           </div>
           <Tabs defaultValue="anomalies">
             <TabsList variant="underline">
               <TabsTrigger value="anomalies">
-                Anomalies ({nombre(apercu.anomalies.length)})
+                {tx("anomaliesN", { n: apercu.anomalies.length })}
               </TabsTrigger>
-              <TabsTrigger value="lignes">Premières lignes</TabsTrigger>
-              <TabsTrigger value="colonnes">Correspondance des colonnes</TabsTrigger>
+              <TabsTrigger value="lignes">{tx("premieresLignes")}</TabsTrigger>
+              <TabsTrigger value="colonnes">{tx("correspondanceColonnes")}</TabsTrigger>
             </TabsList>
             <TabsContent value="anomalies" className="pt-4">
               <TableauAnomalies
                 anomalies={apercu.anomalies}
-                vide="Aucune anomalie avec la correspondance proposée."
+                vide={tx("aucuneAnomalieCorrespondance")}
               />
             </TabsContent>
             <TabsContent value="lignes" className="flex flex-col gap-4 pt-4">
-              <p className="text-sm text-fg-tertiary">
-                Cochez les lignes à ne pas importer. Seules les 20 premières lignes du fichier sont
-                affichées : saisissez les autres numéros ci-dessous.
-              </p>
+              <p className="text-sm text-fg-tertiary">{tx("cochezLignesImporterSeules")}</p>
               <DataGrid<LigneApercu>
                 data={apercu.premieresLignes}
                 columns={colonnesLignes(apercu.colonnesFichier)}
@@ -343,17 +354,20 @@ export function AssistantImport({
                 maxHeight={420}
               />
               <Field invalid={numeros.refuses.length > 0}>
-                <FieldLabel htmlFor="lignes-exclues">Autres lignes à exclure</FieldLabel>
+                <FieldLabel htmlFor="lignes-exclues">{tx("autresLignesExclure")}</FieldLabel>
                 <Input
                   id="lignes-exclues"
                   value={saisie}
                   onChange={(e) => setSaisie(e.target.value)}
-                  placeholder="Ex. 45, 102-104"
+                  placeholder={tx("ex45102104")}
                 />
                 <FieldDescription>
                   {numeros.refuses.length > 0
-                    ? `Ignoré : ${numeros.refuses.join(", ")} (lignes 2 à ${derniereLigne(apercu)}).`
-                    : "Numéros de lignes du fichier (la ligne 1 est l’en-tête), séparés par des virgules."}
+                    ? tx("ignore", {
+                        numeros: numeros.refuses.join(", "),
+                        derniere: derniereLigne(apercu),
+                      })
+                    : tx("numerosLignesFichierLigne")}
                 </FieldDescription>
               </Field>
             </TabsContent>
@@ -361,9 +375,7 @@ export function AssistantImport({
               {modifiee ? (
                 <Alert variant="info">
                   <AlertDescription>
-                    Correspondance modifiée : les anomalies affichées valent pour la correspondance
-                    proposée. Chaque ligne sera contrôlée de nouveau à l’import, et le rapport
-                    donnera les anomalies finales.
+                    {tx("correspondanceModifieeAnomaliesAffichees")}
                   </AlertDescription>
                 </Alert>
               ) : null}
@@ -376,10 +388,10 @@ export function AssistantImport({
           </Tabs>
           <Actions>
             <Button variant="secondary" onClick={reprendre}>
-              Retour
+              {tx("retour")}
             </Button>
             <Button onClick={() => setEtape(3)} disabled={compte.aImporter === 0 && !modifiee}>
-              Continuer avec {nombre(compte.aImporter)} {unite(type, compte.aImporter)}
+              {tx("continuerAvec", { n: compte.aImporter, notes: unite(type) })}
             </Button>
           </Actions>
         </div>
@@ -388,41 +400,37 @@ export function AssistantImport({
       {etape === 3 && apercu && compte && type ? (
         <div className="flex flex-col gap-5">
           <Intitule
-            titre="Vérifiez avant d’importer"
-            description="Rien n’est enregistré tant que vous n’avez pas validé. L’import est journalisé avec son auteur et son fichier."
+            titre={tx("verifiezAvantImporter")}
+            description={tx("rienEnregistreTantVous")}
           />
           <List className="divide-y divide-border-divider">
-            <ListItem label="Type de données" value={TYPES[type].libelle} />
-            <ListItem label="Année académique" value={annee?.code} />
-            <ListItem label="Fichier" value={apercu.nomFichier} />
+            <ListItem label={tx("typeDonnees")} value={texte(TYPES[type].libelle)} />
+            <ListItem label={tx("anneeAcademique")} value={annee?.code} />
+            <ListItem label={tx("fichier")} value={apercu.nomFichier} />
             <ListItem
-              label="Lignes à importer"
-              value={`${nombre(compte.aImporter)}${modifiee ? " (avant le nouveau contrôle)" : ""}`}
+              label={tx("lignesImporter")}
+              value={`${formaterNombre(compte.aImporter)}${modifiee ? tx("avantNouveauControle") : ""}`}
             />
-            <ListItem label="Lignes exclues" value={nombre(compte.exclues)} />
-            <ListItem label="Lignes en anomalie" value={nombre(compte.enAnomalie)} />
+            <ListItem label={tx("lignesExclues")} value={formaterNombre(compte.exclues)} />
+            <ListItem label={tx("lignesAnomalie")} value={formaterNombre(compte.enAnomalie)} />
             <ListItem
-              label="Correspondance des colonnes"
-              value={modifiee ? "Modifiée" : "Proposée par Délibéra"}
+              label={tx("correspondanceColonnes")}
+              value={modifiee ? tx("modifiee") : tx("proposeeDelibera")}
             />
           </List>
           {type === "NOTES" || type === "NOTES_RATTRAPAGE" ? (
             <Alert variant="info">
-              <AlertTitle>Aucune note n’est écrasée</AlertTitle>
-              <AlertDescription>
-                Une note déjà présente et différente est remplacée : l’ancienne valeur reste
-                conservée. Une délibération en séance ou clôturée refuse les notes : passez par une
-                réclamation (CU14).
-              </AlertDescription>
+              <AlertTitle>{tx("aucuneNoteEcrasee")}</AlertTitle>
+              <AlertDescription>{tx("noteDejaPresenteDifferente")}</AlertDescription>
             </Alert>
           ) : null}
           <Actions>
             <Button variant="secondary" onClick={() => setEtape(2)}>
-              Retour
+              {tx("retour")}
             </Button>
             <Button onClick={importer} loading={enCours}>
               <Upload />
-              Importer {nombre(compte.aImporter)} {unite(type, compte.aImporter)}
+              {tx("importerN", { n: compte.aImporter, notes: unite(type) })}
             </Button>
           </Actions>
         </div>
@@ -431,28 +439,32 @@ export function AssistantImport({
       {etape === 4 && rapport && apercu && type ? (
         <div className="flex flex-col gap-5">
           <Intitule
-            titre="Import terminé"
-            description={`${nombre(rapport.importees)} ${unite(type, rapport.importees)} importée(s) pour l’année ${annee?.code ?? ""}.`}
+            titre={tx("importTermine")}
+            description={tx("importeesPourAnnee", {
+              n: rapport.importees,
+              notes: unite(type),
+              annee: annee?.code ?? "",
+            })}
           />
           <List className="divide-y divide-border-divider">
-            <ListItem label="Type de données" value={TYPES[type].libelle} />
-            <ListItem label="Fichier" value={apercu.nomFichier} />
-            <ListItem label="Lignes lues" value={nombre(rapport.lignesLues)} />
-            <ListItem label="Importées" value={nombre(rapport.importees)} />
-            <ListItem label="Exclues" value={nombre(rapport.exclues)} />
-            <ListItem label="En anomalie" value={nombre(rapport.enAnomalie)} />
+            <ListItem label={tx("typeDonnees")} value={texte(TYPES[type].libelle)} />
+            <ListItem label={tx("fichier")} value={apercu.nomFichier} />
+            <ListItem label={tx("lignesLues")} value={formaterNombre(rapport.lignesLues)} />
+            <ListItem label={tx("importees")} value={formaterNombre(rapport.importees)} />
+            <ListItem label={tx("exclues")} value={formaterNombre(rapport.exclues)} />
+            <ListItem label={tx("anomalie")} value={formaterNombre(rapport.enAnomalie)} />
           </List>
           {rapport.anomalies.length > 0 ? (
-            <TableauAnomalies anomalies={rapport.anomalies} vide="Aucune anomalie" />
+            <TableauAnomalies anomalies={rapport.anomalies} vide={tx("aucuneAnomalie")} />
           ) : null}
           <Actions>
             <Link
               href={ROUTES.historiqueImports}
               className={buttonVariants({ variant: "secondary" })}
             >
-              Voir l’historique
+              {tx("voirHistorique")}
             </Link>
-            <Button onClick={recommencer}>Nouvel import</Button>
+            <Button onClick={recommencer}>{tx("nouvelImport")}</Button>
           </Actions>
         </div>
       ) : null}
@@ -477,13 +489,15 @@ function EtapeType({
   onAnnee: (id: number) => void;
   onContinuer: () => void;
 }) {
+  const texte = useTexte();
+  const tx = useTranslations("importation.ecrans");
   return (
     <div className="flex flex-col gap-5">
       <Intitule
-        titre="Que voulez-vous importer ?"
-        description="Choisissez le type de fichier : Délibéra vérifie ensuite les colonnes attendues et la cohérence avec le référentiel."
+        titre={tx("voulezVousImporter")}
+        description={tx("choisissezTypeFichierDelibera")}
       />
-      <div role="radiogroup" aria-label="Type de données" className="flex flex-col gap-2">
+      <div role="radiogroup" aria-label={tx("typeDonnees")} className="flex flex-col gap-2">
         {typesPermis.map((t) => (
           <button
             key={t}
@@ -498,30 +512,30 @@ function EtapeType({
                 : "border-border-subtle hover:bg-black/3 dark:hover:bg-white/5",
             )}
           >
-            <span className="text-sm font-medium text-fg-primary">{TYPES[t].libelle}</span>
-            <span className="text-xs text-fg-tertiary">{TYPES[t].description}</span>
+            <span className="text-sm font-medium text-fg-primary">{texte(TYPES[t].libelle)}</span>
+            <span className="text-xs text-fg-tertiary">{texte(TYPES[t].description)}</span>
           </button>
         ))}
       </div>
       {annees.length === 0 ? (
         <Alert variant="warning">
-          <AlertTitle>Aucune année ouverte</AlertTitle>
+          <AlertTitle>{tx("aucuneAnneeOuverte")}</AlertTitle>
           <AlertDescription>
-            Un import vise une année académique ouverte.{" "}
+            {tx("importViseAnnee")}{" "}
             <Link href={ROUTES.referentiel} className="font-medium underline">
-              Ouvrir une année dans le référentiel
+              {tx("ouvrirAnneeDansReferentiel")}
             </Link>
           </AlertDescription>
         </Alert>
       ) : (
         <Field className="max-w-60">
-          <FieldLabel>Année académique</FieldLabel>
+          <FieldLabel>{tx("anneeAcademique")}</FieldLabel>
           <Select
             value={anneeId ? String(anneeId) : undefined}
             onValueChange={(v) => onAnnee(Number(v))}
           >
-            <SelectTrigger aria-label="Année académique">
-              <SelectValue placeholder="Choisir l’année" />
+            <SelectTrigger aria-label={tx("anneeAcademique")}>
+              <SelectValue placeholder={tx("choisirAnnee")} />
             </SelectTrigger>
             <SelectContent>
               {annees.map((a) => (
@@ -535,7 +549,7 @@ function EtapeType({
       )}
       <Actions>
         <Button onClick={onContinuer} disabled={!type || !anneeId}>
-          Continuer
+          {tx("continuer")}
         </Button>
       </Actions>
     </div>
@@ -551,6 +565,7 @@ function EditeurCorrespondance({
   correspondance: Record<string, string>;
   onChange: (c: Record<string, string>) => void;
 }) {
+  const tx = useTranslations("importation.ecrans");
   function choisir(colonne: string, entete: string) {
     const suivante = { ...correspondance };
     if (entete === AUCUNE) delete suivante[colonne];
@@ -563,11 +578,11 @@ function EditeurCorrespondance({
         <Field key={c.nom}>
           <FieldLabel required={c.obligatoire}>{c.nom}</FieldLabel>
           <Select value={correspondance[c.nom] ?? AUCUNE} onValueChange={(v) => choisir(c.nom, v)}>
-            <SelectTrigger aria-label={`Colonne du fichier pour ${c.nom}`}>
+            <SelectTrigger aria-label={tx("colonneFichier", { nom: c.nom })}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={AUCUNE}>— Aucune colonne —</SelectItem>
+              <SelectItem value={AUCUNE}>{tx("aucuneColonne")}</SelectItem>
               {apercu.colonnesFichier.map((entete) => (
                 <SelectItem key={entete} value={entete}>
                   {entete}

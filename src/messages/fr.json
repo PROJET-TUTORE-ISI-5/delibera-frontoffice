@@ -2216,5 +2216,148 @@
       "regleIntrouvableDetail": "Cette règle de passage n’existe pas ou plus.",
       "retourRegles": "Retour aux règles"
     }
+  },
+  "importation": {
+    "ecrans": {
+      "assistantImport": "Assistant d’import",
+      "televerserNouveauFichier": "Téléverser à nouveau le fichier",
+      "ouvrirReferentielAcademique": "Ouvrir le référentiel académique",
+      "telechargerModele": "Télécharger le modèle",
+      "modeleXlsx": "Modèle .xlsx",
+      "modeleCsv": "Modèle .csv",
+      "retour": "Retour",
+      "analyserFichier": "Analyser le fichier",
+      "fichierDejaEteImporte": "Ce fichier a déjà été importé",
+      "fichierIdentiqueFigureDans": "Un fichier identique figure dans l’historique. Rien n’est écrasé : une valeur différente remplace l’ancienne, qui reste conservée.",
+      "colonnesObligatoiresSansCorrespondance": "Colonnes obligatoires sans correspondance",
+      "lignesLues": "Lignes lues",
+      "anomalie": "En anomalie",
+      "exclues": "Exclues",
+      "importer": "À importer",
+      "premieresLignes": "Premières lignes",
+      "correspondanceColonnes": "Correspondance des colonnes",
+      "cochezLignesImporterSeules": "Cochez les lignes à ne pas importer. Seules les 20 premières lignes du fichier sont affichées : saisissez les autres numéros ci-dessous.",
+      "autresLignesExclure": "Autres lignes à exclure",
+      "ex45102104": "Ex. 45, 102-104",
+      "correspondanceModifieeAnomaliesAffichees": "Correspondance modifiée : les anomalies affichées valent pour la correspondance proposée. Chaque ligne sera contrôlée de nouveau à l’import, et le rapport donnera les anomalies finales.",
+      "verifiezAvantImporter": "Vérifiez avant d’importer",
+      "rienEnregistreTantVous": "Rien n’est enregistré tant que vous n’avez pas validé. L’import est journalisé avec son auteur et son fichier.",
+      "typeDonnees": "Type de données",
+      "anneeAcademique": "Année académique",
+      "fichier": "Fichier",
+      "lignesImporter": "Lignes à importer",
+      "lignesExclues": "Lignes exclues",
+      "lignesAnomalie": "Lignes en anomalie",
+      "aucuneNoteEcrasee": "Aucune note n’est écrasée",
+      "noteDejaPresenteDifferente": "Une note déjà présente et différente est remplacée : l’ancienne valeur reste conservée. Une délibération en séance ou clôturée refuse les notes : passez par une réclamation (CU14).",
+      "importTermine": "Import terminé",
+      "importees": "Importées",
+      "voirHistorique": "Voir l’historique",
+      "nouvelImport": "Nouvel import",
+      "voulezVousImporter": "Que voulez-vous importer ?",
+      "choisissezTypeFichierDelibera": "Choisissez le type de fichier : Délibéra vérifie ensuite les colonnes attendues et la cohérence avec le référentiel.",
+      "aucuneAnneeOuverte": "Aucune année ouverte",
+      "ouvrirAnneeDansReferentiel": "Ouvrir une année dans le référentiel",
+      "choisirAnnee": "Choisir l’année",
+      "continuer": "Continuer",
+      "aucuneColonne": "— Aucune colonne —",
+      "derniersImports": "Derniers imports",
+      "plusRecentsAbord": "Les plus récents d’abord",
+      "aucunImportInstant": "Aucun import pour l’instant.",
+      "attente": "En attente",
+      "toutHistorique": "Tout l’historique",
+      "aucunImport": "Aucun import",
+      "fichiersImportesApparaitrontIci": "Les fichiers importés apparaîtront ici, avec leur rapport.",
+      "pagePrecedente": "Page précédente",
+      "pageSuivante": "Page suivante",
+      "cetApercuExpire24": "Cet aperçu a expiré (24 heures) : téléversez à nouveau le fichier.",
+      "apercuIndisponible": "Aperçu indisponible",
+      "importImpossible": "Import impossible",
+      "controle": "Contrôle de {nomFichier}",
+      "numerosLignesFichierLigne": "Numéros de lignes du fichier (la ligne 1 est l’en-tête), séparés par des virgules.",
+      "avantNouveauControle": " (avant le nouveau contrôle)",
+      "modifiee": "Modifiée",
+      "proposeeDelibera": "Proposée par Délibéra",
+      "colonneFichier": "Colonne du fichier pour {nom}",
+      "etapes": {
+        "type": "Type de données",
+        "fichier": "Fichier",
+        "controle": "Contrôle",
+        "validation": "Validation"
+      },
+      "importeesExclues": "{n, plural, one {# {notes, select, oui {note} other {ligne}} importée} other {# {notes, select, oui {notes} other {lignes}} importées}} · {exclues, plural, one {# exclue} other {# exclues}}",
+      "deposezFichier": "Déposez le fichier : {type}",
+      "anneeFichier": "Année {annee} · fichier .xlsx ou .csv (UTF-8), 10 Mo au plus. Rien n’est enregistré à cette étape.",
+      "lignesLuesDetail": "{n, plural, one {# ligne lue} other {# lignes lues}}. Une ligne en anomalie n’est jamais importée ; vous pouvez en exclure d’autres. Aperçu conservé jusqu’au {date}.",
+      "colonnesManquantes": "{colonnes} : choisissez-les dans l’onglet « Correspondance des colonnes ».",
+      "jamaisImportees": "Jamais importées",
+      "parVous": "Par vous",
+      "aucuneAnomalieCorrespondance": "Aucune anomalie avec la correspondance proposée.",
+      "aucuneAnomalie": "Aucune anomalie",
+      "ignore": "Ignoré : {numeros} (lignes 2 à {derniere}).",
+      "continuerAvec": "Continuer avec {n, plural, one {# {notes, select, oui {note} other {ligne}}} other {# {notes, select, oui {notes} other {lignes}}}}",
+      "importerN": "Importer {n, plural, one {# {notes, select, oui {note} other {ligne}}} other {# {notes, select, oui {notes} other {lignes}}}}",
+      "importeesPourAnnee": "{n, plural, one {# {notes, select, oui {note} other {ligne}} importée} other {# {notes, select, oui {notes} other {lignes}} importées}} pour l’année {annee}.",
+      "importViseAnnee": "Un import vise une année académique ouverte.",
+      "importeesAnomalies": "{importees, plural, one {# importée} other {# importées}}, {anomalies, number} en anomalie",
+      "apercuNonValide": "aperçu non validé",
+      "type": "Type",
+      "statut": "Statut",
+      "lignes": "Lignes",
+      "nImports": "{n, plural, one {# import} other {# imports}}",
+      "date": "Date",
+      "anomaliesN": "Anomalies ({n, number})"
+    },
+    "libelles": {
+      "types": {
+        "ETUDIANTS_INSCRIPTIONS": {
+          "libelle": "Étudiants et inscriptions",
+          "description": "Matricule, nom, prénom, niveau, filière, spécialité, classe et statut."
+        },
+        "MAQUETTE": {
+          "libelle": "Maquette pédagogique (UE et EC)",
+          "description": "Semestres, UE, EC, crédits et évaluations, par niveau et filière."
+        },
+        "INSCRIPTIONS_PEDAGOGIQUES": {
+          "libelle": "Inscriptions aux enseignements",
+          "description": "Matricule, code EC et motif (normal ou dette)."
+        },
+        "NOTES": {
+          "libelle": "Notes de session normale",
+          "description": "Matricule, code EC, type d’évaluation (CC, TP, SN), note sur 20 et statut."
+        },
+        "NOTES_RATTRAPAGE": {
+          "libelle": "Notes de rattrapage",
+          "description": "Matricule, code EC, note sur 20 et statut, pour la session de rattrapage."
+        },
+        "ACQUIS": {
+          "libelle": "Acquis antérieurs et équivalences",
+          "description": "Matricule, code EC, année et crédits acquis, origine."
+        }
+      },
+      "statuts": {
+        "EN_ATTENTE": "En attente",
+        "VALIDE": "Validé"
+      }
+    },
+    "erreurs": {
+      "inattendue": "Erreur inattendue. Réessayez.",
+      "anneeNonOuverte": "L’année académique n’est pas ouverte : ouvrez-la dans le référentiel.",
+      "illisible": "Ce fichier n’est pas lisible : partez du modèle (.xlsx ou .csv UTF-8).",
+      "dejaValide": "Cet import est déjà validé.",
+      "tropGros": "Le fichier dépasse 10 Mo.",
+      "expire": "Cet aperçu a expiré (24 heures) : téléversez à nouveau le fichier.",
+      "injoignable": "Le serveur est injoignable : rien n’a été enregistré. Réessayez."
+    },
+    "pages": {
+      "titres": {
+        "historique": "Historique des imports",
+        "import": "Import des données"
+      },
+      "historiqueDetail": "Fichiers téléversés, les plus récents d’abord, avec leur rapport. Le contenu d’un fichier est effacé après sa validation.",
+      "nouvelImport": "Nouvel import",
+      "importDetail": "Alimentez Délibéra avec les fichiers de l’école : chaque donnée garde la trace du fichier dont elle provient.",
+      "historique": "Historique"
+    }
   }
 }

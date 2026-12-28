@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ErreurApi } from "@/lib/api/probleme";
+import { texte } from "@/test/langue";
 
 const { client } = vi.hoisted(() => ({
   client: { televerser: vi.fn(), post: vi.fn(), url: vi.fn() },
@@ -77,7 +78,7 @@ describe("erreurImport", () => {
   });
 
   it("signale un fichier trop gros", () => {
-    expect(erreurImport(new ErreurApi({ status: 413 }), "analyse").message).toBe(
+    expect(texte(erreurImport(new ErreurApi({ status: 413 }), "analyse").message)).toBe(
       "Le fichier dépasse 10 Mo.",
     );
   });

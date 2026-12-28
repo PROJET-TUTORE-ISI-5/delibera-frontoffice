@@ -2216,5 +2216,148 @@
       "regleIntrouvableDetail": "This progression rule does not exist or no longer exists.",
       "retourRegles": "Back to rules"
     }
+  },
+  "importation": {
+    "ecrans": {
+      "assistantImport": "Import wizard",
+      "televerserNouveauFichier": "Upload the file again",
+      "ouvrirReferentielAcademique": "Open the academic reference data",
+      "telechargerModele": "Download the template",
+      "modeleXlsx": ".xlsx template",
+      "modeleCsv": ".csv template",
+      "retour": "Back",
+      "analyserFichier": "Analyze the file",
+      "fichierDejaEteImporte": "This file has already been imported",
+      "fichierIdentiqueFigureDans": "An identical file appears in the history. Nothing is overwritten: a different value replaces the old one, which is kept.",
+      "colonnesObligatoiresSansCorrespondance": "Required columns without a match",
+      "lignesLues": "Rows read",
+      "anomalie": "With anomalies",
+      "exclues": "Excluded",
+      "importer": "To import",
+      "premieresLignes": "First rows",
+      "correspondanceColonnes": "Column mapping",
+      "cochezLignesImporterSeules": "Tick the rows not to import. Only the first 20 rows of the file are shown: enter the other row numbers below.",
+      "autresLignesExclure": "Other rows to exclude",
+      "ex45102104": "E.g. 45, 102-104",
+      "correspondanceModifieeAnomaliesAffichees": "Mapping changed: the anomalies shown apply to the proposed mapping. Each row will be checked again on import, and the report will give the final anomalies.",
+      "verifiezAvantImporter": "Check before importing",
+      "rienEnregistreTantVous": "Nothing is saved until you confirm. The import is logged with its author and its file.",
+      "typeDonnees": "Data type",
+      "anneeAcademique": "Academic year",
+      "fichier": "File",
+      "lignesImporter": "Rows to import",
+      "lignesExclues": "Excluded rows",
+      "lignesAnomalie": "Rows with anomalies",
+      "aucuneNoteEcrasee": "No mark is overwritten",
+      "noteDejaPresenteDifferente": "A mark already present and different is replaced: the old value is kept. A deliberation in session or closed refuses marks: go through an appeal (CU14).",
+      "importTermine": "Import complete",
+      "importees": "Imported",
+      "voirHistorique": "View the history",
+      "nouvelImport": "New import",
+      "voulezVousImporter": "What do you want to import?",
+      "choisissezTypeFichierDelibera": "Choose the file type: Délibéra then checks the expected columns and consistency with the reference data.",
+      "aucuneAnneeOuverte": "No open year",
+      "ouvrirAnneeDansReferentiel": "Open a year in the reference data",
+      "choisirAnnee": "Choose the year",
+      "continuer": "Continue",
+      "aucuneColonne": "— No column —",
+      "derniersImports": "Latest imports",
+      "plusRecentsAbord": "Most recent first",
+      "aucunImportInstant": "No import yet.",
+      "attente": "Pending",
+      "toutHistorique": "Full history",
+      "aucunImport": "No import",
+      "fichiersImportesApparaitrontIci": "Imported files will appear here, with their report.",
+      "pagePrecedente": "Previous page",
+      "pageSuivante": "Next page",
+      "cetApercuExpire24": "This preview has expired (24 hours): upload the file again.",
+      "apercuIndisponible": "Preview unavailable",
+      "importImpossible": "Import failed",
+      "controle": "Check of {nomFichier}",
+      "numerosLignesFichierLigne": "Row numbers in the file (row 1 is the header), separated by commas.",
+      "avantNouveauControle": " (before the new check)",
+      "modifiee": "Changed",
+      "proposeeDelibera": "Proposed by Délibéra",
+      "colonneFichier": "File column for {nom}",
+      "etapes": {
+        "type": "Data type",
+        "fichier": "File",
+        "controle": "Check",
+        "validation": "Confirmation"
+      },
+      "importeesExclues": "{n, plural, one {# {notes, select, oui {mark} other {row}} imported} other {# {notes, select, oui {marks} other {rows}} imported}} · {exclues, number} excluded",
+      "deposezFichier": "Upload the file: {type}",
+      "anneeFichier": "Year {annee} · .xlsx or .csv file (UTF-8), 10 MB at most. Nothing is saved at this step.",
+      "lignesLuesDetail": "{n, plural, one {# row read} other {# rows read}}. A row with anomalies is never imported; you can exclude others. Preview kept until {date}.",
+      "colonnesManquantes": "{colonnes}: choose them in the “Column mapping” tab.",
+      "jamaisImportees": "Never imported",
+      "parVous": "By you",
+      "aucuneAnomalieCorrespondance": "No anomaly with the proposed mapping.",
+      "aucuneAnomalie": "No anomaly",
+      "ignore": "Ignored: {numeros} (rows 2 to {derniere}).",
+      "continuerAvec": "Continue with {n, plural, one {# {notes, select, oui {mark} other {row}}} other {# {notes, select, oui {marks} other {rows}}}}",
+      "importerN": "Import {n, plural, one {# {notes, select, oui {mark} other {row}}} other {# {notes, select, oui {marks} other {rows}}}}",
+      "importeesPourAnnee": "{n, plural, one {# {notes, select, oui {mark} other {row}} imported} other {# {notes, select, oui {marks} other {rows}} imported}} for the year {annee}.",
+      "importViseAnnee": "An import targets an open academic year.",
+      "importeesAnomalies": "{importees, number} imported, {anomalies, number} with anomalies",
+      "apercuNonValide": "preview not confirmed",
+      "type": "Type",
+      "statut": "Status",
+      "lignes": "Rows",
+      "nImports": "{n, plural, one {# import} other {# imports}}",
+      "date": "Date",
+      "anomaliesN": "Anomalies ({n, number})"
+    },
+    "libelles": {
+      "types": {
+        "ETUDIANTS_INSCRIPTIONS": {
+          "libelle": "Students and enrollments",
+          "description": "Student ID, last name, first name, level, track, specialty, class and status."
+        },
+        "MAQUETTE": {
+          "libelle": "Curriculum (course units and elements)",
+          "description": "Semesters, course units, course elements, credits and assessments, by level and track."
+        },
+        "INSCRIPTIONS_PEDAGOGIQUES": {
+          "libelle": "Course enrollments",
+          "description": "Student ID, course element code and reason (regular or debt)."
+        },
+        "NOTES": {
+          "libelle": "Regular session marks",
+          "description": "Student ID, course element code, assessment type (CC, TP, SN), mark out of 20 and status."
+        },
+        "NOTES_RATTRAPAGE": {
+          "libelle": "Resit marks",
+          "description": "Student ID, course element code, mark out of 20 and status, for the resit session."
+        },
+        "ACQUIS": {
+          "libelle": "Prior achievements and equivalences",
+          "description": "Student ID, course element code, year and credits acquired, origin."
+        }
+      },
+      "statuts": {
+        "EN_ATTENTE": "Pending",
+        "VALIDE": "Confirmed"
+      }
+    },
+    "erreurs": {
+      "inattendue": "Unexpected error. Try again.",
+      "anneeNonOuverte": "The academic year is not open: open it in the reference data.",
+      "illisible": "This file cannot be read: start from the template (.xlsx or UTF-8 .csv).",
+      "dejaValide": "This import is already confirmed.",
+      "tropGros": "The file exceeds 10 MB.",
+      "expire": "This preview has expired (24 hours): upload the file again.",
+      "injoignable": "The server cannot be reached: nothing was saved. Try again."
+    },
+    "pages": {
+      "titres": {
+        "historique": "Import history",
+        "import": "Data import"
+      },
+      "historiqueDetail": "Uploaded files, most recent first, with their report. A file’s content is erased after it is confirmed.",
+      "nouvelImport": "New import",
+      "importDetail": "Feed Délibéra with the school’s files: each piece of data keeps track of the file it comes from.",
+      "historique": "History"
+    }
   }
 }

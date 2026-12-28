@@ -7,49 +7,46 @@ export const TYPES: Readonly<
   Record<TypeDonnees, { libelle: string; description: string; permission: CodePermission }>
 > = {
   ETUDIANTS_INSCRIPTIONS: {
-    libelle: "Étudiants et inscriptions",
-    description: "Matricule, nom, prénom, niveau, filière, spécialité, classe et statut.",
+    libelle: "importation.libelles.types.ETUDIANTS_INSCRIPTIONS.libelle",
+    description: "importation.libelles.types.ETUDIANTS_INSCRIPTIONS.description",
     permission: "DONNEES_IMPORTER",
   },
   MAQUETTE: {
-    libelle: "Maquette pédagogique (UE et EC)",
-    description: "Semestres, UE, EC, crédits et évaluations, par niveau et filière.",
+    libelle: "importation.libelles.types.MAQUETTE.libelle",
+    description: "importation.libelles.types.MAQUETTE.description",
     permission: "DONNEES_IMPORTER",
   },
   INSCRIPTIONS_PEDAGOGIQUES: {
-    libelle: "Inscriptions aux enseignements",
-    description: "Matricule, code EC et motif (normal ou dette).",
+    libelle: "importation.libelles.types.INSCRIPTIONS_PEDAGOGIQUES.libelle",
+    description: "importation.libelles.types.INSCRIPTIONS_PEDAGOGIQUES.description",
     permission: "DONNEES_IMPORTER",
   },
   NOTES: {
-    libelle: "Notes de session normale",
-    description: "Matricule, code EC, type d’évaluation (CC, TP, SN), note sur 20 et statut.",
+    libelle: "importation.libelles.types.NOTES.libelle",
+    description: "importation.libelles.types.NOTES.description",
     permission: "DONNEES_IMPORTER",
   },
   NOTES_RATTRAPAGE: {
-    libelle: "Notes de rattrapage",
-    description: "Matricule, code EC, note sur 20 et statut, pour la session de rattrapage.",
+    libelle: "importation.libelles.types.NOTES_RATTRAPAGE.libelle",
+    description: "importation.libelles.types.NOTES_RATTRAPAGE.description",
     permission: "RATTRAPAGE_SAISIR",
   },
   ACQUIS: {
-    libelle: "Acquis antérieurs et équivalences",
-    description: "Matricule, code EC, année et crédits acquis, origine.",
+    libelle: "importation.libelles.types.ACQUIS.libelle",
+    description: "importation.libelles.types.ACQUIS.description",
     permission: "DONNEES_IMPORTER",
   },
 };
 
 export const STATUTS: Readonly<Record<StatutImport, string>> = {
-  EN_ATTENTE: "En attente",
-  VALIDE: "Validé",
+  EN_ATTENTE: "importation.libelles.statuts.EN_ATTENTE",
+  VALIDE: "importation.libelles.statuts.VALIDE",
 };
 
-/** Unité des lignes importées, pour les boutons et le rapport. */
-export function unite(type: TypeDonnees, n: number): string {
-  const pluriel = n > 1 ? "s" : "";
-  return type === "NOTES" || type === "NOTES_RATTRAPAGE" ? `note${pluriel}` : `ligne${pluriel}`;
-}
-
-/** Nombre au format français (espace insécable des milliers). */
-export function nombre(n: number): string {
-  return n.toLocaleString("fr-FR");
+/**
+ * Unité des lignes importées (boutons et rapport) : « oui » pour des notes, « non » pour des
+ * lignes. Valeur de l'argument `notes` des messages (décision 0019).
+ */
+export function unite(type: TypeDonnees): "oui" | "non" {
+  return type === "NOTES" || type === "NOTES_RATTRAPAGE" ? "oui" : "non";
 }
