@@ -15,6 +15,8 @@ export const ROUTES = {
   motDePasseOublie: "/mot-de-passe-oublie",
   reinitialisation: "/reinitialisation",
   activation: "/activation",
+  /** Réponse à une invitation dans une autre école (décision 0044 de l'API), lien de 7 jours. */
+  invitation: "/invitation",
   /** Étape CHANGEMENT_MOT_DE_PASSE de la connexion (mot de passe provisoire), avant la session. */
   changerMotDePasse: "/connexion/mot-de-passe",
   /** Étape ENROLEMENT_TOTP : enregistrer l'application d'authentification, avant la session. */
@@ -73,6 +75,7 @@ export const ROUTES_PUBLIQUES: readonly string[] = [
   ROUTES.motDePasseOublie,
   ROUTES.reinitialisation,
   ROUTES.activation,
+  ROUTES.invitation,
 ];
 
 export function estRoutePublique(chemin: string): boolean {

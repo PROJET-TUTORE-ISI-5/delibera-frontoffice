@@ -200,7 +200,12 @@ export type Moi = {
   motDePasseModifieLe?: string;
   /** Double authentification : exigée par l'école, et date d'enregistrement de l'application. */
   doubleAuthentification?: { exigee: boolean; enregistreeLe?: string };
+  /** Autres écoles où le compte peut travailler, par nom : sélecteur de la barre (0044). */
+  autresEcoles: EcoleAccessible[];
 };
+
+/** École proposée par le sélecteur de la barre supérieure (décision 0044 de l'API). */
+export type EcoleAccessible = { id: number; code: string; nom: string };
 
 const TYPES_PERIMETRE = ["ECOLE", "CYCLE", "NIVEAU"] as const;
 const QUALITES_JURY = ["PRESIDENT", "MEMBRE"] as const;
@@ -274,6 +279,13 @@ export function moiDepuisApi(donnees: unknown, fuseauParDefaut: string): Moi {
       exigee: objet(d.doubleAuthentification)?.exigee === true,
       enregistreeLe: texte(objet(d.doubleAuthentification)?.enregistreeLe),
     },
+    autresEcoles: liste(d.autresEcoles).flatMap((e): EcoleAccessible[] => {
+      const ecole = objet(e);
+      if (!ecole || typeof ecole.id !== "number") return [];
+      const nom = texte(ecole.nom) ?? texte(ecole.sigle);
+      if (!nom) return [];
+      return [{ id: ecole.id, code: texte(ecole.sigle) ?? nom, nom }];
+    }),
   };
 }
 
@@ -310,6 +322,7 @@ export const MOI_FICTIF: Moi = {
     { deliberationId: 3, qualite: "PRESIDENT" },
   ],
   doitChangerMotDePasse: false,
+  autresEcoles: [],
 };
 
 /** Libellé du rôle principal, affiché sous le nom dans la barre supérieure. */

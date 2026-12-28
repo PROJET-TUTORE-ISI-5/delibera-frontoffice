@@ -51,8 +51,29 @@ describe("moiDepuisApi", () => {
       creeLe: "2026-09-01T08:00:00Z",
       motDePasseModifieLe: "2026-10-12T10:15:00Z",
       doubleAuthentification: { exigee: true, enregistreeLe: "2026-09-02T10:20:00Z" },
+      autresEcoles: [],
     });
     expect(libelleRole(moi)).toBe("Gestionnaire académique");
+  });
+
+  it("lit les autres écoles du compte pour le sélecteur (décision 0044)", () => {
+    // Étant donné un compte rattaché à deux autres écoles, dont une sans sigle
+    const moi = moiDepuisApi(
+      {
+        ...reponse,
+        autresEcoles: [
+          { id: 7, nom: "École fictive M", sigle: "EFM" },
+          { id: 8, nom: "École fictive N" },
+          { nom: "Sans identifiant" },
+        ],
+      },
+      "Africa/Douala",
+    );
+    // Alors chaque école valide est proposée, le nom tenant lieu de sigle s'il manque
+    expect(moi.autresEcoles).toEqual([
+      { id: 7, code: "EFM", nom: "École fictive M" },
+      { id: 8, code: "École fictive N", nom: "École fictive N" },
+    ]);
   });
 
   it("présente l'administrateur de la plateforme (école nulle, aucun rôle)", () => {

@@ -9,6 +9,7 @@ import {
   libellePerimetre as perimetre,
   libellePeriode as periode,
   peutDesactiver,
+  peutRetirer,
   varianteRole,
   versPerimetres,
 } from "./libelles";
@@ -128,6 +129,7 @@ describe("compterParStatut", () => {
       EN_ATTENTE_ACTIVATION: 0,
       VERROUILLE: 1,
       DESACTIVE: 0,
+      INVITATION_ENVOYEE: 0,
     });
   });
 });
@@ -175,6 +177,20 @@ describe("peutDesactiver", () => {
     expect(peutDesactiver({ id: 4, statut: "ACTIF" }, 4)).toBe(false);
     expect(peutDesactiver({ id: 5, statut: "DESACTIVE" }, 4)).toBe(false);
     expect(peutDesactiver({ id: 5, statut: "VERROUILLE" }, 4)).toBe(true);
+  });
+
+  it("ne désactive pas une invitation en attente : elle se retire", () => {
+    expect(peutDesactiver({ id: 5, statut: "INVITATION_ENVOYEE" }, 4)).toBe(false);
+  });
+});
+
+describe("peutRetirer", () => {
+  it("retire de l'école un compte partagé avec une autre école, jamais soi-même", () => {
+    expect(peutRetirer({ id: 5, statut: "ACTIF", partage: true }, 4)).toBe(true);
+    expect(peutRetirer({ id: 4, statut: "ACTIF", partage: true }, 4)).toBe(false);
+    expect(peutRetirer({ id: 5, statut: "ACTIF", partage: false }, 4)).toBe(false);
+    expect(peutRetirer({ id: 5, statut: "ACTIF" }, 4)).toBe(false);
+    expect(peutRetirer({ id: 5, statut: "INVITATION_ENVOYEE", partage: true }, 4)).toBe(false);
   });
 });
 

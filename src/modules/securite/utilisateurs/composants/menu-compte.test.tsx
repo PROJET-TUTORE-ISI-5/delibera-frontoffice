@@ -54,4 +54,26 @@ describe("MenuCompte", () => {
     await ouvrir(compte({ id: 7 }), 7);
     expect(screen.queryByRole("menuitem", { name: /Désactiver/ })).not.toBeInTheDocument();
   });
+
+  it("propose de renvoyer ou retirer une invitation en attente, pas de la désactiver", async () => {
+    // Étant donné un compte d'une autre école invité ici (décision 0044)
+    const onAction = await ouvrir(compte({ statut: "INVITATION_ENVOYEE", partage: true }));
+    // Alors l'invitation se renvoie ou se retire
+    expect(screen.getByRole("menuitem", { name: /Renvoyer l’invitation/ })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Désactiver/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Retirer de l’école/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("menuitem", { name: /Retirer l’invitation/ }));
+    expect(onAction).toHaveBeenCalledWith("retirer");
+  });
+
+  it("propose de retirer de l'école un compte partagé avec une autre école", async () => {
+    await ouvrir(compte({ partage: true }));
+    expect(screen.getByRole("menuitem", { name: /Retirer de l’école/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /Désactiver/ })).toBeInTheDocument();
+  });
+
+  it("ne propose pas le retrait pour un compte de cette seule école", async () => {
+    await ouvrir(compte({ partage: false }));
+    expect(screen.queryByRole("menuitem", { name: /Retirer/ })).not.toBeInTheDocument();
+  });
 });

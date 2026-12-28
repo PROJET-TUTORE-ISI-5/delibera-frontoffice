@@ -113,7 +113,11 @@
       "SESSION_EXPIREE": "Your session has expired. Please sign in again.",
       "MODIFICATION_CONCURRENTE": "This data was changed by another user. Reload it and try again.",
       "ACCES_REFUSE": "You do not have permission to perform this action.",
-      "ERREUR_INTERNE": "An unexpected error occurred. Try again or contact the administrator."
+      "ERREUR_INTERNE": "An unexpected error occurred. Try again or contact the administrator.",
+      "ECOLE_INACCESSIBLE": "This school is not, or no longer, accessible with your account.",
+      "COMPTE_PARTAGE": "This account also belongs to another school: its name and address cannot be changed here.",
+      "INVITATION_EN_ATTENTE": "This person has not accepted the invitation yet: their account cannot be managed from this school yet.",
+      "DERNIER_RATTACHEMENT": "This account only belongs to this school: deactivate it instead of removing it."
     }
   },
   "validation": {
@@ -339,7 +343,8 @@
       "connexion": "Sign in",
       "oubli": "Forgot password",
       "reinitialisation": "New password",
-      "monCompte": "My account"
+      "monCompte": "My account",
+      "invitation": "Invitation"
     },
     "plusDAcces": {
       "titre": "No longer have access to your app?",
@@ -353,13 +358,15 @@
         "ACTIF": "Active",
         "EN_ATTENTE_ACTIVATION": "Awaiting activation",
         "VERROUILLE": "Locked",
-        "DESACTIVE": "Deactivated"
+        "DESACTIVE": "Deactivated",
+        "INVITATION_ENVOYEE": "Invitation sent"
       },
       "compteurs": {
         "ACTIF": "Active accounts",
         "EN_ATTENTE_ACTIVATION": "Awaiting activation",
         "VERROUILLE": "Locked",
-        "DESACTIVE": "Deactivated"
+        "DESACTIVE": "Deactivated",
+        "INVITATION_ENVOYEE": "Invitations sent"
       },
       "typesPerimetre": {
         "ECOLE": "School",
@@ -390,7 +397,10 @@
         "reinitialiser": "Reset two-factor authentication",
         "reactiver": "Reactivate the account",
         "journal": "View the account log",
-        "desactiver": "Deactivate the account"
+        "desactiver": "Deactivate the account",
+        "lienInvitation": "Resend the invitation",
+        "retirerInvitation": "Withdraw the invitation",
+        "retirer": "Remove from the school"
       },
       "fiche": {
         "creeLe": "{email} · account created on {date}",
@@ -413,7 +423,9 @@
         "facultative": "Optional",
         "enregistreeLe": "Registered on {date}",
         "nonEnregistree": "Not registered",
-        "reinitialiserAide": "Use it if the person no longer has access to their app, after checking their identity."
+        "reinitialiserAide": "Use it if the person no longer has access to their app, after checking their identity.",
+        "invitation": "Invitation sent: the person must accept it from the link received by e-mail. The school only sees their name, address and prepared roles.",
+        "partage": "This account also belongs to another school: its name and address cannot be changed here."
       },
       "ecran": {
         "lienEnvoye": "New link sent to {email}",
@@ -446,7 +458,17 @@
         "desactiverDetail": "The person will no longer be able to sign in and their open sessions will be closed. Their roles are kept and their actions remain in the audit log. You can reactivate the account.",
         "reinitialiserTitre": "Reset {nom}’s two-factor authentication?",
         "reinitialiserDetail": "First check their identity, in person or by phone. Their current app will no longer be accepted and their open sessions will be closed. At their next sign-in, they will be asked for a new QR code.",
-        "reinitialiser": "Reset"
+        "reinitialiser": "Reset",
+        "invitationRenvoyee": "Invitation resent to {email}",
+        "invitationRenvoyeeDetail": "The new link is valid for 7 days; the previous one no longer works.",
+        "retirerTitre": "Remove {nom} from the school?",
+        "retirerDetail": "Their roles and sessions in this school end. Their account and other schools are unchanged. The action is recorded in the audit log.",
+        "retirerInvitationTitre": "Withdraw the invitation for {nom}?",
+        "retirerInvitationDetail": "The link they received will stop working and the prepared roles are deleted.",
+        "retire": "{nom} has been removed from the school",
+        "retireDetail": "Their other schools are unchanged.",
+        "invitationRetiree": "Invitation for {nom} withdrawn",
+        "invitationRetireeDetail": "The link they received no longer works."
       },
       "dialogue": {
         "cree": "{nom}’s account created",
@@ -482,7 +504,9 @@
         "au": "to",
         "debut": "Start of role {numero}",
         "fin": "End of role {numero} (optional)",
-        "sansFin": "No end"
+        "sansFin": "No end",
+        "invite": "{nom} has been invited to the school",
+        "inviteDetail": "This address belongs to an account from another school: an invitation link valid for 7 days was sent to {email}. Their roles take effect once they accept."
       }
     },
     "monCompte": {
@@ -638,6 +662,22 @@
         "libelleChamp": "Name",
         "creer": "Create the copy"
       }
+    },
+    "invitation": {
+      "titre": "Join another school",
+      "intro": "{ecole} invites you to join its Delibera space with your account {email}.",
+      "aide": "You keep the same account and password. Once you accept, a selector in the top bar lets you switch from one school to the other.",
+      "validite": "Link valid until {date}.",
+      "accepter": "Accept the invitation",
+      "refuser": "Decline",
+      "accepteeTitre": "Invitation accepted",
+      "acceptee": "You can now work in {ecole}: choose it in the school selector of the top bar.",
+      "refuseeTitre": "Invitation declined",
+      "refusee": "Your account is unchanged and no access was opened in {ecole}.",
+      "ouvrir": "Open Delibera",
+      "invalideTitre": "Invalid invitation link",
+      "invalide": "This link has expired, has already been used, or the invitation was withdrawn. Ask the school administrator to send you a new invitation.",
+      "echec": "Your answer could not be saved. Please try again in a moment."
     }
   },
   "vitrine": {
@@ -2359,5 +2399,10 @@
       "importDetail": "Feed Délibéra with the school’s files: each piece of data keeps track of the file it comes from.",
       "historique": "History"
     }
+  },
+  "selecteurEcole": {
+    "titre": "Switch school",
+    "changer": "Active school: {ecole}. Switch school",
+    "echec": "This school could not be opened. Please try again in a moment."
   }
 }

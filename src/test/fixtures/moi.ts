@@ -15,6 +15,7 @@ export function fabriquerMoi(surcharge: Partial<Moi> = {}): Moi {
     affectations: [{ role: "Gestionnaire académique", typePerimetre: "ECOLE" }],
     jurys: [],
     doitChangerMotDePasse: false,
+    autresEcoles: [],
     ...surcharge,
   };
 }
