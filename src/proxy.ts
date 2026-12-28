@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { COOKIE_LANGUE, langueDeLaRequete } from "@/i18n/langues";
+import { COOKIE_LANGUE, estLangue, langueDeLaRequete } from "@/i18n/langues";
 import { config as reglages } from "@/lib/config";
 import { estRoutePublique, estRouteVisiteur, ROUTES } from "@/lib/routes";
 import {
@@ -27,7 +27,7 @@ import { renouvelerJetons } from "@/lib/session/renouvellement";
  * propre session.
  */
 export async function proxy(request: NextRequest) {
-  const chemin = request.nextUrl.pathname;
+  const chemin = cheminSansLangue(request.nextUrl.pathname);
   const publique = estRoutePublique(chemin);
 
   if (reglages.sessionFictive) return poursuivre(request);
@@ -93,7 +93,21 @@ export async function proxy(request: NextRequest) {
  * La page est rendue sous le segment [locale] : l'URL du navigateur ne change pas. `enTetes`
  * remplace les en-têtes de la requête (cookies de session renouvelés).
  */
+/**
+ * Chemin vu par l'utilisateur. En production, le proxy repasse sur la requête qu'il a réécrite
+ * (/connexion → /fr/connexion) : sans retirer la langue, /fr/connexion passerait pour une page
+ * protégée et renverrait vers la connexion, en boucle.
+ */
+export function cheminSansLangue(chemin: string): string {
+  const [, premier, ...reste] = chemin.split("/");
+  return estLangue(premier) ? `/${reste.join("/")}` : chemin;
+}
+
 function poursuivre(request: NextRequest, enTetes?: Headers) {
+  // Déjà réécrite vers /{langue}/… : ne pas préfixer une seconde fois.
+  if (cheminSansLangue(request.nextUrl.pathname) !== request.nextUrl.pathname) {
+    return NextResponse.next(enTetes ? { request: { headers: enTetes } } : undefined);
+  }
   const langue = langueDeLaRequete(
     request.cookies.get(COOKIE_LANGUE)?.value,
     request.headers.get("accept-language"),
