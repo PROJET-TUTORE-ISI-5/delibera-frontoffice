@@ -808,7 +808,12 @@
       "issueObligatoire": "The outcome is required.",
       "notesSignalees": "Flagged resit marks are waiting to be confirmed or excluded: handle them before opening the session.",
       "juryInactif": "A jury member's account is deactivated or no longer belongs to the school: replace them before closing.",
-      "pvNonSigne": "The minutes of the closed deliberation are not signed: generate them and have the chair sign them before publishing."
+      "pvNonSigne": "The minutes of the closed deliberation are not signed: generate them and have the chair sign them before publishing.",
+      "simulationHorsSeance": "Simulation is only available during the session.",
+      "conditionInconnue": "This condition does not belong to the deliberation's frozen rules: reload the simulation.",
+      "seuilLimiteInvalide": "The limit threshold must not reach the condition threshold.",
+      "seuilLimiteSansDerogation": "Only a waivable condition has a limit threshold.",
+      "seuilsInvalides": "The thresholds entered are invalid."
     },
     "statuts": {
       "EN_PREPARATION": "In preparation",
@@ -1340,6 +1345,34 @@
         "RELEVEMENTS_NOMBREUX": "Some students have more than 3 mark adjustments.",
         "PV_NON_SIGNE": "Generate the minutes after closing, then have the chair sign them."
       }
+    },
+    "comparaison": {
+      "titre": "Comparison with {annee}",
+      "resultat": "Result",
+      "cetteAnnee": "This year",
+      "ecart": "Gap",
+      "points": "{ecart} pt",
+      "effectifs": "Out of {maintenant} results this year and {avant} the previous year (closed deliberation of the same level)."
+    },
+    "simulation": {
+      "ouvrir": "Simulate thresholds",
+      "titre": "Simulate pass rule thresholds",
+      "description": "Change a threshold to see which proposals would change. Nothing is saved: to apply a threshold, edit the rule outside the session.",
+      "regle": "Rule {code} v{version}",
+      "valeur": "Threshold",
+      "seuilLimite": "Limit threshold",
+      "nombreAttendu": "Enter numbers (limit threshold: empty for none).",
+      "aucunChangement": "Change at least one threshold before simulating.",
+      "effet": "Effect on proposals",
+      "proposition": "Proposal",
+      "actuel": "Current",
+      "simule": "Simulated",
+      "aucunEtudiant": "No student's proposal changes.",
+      "changement": "{avant} → {apres}",
+      "decisionJury": "jury decision: {etat}",
+      "rienEnregistre": "Simulation: nothing was saved, jury decisions do not change.",
+      "fermer": "Close",
+      "simuler": "Simulate"
     }
   },
   "referentiel": {

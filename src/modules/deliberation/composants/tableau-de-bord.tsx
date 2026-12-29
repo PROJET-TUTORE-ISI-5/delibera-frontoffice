@@ -31,6 +31,7 @@ import { cheminDeliberation, cheminDossier, estOuverteAuJury, libelleEtat } from
 import { CarteControles } from "./carte-controles";
 import { ActionsCloture, BandeauCloture } from "./cloture-deliberation";
 import { ConfirmationLot } from "./confirmation-lot";
+import { SimulationSeuils } from "./simulation-seuils";
 import {
   ETATS_DECISION,
   type ControlesDeliberation,
@@ -100,6 +101,7 @@ export function TableauDeBord({
   peutDocuments = false,
   pvSigne,
   controles,
+  peutSimuler = false,
   fictif,
   fuseau,
 }: {
@@ -123,6 +125,8 @@ export function TableauDeBord({
   pvSigne?: ProcesVerbalVue;
   /** « Prêt à clôturer ? » (décision 0046), si l'utilisateur peut le lire. */
   controles?: ControlesDeliberation | null;
+  /** DOSSIER_CONSULTER ou jury : simuler des seuils pendant la séance (décision 0047). */
+  peutSimuler?: boolean;
   fictif: boolean;
   fuseau: string;
 }) {
@@ -428,6 +432,9 @@ export function TableauDeBord({
               <Gavel />
               {t("ouvrirSeance2")}
             </ConfirmButton>
+          ) : null}
+          {peutSimuler && estOuverteAuJury(d.statut) ? (
+            <SimulationSeuils deliberationId={d.id} />
           ) : null}
           <ActionsCloture
             deliberation={d}
