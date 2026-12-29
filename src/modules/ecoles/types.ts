@@ -51,10 +51,11 @@ export type ModifierEcoleRequete = {
   doubleAuthentification?: boolean;
 };
 
-/** État d'un compte (StatutCompte de M1). */
-export type StatutCompte = "EN_ATTENTE_ACTIVATION" | "ACTIF" | "VERROUILLE" | "DESACTIVE";
+/** État d'un compte dans l'école (StatutCompte de M1 ; invitation : décision 0044). */
+export type StatutCompte =
+  "EN_ATTENTE_ACTIVATION" | "INVITATION_ENVOYEE" | "ACTIF" | "VERROUILLE" | "DESACTIVE";
 
-/** Administrateur initial de l'école, vu dans la fiche (VuesEcole.Administrateur). */
+/** Administrateur de l'école, vu dans la fiche (VuesEcole.Administrateur, décision 0045). */
 export type Administrateur = {
   id: number;
   prenom: string;
@@ -65,7 +66,12 @@ export type Administrateur = {
   derniereConnexion?: string | null;
   /** Application d'authentification enregistrée (double authentification). */
   applicationEnregistree: boolean;
+  /** N'a pas encore rejoint l'école : il peut être remplacé et son lien renvoyé (0045). */
+  enAttente: boolean;
 };
+
+/** POST et PUT /ecoles/{id}/administrateurs (AdministrateurRequete). */
+export type AdministrateurRequete = { email: string; prenom: string; nom: string };
 
 /** Utilisation d'une école (VuesEcole.Utilisation) : des volumes seulement (BNF13). */
 export type Utilisation = {
@@ -93,8 +99,10 @@ export type Historique = {
 /** GET /ecoles/{id}/fiche (VuesEcole.FicheEcole). */
 export type FicheEcole = {
   ecole: Ecole;
-  /** Absent si l'école n'a encore aucun compte. */
+  /** Le plus ancien des administrateurs ; absent s'il n'y en a aucun. */
   administrateur?: Administrateur | null;
+  /** Administrateurs de l'école, du plus ancien au plus récent (décision 0045). */
+  administrateurs?: Administrateur[];
   utilisation: Utilisation;
   /** De la plus récente à la plus ancienne. */
   historique: Historique[];
