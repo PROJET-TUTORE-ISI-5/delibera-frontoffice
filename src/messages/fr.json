@@ -1818,7 +1818,22 @@
       "comptesTousRoles": "{nombre} {n, plural, one {compte} other {comptes}}, tous rôles confondus",
       "suspendueSuffixe": " · suspendue",
       "comptesConserves": "Les comptes {de} sont conservés, mais ne peuvent plus se connecter tant que la suspension dure.",
-      "deLEcole": "de l’école {code}"
+      "deLEcole": "de l’école {code}",
+      "administrateursEcole": "Administrateurs de l’école",
+      "administrateursDescription": "Tant qu’un administrateur n’a pas rejoint l’école, vous pouvez corriger son adresse ou lui renvoyer son lien.",
+      "inviterAdministrateur": "Inviter un administrateur",
+      "inviterAdministrateurDetail": "Il reçoit le rôle « Administrateur d’école » sur toute l’école. Une adresse nouvelle reçoit un lien d’activation valable 72 h ; l’adresse d’un compte d’une autre école reçoit une invitation valable 7 jours.",
+      "remplacerAdministrateur": "Remplacer l’administrateur",
+      "remplacerAdministrateurDetail": "Pour une adresse erronée ou un lien jamais ouvert. L’ancien lien ne vaut plus ; la nouvelle adresse reçoit le sien.",
+      "remplacer": "Remplacer",
+      "renvoyerLien": "Renvoyer le lien",
+      "inviter": "Inviter",
+      "administrateurInvite": "Invitation envoyée à {email}",
+      "administrateurRemplace": "Lien envoyé à {email}",
+      "lienRenvoye": "Lien renvoyé à {email}",
+      "lienAncienSansEffet": "Les liens envoyés auparavant ne valent plus.",
+      "remplacerNom": "Remplacer {nom}",
+      "renvoyerLienNom": "Renvoyer le lien à {nom}"
     },
     "libelles": {
       "statuts": {
@@ -1829,13 +1844,17 @@
         "ACTIF": "Compte actif",
         "EN_ATTENTE_ACTIVATION": "En attente d’activation",
         "VERROUILLE": "Compte verrouillé",
-        "DESACTIVE": "Compte désactivé"
+        "DESACTIVE": "Compte désactivé",
+        "INVITATION_ENVOYEE": "Invitation envoyée"
       },
       "actions": {
         "ECOLE_CREEE": "École créée",
         "ECOLE_MODIFIEE": "École modifiée",
         "ECOLE_SUSPENDUE": "École suspendue",
         "ECOLE_REACTIVEE": "École réactivée",
+        "ECOLE_ADMINISTRATEUR_INVITE": "Administrateur invité",
+        "ECOLE_ADMINISTRATEUR_REMPLACE": "Administrateur remplacé",
+        "ECOLE_LIEN_ADMINISTRATEUR_RENVOYE": "Lien de l’administrateur renvoyé",
         "autre": "Action sur l’école"
       },
       "detailComptes": "{actifs, plural, one {# actif} other {# actifs}}, {attente} en attente d’activation, {desactives, plural, one {# désactivé} other {# désactivés}}",
@@ -1865,7 +1884,12 @@
       "saisissezMotifSuspension": "Saisissez le motif de la suspension.",
       "ecoleIntrouvable": "Cette école est introuvable.",
       "certainesInformationsInvalides": "Certaines informations sont invalides.",
-      "erreurInattendueSurvenueReessayez": "Une erreur inattendue est survenue. Réessayez."
+      "erreurInattendueSurvenueReessayez": "Une erreur inattendue est survenue. Réessayez.",
+      "adresseAdministrateurImpossible": "Cette adresse est celle de l’administrateur de la plateforme.",
+      "compteDejaDansEcole": "Ce compte est déjà dans l’école : son administrateur lui attribue le rôle depuis l’écran Utilisateurs.",
+      "administrateurDejaActif": "Cet administrateur a déjà rejoint l’école : c’est elle qui gère désormais son compte.",
+      "compteAdministrateurPartage": "Ce compte est aussi rattaché à une autre école : invitez un autre administrateur.",
+      "administrateurIntrouvable": "Cet administrateur n’est plus celui de l’école. Rechargez la page."
     },
     "logo": {
       "logoDoitEtreFichier": "Le logo doit être un fichier PNG ou SVG valide.",

@@ -26,6 +26,28 @@ const fuseauHoraire = z
   .min(1, { error: "ecoles.validation.choisissezFuseauHoraire" })
   .max(64);
 
+/** Administrateur de l'école : création, invitation ou remplacement (AdministrateurRequete). */
+export const schemaAdministrateur = z.object({
+  prenom: z
+    .string()
+    .trim()
+    .min(1, { error: "ecoles.validation.saisissezPrenom" })
+    .max(100, { error: "ecoles.validation.prenomCompte100Caracteres" }),
+  nom: z
+    .string()
+    .trim()
+    .min(1, { error: "ecoles.validation.saisissezNom" })
+    .max(100, { error: "ecoles.validation.nomCompte100Caracteres" }),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(254, { error: "ecoles.validation.adresseCompte254Caracteres" })
+    .pipe(z.email({ error: "ecoles.validation.saisissezAdresseEMail" })),
+});
+
+export type ValeursAdministrateur = z.input<typeof schemaAdministrateur>;
+
 export const schemaNouvelleEcole = z.object({
   code: z
     .string()
@@ -35,24 +57,7 @@ export const schemaNouvelleEcole = z.object({
   sigle,
   fuseauHoraire,
   doubleAuthentification: z.boolean(),
-  administrateur: z.object({
-    prenom: z
-      .string()
-      .trim()
-      .min(1, { error: "ecoles.validation.saisissezPrenom" })
-      .max(100, { error: "ecoles.validation.prenomCompte100Caracteres" }),
-    nom: z
-      .string()
-      .trim()
-      .min(1, { error: "ecoles.validation.saisissezNom" })
-      .max(100, { error: "ecoles.validation.nomCompte100Caracteres" }),
-    email: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .max(254, { error: "ecoles.validation.adresseCompte254Caracteres" })
-      .pipe(z.email({ error: "ecoles.validation.saisissezAdresseEMail" })),
-  }),
+  administrateur: schemaAdministrateur,
 });
 
 export type ValeursNouvelleEcole = z.input<typeof schemaNouvelleEcole>;

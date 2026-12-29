@@ -4,6 +4,7 @@ import { aUnLogoFictif } from "./fictif-logo";
 
 import type {
   Administrateur,
+  AdministrateurRequete,
   DonneesNouvelleEcole,
   Ecole,
   EcoleCouranteReponse,
@@ -23,7 +24,8 @@ import type {
  */
 
 type Details = {
-  administrateur: Administrateur | null;
+  /** Du plus ancien au plus récent, comme l'API (décision 0045). */
+  administrateurs: Administrateur[];
   /** De la plus récente à la plus ancienne, comme l'API. */
   historique: Historique[];
   /** Connexions réussies des derniers mois, du plus ancien au mois en cours. */
@@ -32,7 +34,7 @@ type Details = {
 
 type Stockage = { ecoles: Ecole[]; details: Map<number, Details>; adresses: Set<string> };
 
-export type EchecFictif = "INTROUVABLE" | "CODE_PRIS" | "EMAIL_PRIS";
+export type EchecFictif = "INTROUVABLE" | "CODE_PRIS" | "EMAIL_PRIS" | "DEJA_ACTIF";
 
 /** Code de l'école de la session fictive (MOI_FICTIF du module securite). */
 const CODE_ECOLE_SESSION = "ECO";
@@ -80,6 +82,7 @@ function initial(): Stockage {
     statut,
     derniereConnexion,
     applicationEnregistree,
+    enAttente: statut === "EN_ATTENTE_ACTIVATION",
   });
   const creation = (date: string, code: string): Historique => ({
     action: "ECOLE_CREEE",
@@ -98,7 +101,9 @@ function initial(): Stockage {
       [
         1,
         {
-          administrateur: administrateur(101, "Awa", "ECO", "ACTIF", "2026-12-07T16:42:00Z", true),
+          administrateurs: [
+            administrateur(101, "Awa", "ECO", "ACTIF", "2026-12-07T16:42:00Z", true),
+          ],
           historique: [creation("2026-09-01T08:00:00Z", "ECO")],
           connexions: [310, 820, 860, 790, 930, 1080],
         },
@@ -106,7 +111,9 @@ function initial(): Stockage {
       [
         2,
         {
-          administrateur: administrateur(102, "Paul", "ISF", "EN_ATTENTE_ACTIVATION", null, false),
+          administrateurs: [
+            administrateur(102, "Paul", "ISF", "EN_ATTENTE_ACTIVATION", null, false),
+          ],
           historique: [creation("2026-10-15T09:30:00Z", "ISF")],
           connexions: [0, 0, 0, 0, 0, 0],
         },
@@ -114,14 +121,9 @@ function initial(): Stockage {
       [
         3,
         {
-          administrateur: administrateur(
-            103,
-            "Lina",
-            "EDT",
-            "ACTIF",
-            "2026-11-28T15:10:00Z",
-            false,
-          ),
+          administrateurs: [
+            administrateur(103, "Lina", "EDT", "ACTIF", "2026-11-28T15:10:00Z", false),
+          ],
           historique: [
             {
               action: "ECOLE_SUSPENDUE",
@@ -155,7 +157,7 @@ function details(id: number): Details {
   const s = stock();
   let d = s.details.get(id);
   if (!d) {
-    d = { administrateur: null, historique: [], connexions: [] };
+    d = { administrateurs: [], historique: [], connexions: [] };
     s.details.set(id, d);
   }
   return d;
@@ -205,18 +207,101 @@ export function creerEcoleFictive(donnees: DonneesNouvelleEcole): { id: number }
   });
   adresses.add(donnees.administrateur.email);
   stock().details.set(id, {
-    administrateur: {
-      id: 1000 + id,
-      ...donnees.administrateur,
-      statut: "EN_ATTENTE_ACTIVATION",
-      derniereConnexion: null,
-      applicationEnregistree: false,
-    },
+    administrateurs: [enAttente(1000 + id, donnees.administrateur)],
     historique: [],
     connexions: [],
   });
   journaliser(id, "ECOLE_CREEE", `Code ${donnees.code}, fuseau ${fuseauHoraire}`);
   return { id };
+}
+
+function enAttente(id: number, identite: AdministrateurRequete): Administrateur {
+  return {
+    id,
+    ...identite,
+    statut: "EN_ATTENTE_ACTIVATION",
+    derniereConnexion: null,
+    applicationEnregistree: false,
+    enAttente: true,
+  };
+}
+
+/**
+ * Décision 0045 : un administrateur de plus, en attente de son lien. La session fictive n'a pas
+ * d'autre école : une adresse déjà prise est refusée, comme l'API pour un compte de l'école.
+ */
+export function inviterAdministrateurFictif(
+  id: number,
+  identite: AdministrateurRequete,
+): Administrateur | EchecFictif {
+  const s = stock();
+  const ecole = s.ecoles.find((e) => e.id === id);
+  if (!ecole) return "INTROUVABLE";
+  if (s.adresses.has(identite.email)) return "EMAIL_PRIS";
+  const d = details(id);
+  const administrateur = enAttente(
+    Math.max(1000, ...[...s.details.values()].flatMap((x) => x.administrateurs.map((a) => a.id))) +
+      1,
+    identite,
+  );
+  d.administrateurs.push(administrateur);
+  s.adresses.add(identite.email);
+  compter(ecole, 1);
+  journaliser(
+    id,
+    "ECOLE_ADMINISTRATEUR_INVITE",
+    `Compte ${administrateur.id} ; EN_ATTENTE_ACTIVATION`,
+  );
+  return structuredClone(administrateur);
+}
+
+/** Décision 0045 : corrige un administrateur qui n'a pas encore rejoint l'école. */
+export function remplacerAdministrateurFictif(
+  id: number,
+  utilisateurId: number,
+  identite: AdministrateurRequete,
+): Administrateur | EchecFictif {
+  const s = stock();
+  const administrateur = details(id).administrateurs.find((a) => a.id === utilisateurId);
+  if (!administrateur) return "INTROUVABLE";
+  if (!administrateur.enAttente) return "DEJA_ACTIF";
+  if (identite.email !== administrateur.email && s.adresses.has(identite.email)) {
+    return "EMAIL_PRIS";
+  }
+  s.adresses.delete(administrateur.email);
+  s.adresses.add(identite.email);
+  Object.assign(administrateur, identite);
+  journaliser(
+    id,
+    "ECOLE_ADMINISTRATEUR_REMPLACE",
+    `Compte ${utilisateurId} ; EN_ATTENTE_ACTIVATION`,
+  );
+  return structuredClone(administrateur);
+}
+
+/** Décision 0045 : renvoie le lien d'un administrateur en attente. */
+export function renvoyerLienAdministrateurFictif(
+  id: number,
+  utilisateurId: number,
+): Administrateur | EchecFictif {
+  const administrateur = details(id).administrateurs.find((a) => a.id === utilisateurId);
+  if (!administrateur) return "INTROUVABLE";
+  if (!administrateur.enAttente) return "DEJA_ACTIF";
+  journaliser(
+    id,
+    "ECOLE_LIEN_ADMINISTRATEUR_RENVOYE",
+    `Compte ${utilisateurId} ; ${administrateur.statut}`,
+  );
+  return structuredClone(administrateur);
+}
+
+function compter(ecole: Ecole, enAttenteActivation: number) {
+  const c = ecole.comptes ?? { actifs: 0, enAttenteActivation: 0, desactives: 0, total: 0 };
+  ecole.comptes = {
+    ...c,
+    enAttenteActivation: c.enAttenteActivation + enAttenteActivation,
+    total: c.total + enAttenteActivation,
+  };
 }
 
 /** Comme l'API : suspendre une école suspendue, ou réactiver une école active, ne fait rien. */
@@ -264,7 +349,8 @@ export function ficheFictive(id: number): FicheEcole | undefined {
   const comptes = ecole.comptes ?? { actifs: 0, enAttenteActivation: 0, desactives: 0, total: 0 };
   return structuredClone({
     ecole: { ...ecole, logo: aUnLogoFictif(id) },
-    administrateur: d.administrateur,
+    administrateur: d.administrateurs[0] ?? null,
+    administrateurs: d.administrateurs,
     utilisation: {
       comptes,
       connexions30Jours: ecole.statut === "SUSPENDUE" ? 0 : (d.connexions.at(-1) ?? 0),

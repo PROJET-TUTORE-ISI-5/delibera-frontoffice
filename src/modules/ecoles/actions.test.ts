@@ -10,8 +10,16 @@ vi.mock("next/cache", () => ({
   revalidatePath: (...args: unknown[]) => revalidatePath(...args),
 }));
 
-const { creerEcole, modifierEcole, parametrerEcole, reactiverEcole, suspendreEcole } =
-  await import("./actions");
+const {
+  creerEcole,
+  inviterAdministrateur,
+  modifierEcole,
+  parametrerEcole,
+  reactiverEcole,
+  remplacerAdministrateur,
+  renvoyerLienAdministrateur,
+  suspendreEcole,
+} = await import("./actions");
 
 let fetchApi: ReturnType<typeof vi.fn<typeof fetch>>;
 
@@ -194,5 +202,54 @@ describe("parametrerEcole (PATCH /ecoles/courante)", () => {
     const resultat = await parametrerEcole({ nom: "École d’exemple" });
     expect(resultat).toMatchObject({ ok: false, message: expect.any(String) });
     expect(resultat.ok ? {} : (resultat.erreurs ?? {})).toEqual({});
+  });
+});
+
+describe("administrateurs de l'école (décision 0045)", () => {
+  const ADMIN = { prenom: "Paul", nom: "Mbarga", email: " Paul@SJI.test " };
+
+  it("invite un administrateur (POST), adresse normalisée, puis revalide la fiche", async () => {
+    fetchApi.mockResolvedValue(Response.json({ id: 31 }, { status: 201 }));
+    expect(await inviterAdministrateur(3, ADMIN)).toEqual({ ok: true });
+    expect(appel().url).toMatch(/\/api\/v1\/ecoles\/3\/administrateurs$/);
+    expect(appel()).toMatchObject({
+      methode: "POST",
+      corps: { prenom: "Paul", nom: "Mbarga", email: "paul@sji.test" },
+    });
+    expect(revalidatePath).toHaveBeenCalledWith("/plateforme/ecoles/3");
+  });
+
+  it("remplace un administrateur en attente (PUT) et renvoie son lien (POST …/lien)", async () => {
+    fetchApi.mockImplementation(async () => Response.json({ id: 31 }));
+    expect(await remplacerAdministrateur(3, 31, ADMIN)).toEqual({ ok: true });
+    expect(appel()).toMatchObject({ methode: "PUT" });
+    expect(appel().url).toMatch(/\/ecoles\/3\/administrateurs\/31$/);
+    expect(await renvoyerLienAdministrateur(3, 31)).toEqual({ ok: true });
+    expect(appel(1)).toMatchObject({ methode: "POST", corps: undefined });
+    expect(appel(1).url).toMatch(/\/ecoles\/3\/administrateurs\/31\/lien$/);
+  });
+
+  it("place les refus de l'API sous l'adresse, ou en message pour un administrateur actif", async () => {
+    fetchApi.mockResolvedValueOnce(probleme(409, "COMPTE_DEJA_DANS_L_ECOLE"));
+    expect(await inviterAdministrateur(3, ADMIN)).toMatchObject({
+      erreurs: { email: expect.any(String) },
+    });
+    fetchApi.mockResolvedValueOnce(probleme(409, "EMAIL_DEJA_UTILISE"));
+    expect(await inviterAdministrateur(3, ADMIN)).toMatchObject({
+      erreurs: { email: expect.any(String) },
+    });
+    fetchApi.mockResolvedValueOnce(probleme(409, "ADMINISTRATEUR_DEJA_ACTIF"));
+    const refus = await renvoyerLienAdministrateur(3, 30);
+    expect(refus).toMatchObject({ ok: false, message: expect.any(String) });
+    expect(refus).not.toHaveProperty("erreurs");
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("n'appelle pas l'API pour une adresse invalide", async () => {
+    expect(await inviterAdministrateur(3, { ...ADMIN, email: "pas-une-adresse" })).toMatchObject({
+      ok: false,
+      erreurs: { email: expect.any(String) },
+    });
+    expect(fetchApi).not.toHaveBeenCalled();
   });
 });
