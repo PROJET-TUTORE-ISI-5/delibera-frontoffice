@@ -2785,6 +2785,102 @@
         "introuvable": "Aucun inscrit trouvé.",
         "inattendue": "Une erreur inattendue s’est produite. Réessayez."
       }
+    },
+    "etudiant": {
+      "acces": {
+        "ecole": "Code de l’école",
+        "ecoleExemple": "Ex. : ENSP",
+        "ecoleAide": "Il figure sur la feuille remise par votre école.",
+        "matricule": "Matricule",
+        "motDePasse": "Mot de passe",
+        "connexionTitre": "Espace étudiant",
+        "connexionIntroduction": "Consultez vos résultats publiés, votre relevé de notes et vos réclamations.",
+        "seConnecter": "Se connecter",
+        "jAiUnCode": "J’ai reçu un code d’activation",
+        "oubli": "Mot de passe oublié ? Demandez un nouveau code d’activation à votre école.",
+        "activationTitre": "Activer mon espace",
+        "activationIntroduction": "Saisissez le code remis par votre école, puis choisissez votre mot de passe. Le code ne sert qu’une fois.",
+        "code": "Code d’activation",
+        "activer": "Activer et me connecter",
+        "dejaActive": "J’ai déjà un mot de passe"
+      },
+      "coquille": {
+        "resultats": "Mes résultats",
+        "dettes": "Dettes à reprendre",
+        "reclamations": "Réclamations",
+        "deconnexion": "Se déconnecter",
+        "navigation": "Espace étudiant"
+      },
+      "parcours": {
+        "titre": "Mes résultats",
+        "description": "Vos années, de la plus récente à la plus ancienne. Un résultat s’affiche une fois publié par l’école.",
+        "aucuneAnnee": "Aucune année",
+        "aucuneAnneeDetail": "Aucune inscription n’est encore enregistrée.",
+        "nonPublie": "Les résultats de cette année ne sont pas encore publiés.",
+        "enRevision": "Les résultats de cette année sont en cours de révision après une réclamation.",
+        "moyenne": "Moyenne",
+        "creditsAnnee": "Crédits de l’année",
+        "creditsCumules": "Crédits cumulés",
+        "publieLe": "Publié le",
+        "ec": "EC",
+        "intitule": "Intitulé",
+        "note": "Note",
+        "credits": "Crédits acquis",
+        "releve": "Relevé de notes (PDF)",
+        "reclamer": "Déposer une réclamation",
+        "delai": "Jusqu’au {date}",
+        "delaiPasse": "Le délai de réclamation est passé."
+      },
+      "reclamation": {
+        "titre": "Réclamation — {annee} · {niveau}",
+        "description": "Le gestionnaire l’instruit comme une réclamation déposée au guichet ; vous en suivez le statut dans « Réclamations ».",
+        "ec": "EC concerné",
+        "toutLeResultat": "Le résultat de l’année",
+        "objet": "Objet",
+        "motif": "Motif",
+        "annuler": "Annuler",
+        "deposer": "Déposer",
+        "deposee": "Réclamation {numero} déposée.",
+        "voirSuivi": "Voir le suivi",
+        "fermer": "Fermer"
+      },
+      "dettes": {
+        "titre": "Dettes à reprendre",
+        "description": "EC non acquis d’après votre dernier résultat publié.",
+        "aucune": "Aucune dette",
+        "aucuneDetail": "Vous n’avez aucun EC à reprendre.",
+        "resume": "{nombre} EC · {credits} crédits à reprendre",
+        "ec": "EC",
+        "intitule": "Intitulé",
+        "credits": "Crédits",
+        "origine": "Origine"
+      },
+      "reclamations": {
+        "titre": "Réclamations",
+        "description": "Vos réclamations, déposées ici ou au guichet, et leur issue.",
+        "aucune": "Aucune réclamation",
+        "aucuneDetail": "Depuis « Mes résultats », vous pouvez réclamer pendant le délai qui suit la publication.",
+        "deposeeLe": "déposée le {date}",
+        "issue": "Issue :",
+        "statuts": {
+          "RECUE": "Reçue",
+          "EN_INSTRUCTION": "En instruction",
+          "ACCEPTEE": "Acceptée",
+          "REJETEE": "Rejetée"
+        }
+      },
+      "serveur": {
+        "requis": "Champ obligatoire.",
+        "identifiantsInvalides": "Code de l’école, matricule ou mot de passe incorrect.",
+        "codeInvalide": "Code de l’école, matricule ou code d’activation incorrect, ou code expiré.",
+        "ecoleSuspendue": "L’accès de votre école est suspendu. Adressez-vous à votre école.",
+        "confirmationDifferente": "Les deux mots de passe ne sont pas identiques.",
+        "inattendue": "Une erreur inattendue s’est produite. Réessayez.",
+        "champsInvalides": "Complétez l’objet et le motif.",
+        "horsDelai": "Le délai de réclamation est passé.",
+        "reclamationInvalide": "Cette réclamation n’est pas recevable (résultats en révision, ou EC d’une autre année).",
+        "anneeIntrouvable": "Cette année n’est pas publiée."
+      }
     }
   }
 }

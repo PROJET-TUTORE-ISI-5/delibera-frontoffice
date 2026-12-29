@@ -52,7 +52,28 @@ export const ROUTES = {
   /** Tableau de bord de la console de la plateforme (M2, ECOLE_GERER). */
   plateforme: "/plateforme",
   ecoles: "/plateforme/ecoles",
+  /** Espace étudiant (décision 0048 de l'API) : sa propre session, hors de l'espace du personnel. */
+  etudiant: "/etudiant",
+  connexionEtudiant: "/etudiant/connexion",
+  activationEtudiant: "/etudiant/activation",
+  dettesEtudiant: "/etudiant/dettes",
+  reclamationsEtudiant: "/etudiant/reclamations",
 } as const;
+
+/** Pages de l'espace étudiant, gardées par sa propre session dans proxy.ts. */
+export function estRouteEtudiant(chemin: string): boolean {
+  return chemin === ROUTES.etudiant || chemin.startsWith(`${ROUTES.etudiant}/`);
+}
+
+/** Pages de l'espace étudiant accessibles sans session. */
+export function estRoutePubliqueEtudiant(chemin: string): boolean {
+  return chemin === ROUTES.connexionEtudiant || chemin === ROUTES.activationEtudiant;
+}
+
+/** Relevé de notes d'une année publiée, servi par le Route Handler de l'espace étudiant. */
+export function routeReleveEtudiant(situationId: number): string {
+  return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/etudiant/releve/${situationId}`;
+}
 
 /** Fiche d'une école cliente dans la console (M2). */
 export function routeFicheEcole(id: number): string {

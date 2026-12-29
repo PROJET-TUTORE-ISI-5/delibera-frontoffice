@@ -2785,6 +2785,102 @@
         "introuvable": "No enrolled students found.",
         "inattendue": "An unexpected error occurred. Try again."
       }
+    },
+    "etudiant": {
+      "acces": {
+        "ecole": "School code",
+        "ecoleExemple": "e.g. ENSP",
+        "ecoleAide": "It is printed on the sheet your school gave you.",
+        "matricule": "Student ID",
+        "motDePasse": "Password",
+        "connexionTitre": "Student space",
+        "connexionIntroduction": "See your published results, your transcript and your complaints.",
+        "seConnecter": "Sign in",
+        "jAiUnCode": "I received an activation code",
+        "oubli": "Forgot your password? Ask your school for a new activation code.",
+        "activationTitre": "Activate my space",
+        "activationIntroduction": "Enter the code your school gave you, then choose your password. The code works only once.",
+        "code": "Activation code",
+        "activer": "Activate and sign in",
+        "dejaActive": "I already have a password"
+      },
+      "coquille": {
+        "resultats": "My results",
+        "dettes": "Courses to retake",
+        "reclamations": "Complaints",
+        "deconnexion": "Sign out",
+        "navigation": "Student space"
+      },
+      "parcours": {
+        "titre": "My results",
+        "description": "Your years, most recent first. A result appears once your school publishes it.",
+        "aucuneAnnee": "No year",
+        "aucuneAnneeDetail": "No enrolment is recorded yet.",
+        "nonPublie": "This year’s results are not published yet.",
+        "enRevision": "This year’s results are being revised after a complaint.",
+        "moyenne": "Average",
+        "creditsAnnee": "Credits this year",
+        "creditsCumules": "Total credits",
+        "publieLe": "Published on",
+        "ec": "Course",
+        "intitule": "Title",
+        "note": "Grade",
+        "credits": "Credits earned",
+        "releve": "Transcript (PDF)",
+        "reclamer": "File a complaint",
+        "delai": "Until {date}",
+        "delaiPasse": "The complaint period is over."
+      },
+      "reclamation": {
+        "titre": "Complaint — {annee} · {niveau}",
+        "description": "Staff handle it like a complaint filed at the desk; follow its status under “Complaints”.",
+        "ec": "Course concerned",
+        "toutLeResultat": "The year’s result",
+        "objet": "Subject",
+        "motif": "Reason",
+        "annuler": "Cancel",
+        "deposer": "File",
+        "deposee": "Complaint {numero} filed.",
+        "voirSuivi": "See status",
+        "fermer": "Close"
+      },
+      "dettes": {
+        "titre": "Courses to retake",
+        "description": "Courses not earned according to your latest published result.",
+        "aucune": "Nothing to retake",
+        "aucuneDetail": "You have no course to retake.",
+        "resume": "{nombre} course(s) · {credits} credits to retake",
+        "ec": "Course",
+        "intitule": "Title",
+        "credits": "Credits",
+        "origine": "From"
+      },
+      "reclamations": {
+        "titre": "Complaints",
+        "description": "Your complaints, filed here or at the desk, and their outcome.",
+        "aucune": "No complaint",
+        "aucuneDetail": "From “My results”, you can file one during the period after publication.",
+        "deposeeLe": "filed on {date}",
+        "issue": "Outcome:",
+        "statuts": {
+          "RECUE": "Received",
+          "EN_INSTRUCTION": "Under review",
+          "ACCEPTEE": "Accepted",
+          "REJETEE": "Rejected"
+        }
+      },
+      "serveur": {
+        "requis": "Required field.",
+        "identifiantsInvalides": "Incorrect school code, student ID or password.",
+        "codeInvalide": "Incorrect school code, student ID or activation code, or the code has expired.",
+        "ecoleSuspendue": "Your school’s access is suspended. Contact your school.",
+        "confirmationDifferente": "The two passwords do not match.",
+        "inattendue": "An unexpected error occurred. Try again.",
+        "champsInvalides": "Fill in the subject and the reason.",
+        "horsDelai": "The complaint period is over.",
+        "reclamationInvalide": "This complaint cannot be accepted (results under revision, or a course from another year).",
+        "anneeIntrouvable": "This year is not published."
+      }
     }
   }
 }
