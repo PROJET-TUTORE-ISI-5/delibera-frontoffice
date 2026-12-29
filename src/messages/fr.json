@@ -805,7 +805,10 @@
       "champObligatoire": "Ce champ est obligatoire.",
       "choisirEtudiant": "Choisissez l’étudiant.",
       "objetMotifObligatoires": "L’objet et le motif sont obligatoires.",
-      "issueObligatoire": "L’issue est obligatoire."
+      "issueObligatoire": "L’issue est obligatoire.",
+      "notesSignalees": "Des notes de rattrapage signalées attendent d’être confirmées ou exclues : traitez-les avant d’ouvrir la séance.",
+      "juryInactif": "Un membre du jury a un compte désactivé ou n’est plus rattaché à l’école : remplacez-le avant de clôturer.",
+      "pvNonSigne": "Le PV de la délibération clôturée n’est pas signé : générez-le puis faites-le signer par le président avant de publier."
     },
     "statuts": {
       "EN_PREPARATION": "En préparation",
@@ -1305,6 +1308,38 @@
       "resultatsPubliesLe": "résultats publiés le {date}",
       "resultatsNonPublies": "résultats non publiés",
       "reclamationsReservees": "Les réclamations de cette délibération sont réservées au gestionnaire (RECLAMATION_TRAITER) et au président de son jury."
+    },
+    "controles": {
+      "titres": {
+        "OUVERTURE_SEANCE": "Prêt à ouvrir la séance ?",
+        "CLOTURE": "Prêt à clôturer ?",
+        "PUBLICATION": "Prêt à publier ?"
+      },
+      "pret": "Prêt",
+      "pasPret": "Pas encore prêt",
+      "avertissement": "À vérifier, sans bloquer",
+      "libelles": {
+        "PRE_DELIBERATION_ABSENTE": "Pré-délibération lancée",
+        "JURY_NON_CONSTITUE": "Jury constitué, avec son président",
+        "NOTES_SIGNALEES": "Aucune note de rattrapage signalée en attente",
+        "DOSSIERS_EN_ATTENTE": "Tous les dossiers à délibérer ont une décision",
+        "INSCRITS_SANS_SITUATION": "Tous les inscrits ont une situation",
+        "JURY_INACTIF": "Tous les membres du jury ont un compte actif",
+        "DECISIONS_ECARTEES": "Décisions conformes à la proposition calculée",
+        "RELEVEMENTS_NOMBREUX": "Pas plus de 3 relèvements par étudiant",
+        "PV_NON_SIGNE": "PV signé par le président après la clôture"
+      },
+      "aides": {
+        "PRE_DELIBERATION_ABSENTE": "Lancez la pré-délibération.",
+        "JURY_NON_CONSTITUE": "Composez le jury avant d’ouvrir la séance.",
+        "NOTES_SIGNALEES": "Confirmez ou excluez-les dans « Résultats de rattrapage » : après l’ouverture de la séance, elles ne se traitent plus.",
+        "DOSSIERS_EN_ATTENTE": "Le jury doit statuer sur chacun.",
+        "INSCRITS_SANS_SITUATION": "Relancez la pré-délibération.",
+        "JURY_INACTIF": "Un compte est désactivé ou n’est plus rattaché à l’école : remplacez ce membre dans le jury.",
+        "DECISIONS_ECARTEES": "Des décisions du jury diffèrent de la proposition calculée.",
+        "RELEVEMENTS_NOMBREUX": "Des étudiants ont plus de 3 relèvements de notes.",
+        "PV_NON_SIGNE": "Générez le PV après la clôture, puis faites-le signer par le président."
+      }
     }
   },
   "referentiel": {

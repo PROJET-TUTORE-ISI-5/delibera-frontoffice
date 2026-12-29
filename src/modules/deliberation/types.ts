@@ -280,6 +280,45 @@ export type SyntheseDeliberation = {
   validable: boolean;
 };
 
+/** Étape contrôlée par « Prêt à clôturer ? » (décision 0046 de l'API). */
+export type EtapeControlee = "OUVERTURE_SEANCE" | "CLOTURE" | "PUBLICATION";
+
+/** Codes des contrôles ; celui d'un contrôle bloquant est aussi le code du refus de l'étape. */
+export const CODES_CONTROLE = [
+  "PRE_DELIBERATION_ABSENTE",
+  "JURY_NON_CONSTITUE",
+  "NOTES_SIGNALEES",
+  "DOSSIERS_EN_ATTENTE",
+  "INSCRITS_SANS_SITUATION",
+  "JURY_INACTIF",
+  "DECISIONS_ECARTEES",
+  "RELEVEMENTS_NOMBREUX",
+  "PV_NON_SIGNE",
+] as const;
+export type CodeControle = (typeof CODES_CONTROLE)[number];
+
+export type Controle = {
+  code: CodeControle;
+  gravite: "BLOQUANT" | "AVERTISSEMENT";
+  satisfait: boolean;
+  /** Éléments en cause (0 si satisfait). */
+  nombre: number;
+  /** Explication en français de l'API ; le client traduit par le code. */
+  message: string;
+};
+
+/** GET /deliberations/{id}/controles (décision 0046). */
+export type ControlesDeliberation = {
+  deliberationId: number;
+  statut: StatutDeliberation;
+  /** Absente une fois les résultats publiés. */
+  etape: EtapeControlee | null;
+  /** Aucun contrôle bloquant non satisfait. */
+  pret: boolean;
+  /** Bloquants d'abord. */
+  controles: Controle[];
+};
+
 /** POST /deliberations/{id}/validation. */
 export type RapportCloture = {
   deliberationId: number;

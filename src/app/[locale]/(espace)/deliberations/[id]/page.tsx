@@ -25,7 +25,7 @@ import { aUneDesPermissions, peutSurDeliberation } from "@/lib/permissions";
 import { ROUTES } from "@/lib/routes";
 import { TableauDeBord } from "@/modules/deliberation/composants/tableau-de-bord";
 import { STATUTS } from "@/modules/deliberation/libelles";
-import { lireDeliberation, lireSituations } from "@/modules/deliberation/serveur";
+import { lireControles, lireDeliberation, lireSituations } from "@/modules/deliberation/serveur";
 import { lireProcesVerbaux } from "@/modules/documents/serveur";
 import { dernierPvSigne, texteSeuils } from "@/modules/deliberation/reperes";
 import { lireMoi } from "@/modules/securite/serveur";
@@ -53,10 +53,11 @@ export default function PageDeliberation({ params }: PageProps<"/[locale]/delibe
 async function Contenu({ params }: Pick<PageProps<"/[locale]/deliberations/[id]">, "params">) {
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
-  const [moi, deliberation, situations] = await Promise.all([
+  const [moi, deliberation, situations, controles] = await Promise.all([
     lireMoi(),
     lireDeliberation(id),
     lireSituations(id),
+    lireControles(id),
   ]);
   const statut = STATUTS[deliberation.statut];
   const t = await getTranslations("deliberation.pages");
@@ -128,6 +129,7 @@ async function Contenu({ params }: Pick<PageProps<"/[locale]/deliberations/[id]"
           peutSurDeliberation(moi, "REOUVERTURE_AUTORISER", id)
         }
         pvSigne={dernierPvSigne(pvs)}
+        controles={controles}
         fictif={config.sessionFictive}
         fuseau={moi.ecole?.fuseauHoraire ?? FUSEAU_PAR_DEFAUT}
       />

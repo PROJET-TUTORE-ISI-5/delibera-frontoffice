@@ -15,6 +15,7 @@ import {
   syntheseFictive,
   validerFictif,
 } from "./fictif-cloture";
+import { exigerControlesFictifs } from "./fictif-controles";
 import type {
   DeliberationVue,
   RapportCloture,
@@ -30,6 +31,8 @@ import type {
 const MESSAGES: Readonly<Partial<Record<string, string>>> = {
   DELIBERATION_NON_MODIFIABLE: "deliberation.serveur.juryFige",
   DOSSIERS_EN_ATTENTE: "deliberation.serveur.dossiersEnAttente",
+  JURY_INACTIF: "deliberation.serveur.juryInactif",
+  PV_NON_SIGNE: "deliberation.serveur.pvNonSigne",
   RESSOURCE_INTROUVABLE: "deliberation.serveur.deliberationIntrouvable",
 };
 /** Codes dont le détail de l'API est le meilleur message. */
@@ -111,6 +114,7 @@ export async function publierResultats(
   deliberationId: number,
 ): Promise<ResultatAction<{ datePublication: string | null }>> {
   try {
+    if (config.sessionFictive) exigerControlesFictifs(deliberationId, "PV_NON_SIGNE");
     const valeur = config.sessionFictive
       ? publierFictif(deliberationId)
       : await appelerApi<{ datePublication: string | null }>(
