@@ -39,8 +39,24 @@ export type EchecFictif = "INTROUVABLE" | "CODE_PRIS" | "EMAIL_PRIS" | "DEJA_ACT
 /** Code de l'école de la session fictive (MOI_FICTIF du module securite). */
 const CODE_ECOLE_SESSION = "ECO";
 
-/** Comme VuesEcole.SOURCES_EN_ATTENTE de l'API. */
-const SOURCES_EN_ATTENTE = ["Délibérations (M7)", "Documents (M8)"];
+/** Comme VuesEcole.SOURCES_EN_ATTENTE de l'API : vide depuis que M7 et M8 donnent leurs volumes. */
+const SOURCES_EN_ATTENTE: string[] = [];
+
+/** Délibérations fictives par école et par statut (VolumesDeliberations de l'API). */
+const DELIBERATIONS: Record<number, Record<string, number>> = {
+  1: { EN_SEANCE: 2, PRE_DELIBEREE: 1, CLOTUREE: 6 },
+  3: { CLOTUREE: 3 },
+};
+
+/** Délibérations non clôturées, comme deliberationsEnCours de l'API. */
+const enCours = (parStatut: Record<string, number> = {}) =>
+  Object.entries(parStatut)
+    .filter(([statut]) => statut !== "CLOTUREE")
+    .reduce((total, [, n]) => total + n, 0);
+
+/** Octets des PV stockés : environ 380 Ko par délibération, clôturée ou non. */
+const octetsPv = (parStatut: Record<string, number> = {}) =>
+  Object.values(parStatut).reduce((total, n) => total + n, 0) * 380_000;
 
 function initial(): Stockage {
   const ecole = (
@@ -354,8 +370,8 @@ export function ficheFictive(id: number): FicheEcole | undefined {
     utilisation: {
       comptes,
       connexions30Jours: ecole.statut === "SUSPENDUE" ? 0 : (d.connexions.at(-1) ?? 0),
-      deliberationsParStatut: {},
-      volumeDocumentsOctets: 0,
+      deliberationsParStatut: DELIBERATIONS[id] ?? {},
+      volumeDocumentsOctets: octetsPv(DELIBERATIONS[id]),
       sourcesEnAttente: SOURCES_EN_ATTENTE,
     },
     historique: d.historique,
@@ -390,7 +406,7 @@ export function utilisationFictive(nombreDeMois: number): UtilisationPlateforme 
         nom: e.nom,
         statut: e.statut,
         comptes: e.comptes ?? { actifs: 0, enAttenteActivation: 0, desactives: 0, total: 0 },
-        deliberationsEnCours: 0,
+        deliberationsEnCours: enCours(DELIBERATIONS[e.id]),
         connexionsParMois: [
           ...Array<number>(nombreDeMois - connexions.length).fill(0),
           ...connexions,
