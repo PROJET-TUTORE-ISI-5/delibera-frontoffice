@@ -44,6 +44,8 @@ export const ROUTES = {
   /** Onglet « École » de « Règles et paramètres » : l'administrateur d'école règle son école. */
   parametresEcole: "/parametres/ecole",
   statistiques: "/statistiques",
+  /** Codes d'activation du portail étudiant (décision 0048 de l'API). */
+  accesEtudiants: "/acces-etudiants",
   audit: "/audit",
   utilisateurs: "/utilisateurs",
   roles: "/roles",

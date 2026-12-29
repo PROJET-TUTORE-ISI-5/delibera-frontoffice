@@ -16,7 +16,9 @@
       "statistiques": "Statistiques",
       "utilisateurs": "Utilisateurs",
       "jurysDetail": "Un jury par délibération : un président et au moins un membre, choisis parmi les comptes actifs de l’école",
-      "statistiquesDetail": "Délibérations pré-délibérées · indicateurs par niveau, filière et année"
+      "statistiquesDetail": "Délibérations pré-délibérées · indicateurs par niveau, filière et année",
+      "accesEtudiants": "Accès étudiants",
+      "accesEtudiantsDetail": "Codes d’activation du portail étudiant, par niveau"
     }
   },
   "langue": {
@@ -50,7 +52,8 @@
       "roles": "Rôles et permissions",
       "jurys": "Composition des jurys",
       "tableauDeBordPlateforme": "Tableau de bord",
-      "ecoles": "Écoles clientes"
+      "ecoles": "Écoles clientes",
+      "accesEtudiants": "Accès étudiants"
     }
   },
   "notifications": {
@@ -2743,6 +2746,45 @@
       "erreurInattendueSurvenueReessayez": "Une erreur inattendue est survenue. Réessayez.",
       "deliberationInconnue": "Délibération inconnue.",
       "pvInconnu": "PV inconnu."
+    }
+  },
+  "portail": {
+    "acces": {
+      "annee": "Année",
+      "niveau": "Niveau",
+      "explication": "Chaque étudiant ouvre son espace avec le code de l’école, son matricule et un code d’activation, puis choisit son mot de passe. Un code ne sert qu’une fois et vaut 30 jours ; un nouveau code sert aussi en cas de mot de passe oublié.",
+      "codesManquants": "Codes manquants (PDF)",
+      "tousLesCodes": "Nouveaux codes pour tous",
+      "feuilleTelechargee": "Feuille des codes téléchargée : imprimez-la et distribuez chaque code à son étudiant.",
+      "aucunInscrit": "Aucun inscrit",
+      "aucunInscritDetail": "Personne n’est inscrit dans ce niveau cette année.",
+      "resume": "{actifs} accès actif(s) · {attente} code(s) en attente · {sans} sans accès",
+      "matricule": "Matricule",
+      "etudiant": "Étudiant",
+      "statut": "Accès",
+      "detail": "Détail",
+      "actions": "Actions",
+      "statuts": {
+        "SANS_ACCES": "Sans accès",
+        "CODE_EN_ATTENTE": "Code en attente",
+        "CODE_EXPIRE": "Code expiré",
+        "ACTIF": "Actif"
+      },
+      "expireLe": "Code valable jusqu’au {date}",
+      "derniereConnexion": "Dernière connexion le {date}",
+      "nouveauCode": "Nouveau code",
+      "codeDe": "Code d’activation de {nom}",
+      "codeUneFois": "Ce code ne s’affiche qu’une fois : remettez-le à l’étudiant. Il remplace le précédent et, une fois employé, son mot de passe.",
+      "codeEcole": "Code de l’école",
+      "code": "Code",
+      "valable": "Valable jusqu’au",
+      "fermer": "Fermer",
+      "serveur": {
+        "aucunCode": "Tous les étudiants de ce niveau ont déjà un accès actif ou un code en attente. Choisissez « Nouveaux codes pour tous » pour en émettre de nouveaux.",
+        "accesRefuse": "Vous ne gérez pas les accès des étudiants de ce niveau.",
+        "introuvable": "Aucun inscrit trouvé.",
+        "inattendue": "Une erreur inattendue s’est produite. Réessayez."
+      }
     }
   }
 }

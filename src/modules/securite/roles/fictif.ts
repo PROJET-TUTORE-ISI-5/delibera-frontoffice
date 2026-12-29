@@ -42,6 +42,11 @@ export const PERMISSIONS_FICTIVES: PermissionResponse[] = [
   { code: "PV_GENERER", libelle: "Générer et signer les procès-verbaux", module: "M8" },
   { code: "STATS_CONSULTER", libelle: "Consulter les statistiques", module: "M8" },
   { code: "AUDIT_CONSULTER", libelle: "Consulter le journal d'audit", module: "M9" },
+  {
+    code: "ETUDIANT_ACCES_GERER",
+    libelle: "Gérer les accès des étudiants au portail",
+    module: "M10",
+  },
 ];
 
 /** Un rôle fictif sait s'il est attribué : l'API refuse alors sa suppression (ROLE_ATTRIBUE). */

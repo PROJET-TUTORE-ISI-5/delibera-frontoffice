@@ -16,7 +16,9 @@
       "statistiques": "Statistics",
       "utilisateurs": "Users",
       "jurysDetail": "One jury per deliberation: a president and at least one member, chosen among the school’s active accounts",
-      "statistiquesDetail": "Pre-deliberated deliberations · indicators by level, track and year"
+      "statistiquesDetail": "Pre-deliberated deliberations · indicators by level, track and year",
+      "accesEtudiants": "Student access",
+      "accesEtudiantsDetail": "Student portal activation codes, by level"
     }
   },
   "langue": {
@@ -50,7 +52,8 @@
       "roles": "Roles and permissions",
       "jurys": "Jury membership",
       "tableauDeBordPlateforme": "Dashboard",
-      "ecoles": "Client schools"
+      "ecoles": "Client schools",
+      "accesEtudiants": "Student access"
     }
   },
   "notifications": {
@@ -2743,6 +2746,45 @@
       "erreurInattendueSurvenueReessayez": "An unexpected error occurred. Try again.",
       "deliberationInconnue": "Unknown deliberation.",
       "pvInconnu": "Unknown minutes."
+    }
+  },
+  "portail": {
+    "acces": {
+      "annee": "Year",
+      "niveau": "Level",
+      "explication": "Each student opens their space with the school code, their student ID and an activation code, then chooses a password. A code works once and lasts 30 days; a new code also resets a forgotten password.",
+      "codesManquants": "Missing codes (PDF)",
+      "tousLesCodes": "New codes for everyone",
+      "feuilleTelechargee": "Code sheet downloaded: print it and hand each code to its student.",
+      "aucunInscrit": "No enrolled students",
+      "aucunInscritDetail": "Nobody is enrolled in this level this year.",
+      "resume": "{actifs} active · {attente} pending code(s) · {sans} without access",
+      "matricule": "Student ID",
+      "etudiant": "Student",
+      "statut": "Access",
+      "detail": "Details",
+      "actions": "Actions",
+      "statuts": {
+        "SANS_ACCES": "No access",
+        "CODE_EN_ATTENTE": "Code pending",
+        "CODE_EXPIRE": "Code expired",
+        "ACTIF": "Active"
+      },
+      "expireLe": "Code valid until {date}",
+      "derniereConnexion": "Last sign-in {date}",
+      "nouveauCode": "New code",
+      "codeDe": "Activation code for {nom}",
+      "codeUneFois": "This code is shown only once: hand it to the student. It replaces the previous one and, once used, their password.",
+      "codeEcole": "School code",
+      "code": "Code",
+      "valable": "Valid until",
+      "fermer": "Close",
+      "serveur": {
+        "aucunCode": "Every student in this level already has active access or a pending code. Choose “New codes for everyone” to issue new ones.",
+        "accesRefuse": "You do not manage student access for this level.",
+        "introuvable": "No enrolled students found.",
+        "inattendue": "An unexpected error occurred. Try again."
+      }
     }
   }
 }
