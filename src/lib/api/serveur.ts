@@ -116,3 +116,53 @@ export async function lireApi<T>(chemin: `/${string}`, options: OptionsAppel = {
     throw erreur;
   }
 }
+
+/** Fichier rendu par l'API (PDF, XLSX) : octets, nom tiré de Content-Disposition, type MIME. */
+export type FichierApi = { octets: ArrayBuffer; nom: string | null; type: string };
+
+/**
+ * Comme appelerApi, pour une route qui rend un fichier (feuille des codes d'accès, décision 0048
+ * de l'API) : le corps n'est pas lu comme du JSON.
+ */
+export async function appelerApiFichier(
+  chemin: `/${string}`,
+  options: Omit<OptionsAppel, "enTetes"> = {},
+): Promise<FichierApi> {
+  const jeton =
+    options.jeton !== undefined ? options.jeton : (await cookies()).get(COOKIE_ACCES)?.value;
+  const url = new URL(`${config.apiUrl}/api/v1${chemin}`);
+  for (const [cle, valeur] of Object.entries(options.parametres ?? {})) {
+    if (valeur !== undefined && valeur !== null && valeur !== "")
+      url.searchParams.set(cle, String(valeur));
+  }
+  const enTetes: Record<string, string> = { accept: "application/pdf, application/json" };
+  if (jeton) enTetes.authorization = `Bearer ${jeton}`;
+  if (options.corps !== undefined) enTetes["content-type"] = "application/json";
+  let reponse: Response;
+  try {
+    reponse = await fetch(url, {
+      method: options.methode ?? "GET",
+      headers: enTetes,
+      body: options.corps !== undefined ? JSON.stringify(options.corps) : undefined,
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(config.delaiApi),
+    });
+  } catch {
+    throw new ErreurApi({
+      status: 502,
+      code: CODES_CLIENT.API_INJOIGNABLE,
+      title: "API injoignable",
+    });
+  }
+  if (!reponse.ok) throw await erreurDepuisReponse(reponse);
+  const disposition = reponse.headers.get("content-disposition") ?? "";
+  const nom =
+    /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1] ??
+    /filename="?([^";]+)"?/i.exec(disposition)?.[1];
+  return {
+    octets: await reponse.arrayBuffer(),
+    nom: nom ? decodeURIComponent(nom) : null,
+    type: reponse.headers.get("content-type") ?? "application/octet-stream",
+  };
+}

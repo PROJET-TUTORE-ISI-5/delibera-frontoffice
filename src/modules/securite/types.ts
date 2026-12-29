@@ -311,6 +311,7 @@ export const MOI_FICTIF: Moi = {
     "RECLAMATION_TRAITER",
     "STATS_CONSULTER",
     "AUDIT_CONSULTER",
+    "ETUDIANT_ACCES_GERER",
     // Console de la plateforme (M2), pour l'essayer sans l'API : un vrai compte d'école ne l'a
     // jamais (BNF13).
     "ECOLE_GERER",

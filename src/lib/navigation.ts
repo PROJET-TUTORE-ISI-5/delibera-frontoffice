@@ -5,6 +5,7 @@ import {
   FileUp,
   Gavel,
   KeyRound,
+  GraduationCap,
   LayoutDashboard,
   ListChecks,
   ScrollText,
@@ -124,6 +125,13 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
         icone: BarChart3,
         module: "M8",
         permissions: ["STATS_CONSULTER"],
+      },
+      {
+        cle: "accesEtudiants",
+        href: ROUTES.accesEtudiants,
+        icone: GraduationCap,
+        module: "M10",
+        permissions: ["ETUDIANT_ACCES_GERER"],
       },
       {
         cle: "deliberationsPrecedentes",

@@ -21,6 +21,8 @@ export const PERMISSIONS = [
   "REOUVERTURE_AUTORISER",
   "STATS_CONSULTER",
   "AUDIT_CONSULTER",
+  // Portail étudiant (décision 0048 de l'API)
+  "ETUDIANT_ACCES_GERER",
 ] as const;
 
 export type CodePermission = (typeof PERMISSIONS)[number];
