@@ -808,7 +808,12 @@
       "issueObligatoire": "L’issue est obligatoire.",
       "notesSignalees": "Des notes de rattrapage signalées attendent d’être confirmées ou exclues : traitez-les avant d’ouvrir la séance.",
       "juryInactif": "Un membre du jury a un compte désactivé ou n’est plus rattaché à l’école : remplacez-le avant de clôturer.",
-      "pvNonSigne": "Le PV de la délibération clôturée n’est pas signé : générez-le puis faites-le signer par le président avant de publier."
+      "pvNonSigne": "Le PV de la délibération clôturée n’est pas signé : générez-le puis faites-le signer par le président avant de publier.",
+      "simulationHorsSeance": "La simulation se fait pendant la séance.",
+      "conditionInconnue": "Cette condition n’appartient pas aux règles figées de la délibération : rechargez la simulation.",
+      "seuilLimiteInvalide": "Le seuil limite ne doit pas atteindre le seuil de la condition.",
+      "seuilLimiteSansDerogation": "Seule une condition dérogeable a un seuil limite.",
+      "seuilsInvalides": "Les seuils saisis sont invalides."
     },
     "statuts": {
       "EN_PREPARATION": "En préparation",
@@ -1340,6 +1345,34 @@
         "RELEVEMENTS_NOMBREUX": "Des étudiants ont plus de 3 relèvements de notes.",
         "PV_NON_SIGNE": "Générez le PV après la clôture, puis faites-le signer par le président."
       }
+    },
+    "comparaison": {
+      "titre": "Comparaison avec {annee}",
+      "resultat": "Résultat",
+      "cetteAnnee": "Cette année",
+      "ecart": "Écart",
+      "points": "{ecart} pt",
+      "effectifs": "Sur {maintenant} situations cette année et {avant} l’année précédente (délibération clôturée du même niveau)."
+    },
+    "simulation": {
+      "ouvrir": "Simuler des seuils",
+      "titre": "Simuler des seuils de la règle de passage",
+      "description": "Changez un seuil pour voir les propositions qui changeraient. Rien n’est enregistré : pour appliquer un seuil, modifiez la règle hors séance.",
+      "regle": "Règle {code} v{version}",
+      "valeur": "Seuil",
+      "seuilLimite": "Seuil limite",
+      "nombreAttendu": "Saisissez des nombres (seuil limite : vide pour aucun).",
+      "aucunChangement": "Modifiez au moins un seuil avant de simuler.",
+      "effet": "Effet sur les propositions",
+      "proposition": "Proposition",
+      "actuel": "Actuelle",
+      "simule": "Simulée",
+      "aucunEtudiant": "Aucun étudiant ne change de proposition.",
+      "changement": "{avant} → {apres}",
+      "decisionJury": "décision du jury : {etat}",
+      "rienEnregistre": "Simulation : rien n’a été enregistré, les décisions du jury ne changent pas.",
+      "fermer": "Fermer",
+      "simuler": "Simuler"
     }
   },
   "referentiel": {

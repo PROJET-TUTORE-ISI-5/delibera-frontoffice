@@ -130,6 +130,10 @@ async function Contenu({ params }: Pick<PageProps<"/[locale]/deliberations/[id]"
         }
         pvSigne={dernierPvSigne(pvs)}
         controles={controles}
+        peutSimuler={
+          aUneDesPermissions(moi, ["DOSSIER_CONSULTER"]) ||
+          moi.jurys.some((j) => j.deliberationId === id)
+        }
         fictif={config.sessionFictive}
         fuseau={moi.ecole?.fuseauHoraire ?? FUSEAU_PAR_DEFAUT}
       />

@@ -25,6 +25,7 @@ import { cheminDossier, cheminReclamations, estOuverteAuJury, libelleEtat } from
 import type { ProcesVerbalVue } from "@/modules/documents/types";
 
 import { aujourdhuiDans, dateCourte, etatDelai, texteDelai } from "../reperes";
+import { ComparaisonAnneePrecedente } from "./comparaison-annee-precedente";
 import {
   ETATS_DECISION,
   type DeliberationVue,
@@ -350,6 +351,7 @@ export function ActionsCloture({
                   <Ligne libelle={t("relevementsNote")} valeur={synthese.relevements} />
                 </dl>
               </section>
+              <ComparaisonAnneePrecedente synthese={synthese} />
               <section className="flex flex-col gap-1 text-sm">
                 <h3 className="font-semibold text-fg-primary">{t("cloture")}</h3>
                 <ul className="flex flex-col gap-1.5 text-fg-secondary">

@@ -1,4 +1,4 @@
-import type { ConditionVue } from "@/modules/regles/types";
+import type { ConditionVue, VariableRegle } from "@/modules/regles/types";
 import type { EtatDecision } from "@/components/ui/badge";
 import type { QualiteJury } from "@/lib/permissions";
 
@@ -278,6 +278,55 @@ export type SyntheseDeliberation = {
   /** Inscrits sans situation : bloquent la validation. */
   sansSituation: EtudiantSignaleSynthese[];
   validable: boolean;
+  /** Délibération clôturée N-1 du même niveau (décision 0047) ; absente sans elle. */
+  anneePrecedente?: AnneePrecedente | null;
+};
+
+/** Répartition de la délibération clôturée N-1 du même niveau (décision 0047 de l'API). */
+export type AnneePrecedente = {
+  deliberationId: number;
+  anneeCode: string;
+  situations: number;
+  parResultat: Partial<Record<EtatDecision, number>>;
+};
+
+/** Condition d'une règle figée, à ses seuils réels (GET /deliberations/{id}/simulation). */
+export type ConditionSimulable = {
+  id: number;
+  variable: VariableRegle;
+  /** UE ou niveau visé. */
+  cible: string | null;
+  /** Symbole : ">=", "<"… */
+  operateur: string;
+  valeur: number;
+  seuilLimite: number | null;
+  derogeable: boolean;
+};
+
+export type SeuilSimule = { conditionId: number; valeur: number; seuilLimite: number | null };
+
+/** GET et POST /deliberations/{id}/simulation (décision 0047). */
+export type SimulationDeliberation = {
+  deliberationId: number;
+  regles: {
+    code: string;
+    version: number;
+    combinaison: string;
+    conditions: ConditionSimulable[];
+  }[];
+  avant: Partial<Record<EtatDecision, number>>;
+  apres: Partial<Record<EtatDecision, number>>;
+  /** Étudiants dont la proposition change, par nom. */
+  changements: {
+    situationId: number;
+    inscriptionAnnuelleId: number;
+    matricule: string;
+    nom: string;
+    prenom: string;
+    avant: EtatDecision;
+    apres: EtatDecision;
+    decisionJury: EtatDecision | null;
+  }[];
 };
 
 /** Étape contrôlée par « Prêt à clôturer ? » (décision 0046 de l'API). */
