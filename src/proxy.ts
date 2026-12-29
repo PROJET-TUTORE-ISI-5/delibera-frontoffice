@@ -2,13 +2,25 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { COOKIE_LANGUE, estLangue, langueDeLaRequete } from "@/i18n/langues";
 import { config as reglages } from "@/lib/config";
-import { estRoutePublique, estRouteVisiteur, ROUTES } from "@/lib/routes";
+import {
+  estRoutePublique,
+  estRoutePubliqueEtudiant,
+  estRouteEtudiant,
+  estRouteVisiteur,
+  ROUTES,
+} from "@/lib/routes";
 import {
   COOKIE_ACCES,
   COOKIE_RENOUVELLEMENT,
   cookiesDeSession,
   remplacerCookies,
 } from "@/lib/session/cookies";
+import {
+  COOKIE_ETUDIANT_ACCES,
+  COOKIE_ETUDIANT_RENOUVELLEMENT,
+  cookiesEtudiant,
+  renouvelerEtudiant,
+} from "@/lib/session/etudiant";
 import { origineClient } from "@/lib/session/origine";
 import { renouvelerJetons } from "@/lib/session/renouvellement";
 
@@ -31,6 +43,7 @@ export async function proxy(request: NextRequest) {
   const publique = estRoutePublique(chemin);
 
   if (reglages.sessionFictive) return poursuivre(request);
+  if (estRouteEtudiant(chemin)) return gardeEtudiant(request, chemin);
 
   const acces = request.cookies.get(COOKIE_ACCES)?.value;
   const renouvellement = request.cookies.get(COOKIE_RENOUVELLEMENT)?.value;
@@ -86,6 +99,47 @@ export async function proxy(request: NextRequest) {
       ? rediriger(request, ROUTES.bienvenue)
       : rediriger(request, ROUTES.connexion, suite);
   if (renouvellement) effacerSession(reponse);
+  return reponse;
+}
+
+/**
+ * Espace étudiant (décision 0048 de l'API) : même principe avec ses propres cookies. La session
+ * du personnel n'y ouvre rien, et inversement.
+ */
+async function gardeEtudiant(request: NextRequest, chemin: string) {
+  if (request.cookies.get(COOKIE_ETUDIANT_ACCES)?.value) return poursuivre(request);
+  const publique = estRoutePubliqueEtudiant(chemin);
+  const renouvellement = request.cookies.get(COOKIE_ETUDIANT_RENOUVELLEMENT)?.value;
+  if (renouvellement) {
+    const jetons = await renouvelerEtudiant(reglages.apiUrl, renouvellement, reglages.delaiApi);
+    if (jetons) {
+      const nouveaux = cookiesEtudiant(jetons, {
+        basePath: reglages.basePath,
+        secure: reglages.cookiesSecurises,
+        dureeRenouvellement: reglages.dureeRenouvellement,
+      });
+      const enTetes = new Headers(request.headers);
+      enTetes.set(
+        "cookie",
+        remplacerCookies(
+          request.cookies.getAll(),
+          Object.fromEntries(nouveaux.map((c) => [c.name, c.value])),
+        ),
+      );
+      const reponse = poursuivre(request, enTetes);
+      for (const c of nouveaux) reponse.cookies.set(c.name, c.value, c.options);
+      return reponse;
+    }
+  }
+  const reponse = publique
+    ? poursuivre(request)
+    : rediriger(request, ROUTES.connexionEtudiant, `${chemin}${request.nextUrl.search}`);
+  if (renouvellement) {
+    reponse.cookies.set(COOKIE_ETUDIANT_RENOUVELLEMENT, "", {
+      path: reglages.basePath || "/",
+      maxAge: 0,
+    });
+  }
   return reponse;
 }
 

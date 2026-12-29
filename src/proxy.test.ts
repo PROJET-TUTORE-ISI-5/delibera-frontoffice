@@ -63,3 +63,54 @@ describe("proxy : seconde passe sur la requête réécrite", () => {
     expect(cheminSansLangue("/deliberations")).toBe("/deliberations");
   });
 });
+
+describe("proxy : espace étudiant (décision 0048)", () => {
+  it("renvoie vers la connexion étudiant sans session étudiant, même avec celle du personnel", async () => {
+    const reponse = await proxy(requete("/etudiant/dettes", { cookie: "delibera_acces=jeton" }));
+    expect(reponse.status).toBe(307);
+    const vers = new URL(reponse.headers.get("location") ?? "");
+    expect(vers.pathname).toBe("/app/etudiant/connexion");
+    expect(vers.searchParams.get("suite")).toBe("/etudiant/dettes");
+  });
+
+  it("ouvre l'espace étudiant avec sa session, et pas l'espace du personnel", async () => {
+    const etudiant = await proxy(requete("/etudiant", { cookie: "delibera_etudiant_acces=jeton" }));
+    expect(reecriture(etudiant)).toBe("/app/fr/etudiant");
+    const personnel = await proxy(
+      requete("/deliberations", { cookie: "delibera_etudiant_acces=jeton" }),
+    );
+    expect(new URL(personnel.headers.get("location") ?? "").pathname).toBe("/app/connexion");
+  });
+
+  it("laisse la connexion et l'activation étudiant sans session", async () => {
+    for (const page of ["/etudiant/connexion", "/etudiant/activation"]) {
+      const reponse = await proxy(requete(page));
+      expect(reponse.headers.get("location")).toBeNull();
+      expect(reecriture(reponse)).toBe(`/app/fr${page}`);
+    }
+  });
+
+  it("renouvelle la session étudiant avec le jeton du corps", async () => {
+    const appels: Array<{ url: string; corps: unknown }> = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      appels.push({ url, corps: JSON.parse(String(init.body)) });
+      return new Response(
+        JSON.stringify({ jetonAcces: "neuf", jetonRenouvellement: "suivant", expireDans: 900 }),
+        { headers: { "content-type": "application/json" } },
+      );
+    }) as typeof fetch;
+    try {
+      const reponse = await proxy(
+        requete("/etudiant", { cookie: "delibera_etudiant_renouvellement=ancien" }),
+      );
+      expect(appels[0]?.url).toMatch(/\/api\/v1\/auth\/etudiant\/renouvellement$/);
+      expect(appels[0]?.corps).toEqual({ jetonRenouvellement: "ancien" });
+      expect(reecriture(reponse)).toBe("/app/fr/etudiant");
+      expect(reponse.cookies.get("delibera_etudiant_acces")?.value).toBe("neuf");
+      expect(reponse.cookies.get("delibera_etudiant_renouvellement")?.value).toBe("suivant");
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+});
