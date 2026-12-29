@@ -63,6 +63,7 @@ export function detailComptes(c: ComptesEcole): string {
 export const STATUT_COMPTE: Record<StatutCompte, string> = {
   ACTIF: "ecoles.libelles.comptes.ACTIF",
   EN_ATTENTE_ACTIVATION: "ecoles.libelles.comptes.EN_ATTENTE_ACTIVATION",
+  INVITATION_ENVOYEE: "ecoles.libelles.comptes.INVITATION_ENVOYEE",
   VERROUILLE: "ecoles.libelles.comptes.VERROUILLE",
   DESACTIVE: "ecoles.libelles.comptes.DESACTIVE",
 };
@@ -74,6 +75,18 @@ const ACTIONS_ECOLE: Record<string, { libelle: string; ton: Ton }> = {
   ECOLE_MODIFIEE: { libelle: "ecoles.libelles.actions.ECOLE_MODIFIEE", ton: "neutral" },
   ECOLE_SUSPENDUE: { libelle: "ecoles.libelles.actions.ECOLE_SUSPENDUE", ton: "warning" },
   ECOLE_REACTIVEE: { libelle: "ecoles.libelles.actions.ECOLE_REACTIVEE", ton: "success" },
+  ECOLE_ADMINISTRATEUR_INVITE: {
+    libelle: "ecoles.libelles.actions.ECOLE_ADMINISTRATEUR_INVITE",
+    ton: "brand",
+  },
+  ECOLE_ADMINISTRATEUR_REMPLACE: {
+    libelle: "ecoles.libelles.actions.ECOLE_ADMINISTRATEUR_REMPLACE",
+    ton: "warning",
+  },
+  ECOLE_LIEN_ADMINISTRATEUR_RENVOYE: {
+    libelle: "ecoles.libelles.actions.ECOLE_LIEN_ADMINISTRATEUR_RENVOYE",
+    ton: "neutral",
+  },
 };
 
 /** Libellé et ton d'une action de l'historique ; une action inconnue reste lisible. */

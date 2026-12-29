@@ -1818,7 +1818,22 @@
       "comptesTousRoles": "{nombre} {n, plural, one {account} other {accounts}}, all roles combined",
       "suspendueSuffixe": " · suspended",
       "comptesConserves": "The accounts {de} are kept, but can no longer sign in while the suspension lasts.",
-      "deLEcole": "of school {code}"
+      "deLEcole": "of school {code}",
+      "administrateursEcole": "School administrators",
+      "administrateursDescription": "Until an administrator has joined the school, you can correct their address or resend their link.",
+      "inviterAdministrateur": "Invite an administrator",
+      "inviterAdministrateurDetail": "They receive the “School administrator” role for the whole school. A new address receives an activation link valid for 72 hours; the address of an account from another school receives an invitation valid for 7 days.",
+      "remplacerAdministrateur": "Replace the administrator",
+      "remplacerAdministrateurDetail": "For a wrong address or a link that was never opened. The old link stops working; the new address receives its own.",
+      "remplacer": "Replace",
+      "renvoyerLien": "Resend link",
+      "inviter": "Invite",
+      "administrateurInvite": "Invitation sent to {email}",
+      "administrateurRemplace": "Link sent to {email}",
+      "lienRenvoye": "Link resent to {email}",
+      "lienAncienSansEffet": "Links sent earlier no longer work.",
+      "remplacerNom": "Replace {nom}",
+      "renvoyerLienNom": "Resend the link to {nom}"
     },
     "libelles": {
       "statuts": {
@@ -1829,13 +1844,17 @@
         "ACTIF": "Active account",
         "EN_ATTENTE_ACTIVATION": "Awaiting activation",
         "VERROUILLE": "Locked account",
-        "DESACTIVE": "Deactivated account"
+        "DESACTIVE": "Deactivated account",
+        "INVITATION_ENVOYEE": "Invitation sent"
       },
       "actions": {
         "ECOLE_CREEE": "School created",
         "ECOLE_MODIFIEE": "School updated",
         "ECOLE_SUSPENDUE": "School suspended",
         "ECOLE_REACTIVEE": "School reactivated",
+        "ECOLE_ADMINISTRATEUR_INVITE": "Administrator invited",
+        "ECOLE_ADMINISTRATEUR_REMPLACE": "Administrator replaced",
+        "ECOLE_LIEN_ADMINISTRATEUR_RENVOYE": "Administrator link resent",
         "autre": "Action on the school"
       },
       "detailComptes": "{actifs} active, {attente} awaiting activation, {desactives} deactivated",
@@ -1865,7 +1884,12 @@
       "saisissezMotifSuspension": "Enter the reason for the suspension.",
       "ecoleIntrouvable": "This school cannot be found.",
       "certainesInformationsInvalides": "Some information is invalid.",
-      "erreurInattendueSurvenueReessayez": "An unexpected error occurred. Try again."
+      "erreurInattendueSurvenueReessayez": "An unexpected error occurred. Try again.",
+      "adresseAdministrateurImpossible": "This address belongs to the platform administrator.",
+      "compteDejaDansEcole": "This account already belongs to the school: its administrator assigns the role from the Users screen.",
+      "administrateurDejaActif": "This administrator has already joined the school: the school now manages their account.",
+      "compteAdministrateurPartage": "This account also belongs to another school: invite another administrator.",
+      "administrateurIntrouvable": "This person is no longer an administrator of the school. Reload the page."
     },
     "logo": {
       "logoDoitEtreFichier": "The logo must be a valid PNG or SVG file.",

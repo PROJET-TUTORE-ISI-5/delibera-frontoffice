@@ -12,22 +12,33 @@ import { routeFicheEcole, ROUTES } from "@/lib/routes";
 import {
   changerStatutFictif,
   creerEcoleFictive,
+  inviterAdministrateurFictif,
   modifierEcoleFictive,
   parametrerEcoleFictive,
+  remplacerAdministrateurFictif,
+  renvoyerLienAdministrateurFictif,
   type EchecFictif,
 } from "./fictif";
 import {
+  schemaAdministrateur,
   schemaModificationEcole,
   schemaNouvelleEcole,
   schemaReglagesEcole,
   schemaSuspension,
   versDonneesNouvelleEcole,
+  type ValeursAdministrateur,
   type ValeursModificationEcole,
   type ValeursNouvelleEcole,
   type ValeursReglagesEcole,
   type ValeursSuspension,
 } from "./schemas";
-import type { Ecole, ModifierEcoleRequete, ParametrerEcoleRequete, ResultatEcole } from "./types";
+import type {
+  Administrateur,
+  Ecole,
+  ModifierEcoleRequete,
+  ParametrerEcoleRequete,
+  ResultatEcole,
+} from "./types";
 
 /**
  * Server Functions du module. Chacune revalide ses entrées, puis l'API décide : permission
@@ -42,6 +53,11 @@ const MESSAGES = {
   sigle: "ecoles.serveur.sigleCompte212",
   fuseau: "ecoles.serveur.fuseauHoraireInconnu",
   motif: "ecoles.serveur.saisissezMotifSuspension",
+  emailAdministrateur: "ecoles.serveur.adresseAdministrateurImpossible",
+  dejaDansEcole: "ecoles.serveur.compteDejaDansEcole",
+  dejaActif: "ecoles.serveur.administrateurDejaActif",
+  partage: "ecoles.serveur.compteAdministrateurPartage",
+  administrateurIntrouvable: "ecoles.serveur.administrateurIntrouvable",
 };
 
 const INTROUVABLE: ResultatEcole = { ok: false, message: "ecoles.serveur.ecoleIntrouvable" };
@@ -78,6 +94,12 @@ function echec(erreur: unknown): ResultatEcole {
       return surChamp("motif", erreur.probleme.detail ?? MESSAGES.motif);
     case "RESSOURCE_INTROUVABLE":
       return INTROUVABLE;
+    case "COMPTE_DEJA_DANS_L_ECOLE":
+      return surChamp("email", MESSAGES.dejaDansEcole);
+    case "ADMINISTRATEUR_DEJA_ACTIF":
+      return { ok: false, message: MESSAGES.dejaActif };
+    case "COMPTE_PARTAGE":
+      return { ok: false, message: MESSAGES.partage };
     default:
       return {
         ok: false,
@@ -91,7 +113,25 @@ const RESULTATS_FICTIFS: Record<EchecFictif, ResultatEcole> = {
   INTROUVABLE,
   CODE_PRIS: surChamp("code", MESSAGES.code),
   EMAIL_PRIS: surChamp("administrateur.email", MESSAGES.email),
+  DEJA_ACTIF: { ok: false, message: MESSAGES.dejaActif },
 };
+
+/** Erreurs du formulaire d'un administrateur seul (champ `email`, pas `administrateur.email`). */
+function echecAdministrateur(erreur: unknown): ResultatEcole {
+  if (estErreurApi(erreur) && erreur.code === "EMAIL_DEJA_UTILISE") {
+    return surChamp("email", MESSAGES.emailAdministrateur);
+  }
+  if (estErreurApi(erreur) && erreur.code === "RESSOURCE_INTROUVABLE") {
+    return { ok: false, message: MESSAGES.administrateurIntrouvable };
+  }
+  return echec(erreur);
+}
+
+function echecAdministrateurFictif(raison: EchecFictif): ResultatEcole {
+  if (raison === "EMAIL_PRIS") return surChamp("email", MESSAGES.email);
+  if (raison === "INTROUVABLE") return { ok: false, message: MESSAGES.administrateurIntrouvable };
+  return RESULTATS_FICTIFS[raison];
+}
 
 /** Session fictive : un fuseau que le moteur JavaScript ne connaît pas est refusé, comme l'API. */
 function fuseauInconnu(fuseau: string | undefined): boolean {
@@ -227,6 +267,91 @@ async function parametrerEcoleBrut(corps: Partial<ValeursReglagesEcole>): Promis
   return { ok: true };
 }
 
+/**
+ * Décision 0045 – appel commun aux trois actions sur un administrateur : l'école est vérifiée,
+ * puis l'API (ou la session fictive) décide.
+ */
+async function surAdministrateur(
+  ecoleId: number,
+  appel: () => Promise<Administrateur>,
+  fictif: () => Administrateur | EchecFictif,
+): Promise<ResultatEcole> {
+  if (!identifiant.safeParse(ecoleId).success) return INTROUVABLE;
+  try {
+    if (config.sessionFictive) {
+      const resultat = fictif();
+      if (typeof resultat === "string") return echecAdministrateurFictif(resultat);
+    } else {
+      await appel();
+    }
+  } catch (erreur) {
+    return echecAdministrateur(erreur);
+  }
+  revaliderConsole(ecoleId);
+  return { ok: true };
+}
+
+/**
+ * Invite un administrateur de plus, à tout moment : compte créé avec un lien d'activation (72 h),
+ * ou compte d'une autre école invité (7 jours).
+ */
+async function inviterAdministrateurBrut(
+  ecoleId: number,
+  valeurs: ValeursAdministrateur,
+): Promise<ResultatEcole> {
+  const lecture = schemaAdministrateur.safeParse(valeurs);
+  if (!lecture.success) return invalide(lecture.error);
+  return surAdministrateur(
+    ecoleId,
+    () =>
+      appelerApi<Administrateur>(`/ecoles/${ecoleId}/administrateurs`, {
+        methode: "POST",
+        corps: lecture.data,
+      }),
+    () => inviterAdministrateurFictif(ecoleId, lecture.data),
+  );
+}
+
+/** Remplace un administrateur qui n'a pas encore rejoint l'école ; l'ancien lien ne vaut plus. */
+async function remplacerAdministrateurBrut(
+  ecoleId: number,
+  utilisateurId: number,
+  valeurs: ValeursAdministrateur,
+): Promise<ResultatEcole> {
+  if (!identifiant.safeParse(utilisateurId).success) {
+    return { ok: false, message: MESSAGES.administrateurIntrouvable };
+  }
+  const lecture = schemaAdministrateur.safeParse(valeurs);
+  if (!lecture.success) return invalide(lecture.error);
+  return surAdministrateur(
+    ecoleId,
+    () =>
+      appelerApi<Administrateur>(`/ecoles/${ecoleId}/administrateurs/${utilisateurId}`, {
+        methode: "PUT",
+        corps: lecture.data,
+      }),
+    () => remplacerAdministrateurFictif(ecoleId, utilisateurId, lecture.data),
+  );
+}
+
+/** Renvoie le lien d'activation ou d'invitation d'un administrateur en attente. */
+async function renvoyerLienAdministrateurBrut(
+  ecoleId: number,
+  utilisateurId: number,
+): Promise<ResultatEcole> {
+  if (!identifiant.safeParse(utilisateurId).success) {
+    return { ok: false, message: MESSAGES.administrateurIntrouvable };
+  }
+  return surAdministrateur(
+    ecoleId,
+    () =>
+      appelerApi<Administrateur>(`/ecoles/${ecoleId}/administrateurs/${utilisateurId}/lien`, {
+        methode: "POST",
+      }),
+    () => renvoyerLienAdministrateurFictif(ecoleId, utilisateurId),
+  );
+}
+
 // --- Points d'entrée : résultats traduits dans la langue de l'interface (décision 0019) ---
 
 export async function creerEcole(
@@ -257,4 +382,22 @@ export async function parametrerEcole(
   ...args: Parameters<typeof parametrerEcoleBrut>
 ): Promise<ResultatEcole> {
   return traduireResultat(await parametrerEcoleBrut(...args));
+}
+
+export async function inviterAdministrateur(
+  ...args: Parameters<typeof inviterAdministrateurBrut>
+): Promise<ResultatEcole> {
+  return traduireResultat(await inviterAdministrateurBrut(...args));
+}
+
+export async function remplacerAdministrateur(
+  ...args: Parameters<typeof remplacerAdministrateurBrut>
+): Promise<ResultatEcole> {
+  return traduireResultat(await remplacerAdministrateurBrut(...args));
+}
+
+export async function renvoyerLienAdministrateur(
+  ...args: Parameters<typeof renvoyerLienAdministrateurBrut>
+): Promise<ResultatEcole> {
+  return traduireResultat(await renvoyerLienAdministrateurBrut(...args));
 }

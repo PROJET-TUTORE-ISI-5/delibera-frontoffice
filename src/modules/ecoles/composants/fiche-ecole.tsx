@@ -29,10 +29,10 @@ import {
   derniereSuspension,
   detailComptes,
   formaterVolume,
-  STATUT_COMPTE,
   STATUT_ECOLE,
 } from "../libelles";
 import type { FicheEcole as Fiche } from "../types";
+import { CarteAdministrateurs } from "./carte-administrateurs";
 import { ChampLogo } from "./champ-logo";
 import { DialogueModificationEcole } from "./dialogue-modification-ecole";
 import { DialogueReactivation } from "./dialogue-reactivation";
@@ -40,15 +40,18 @@ import { DialogueSuspension } from "./dialogue-suspension";
 
 /**
  * CU15 – Fiche d'une école (maquette « Console – fiche d'une école ») : bandeau de suspension,
- * informations, administrateur initial, utilisation et historique. Des volumes seulement : ni
+ * informations, administrateurs (décision 0045), utilisation et historique. Des volumes seulement : ni
  * note, ni décision, ni identité d'étudiant (BNF13).
  */
 export function FicheEcole({ fiche }: { fiche: Fiche }) {
   const texte = useTexte();
-  const { formaterDate, formaterDateHeure } = useFormatage();
+  const { formaterDate } = useFormatage();
   const t = useTranslations("ecoles.ecrans");
   const langue = useLocale();
-  const { ecole, administrateur, utilisation, historique } = fiche;
+  const { ecole, utilisation, historique } = fiche;
+  // Une API d'avant la décision 0045 ne renvoie que l'administrateur initial.
+  const administrateurs =
+    fiche.administrateurs ?? (fiche.administrateur ? [fiche.administrateur] : []);
   const [dialogue, setDialogue] = useState<"modifier" | "suspendre" | "reactiver" | null>(null);
   const fermer = () => setDialogue(null);
   const fuseau = ecole.fuseauHoraire;
@@ -170,39 +173,7 @@ export function FicheEcole({ fiche }: { fiche: Fiche }) {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("administrateurEcole")}</CardTitle>
-              <CardDescription>{t("premierCompteCreeAvec")}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {administrateur ? (
-                <List>
-                  <ListItem
-                    label={`${administrateur.prenom} ${administrateur.nom}`}
-                    description={administrateur.email}
-                    value={texte(STATUT_COMPTE[administrateur.statut] ?? administrateur.statut)}
-                  />
-                  <ListItem
-                    label={t("derniereConnexion")}
-                    value={
-                      administrateur.derniereConnexion
-                        ? formaterDateHeure(administrateur.derniereConnexion, fuseau)
-                        : t("jamais")
-                    }
-                  />
-                  <ListItem
-                    label={t("applicationAuthentification")}
-                    value={
-                      administrateur.applicationEnregistree ? t("enregistree") : t("nonEnregistree")
-                    }
-                  />
-                </List>
-              ) : (
-                <p className="text-sm text-fg-tertiary">{t("aucunCompteEcole")}</p>
-              )}
-            </CardContent>
-          </Card>
+          <CarteAdministrateurs ecole={ecole} administrateurs={administrateurs} />
         </div>
 
         <div className="flex flex-col gap-6">
