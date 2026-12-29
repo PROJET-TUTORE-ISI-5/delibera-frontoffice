@@ -28,10 +28,12 @@ import { seuilCommun, versionsFigees } from "../reperes";
 import { alertes, dansVue, estCasCritique, estNonStatue, type VueDossiers } from "../dossiers";
 import { cleSituations, useSituations } from "../hooks/use-situations";
 import { cheminDeliberation, cheminDossier, estOuverteAuJury, libelleEtat } from "../libelles";
+import { CarteControles } from "./carte-controles";
 import { ActionsCloture, BandeauCloture } from "./cloture-deliberation";
 import { ConfirmationLot } from "./confirmation-lot";
 import {
   ETATS_DECISION,
+  type ControlesDeliberation,
   type DeliberationVue,
   type EtatDecision,
   type RapportPreDeliberation,
@@ -97,6 +99,7 @@ export function TableauDeBord({
   peutReclamations = false,
   peutDocuments = false,
   pvSigne,
+  controles,
   fictif,
   fuseau,
 }: {
@@ -118,6 +121,8 @@ export function TableauDeBord({
   peutDocuments?: boolean;
   /** Dernière version signée du PV, si l'utilisateur lit les PV. */
   pvSigne?: ProcesVerbalVue;
+  /** « Prêt à clôturer ? » (décision 0046), si l'utilisateur peut le lire. */
+  controles?: ControlesDeliberation | null;
   fictif: boolean;
   fuseau: string;
 }) {
@@ -234,6 +239,7 @@ export function TableauDeBord({
         lienReclamations={peutReclamations}
         pvSigne={pvSigne}
       />
+      {controles ? <CarteControles controles={controles} /> : null}
       {rapport ? <RapportLancement rapport={rapport} /> : null}
       {lancement ? (
         <Alert variant="info">

@@ -805,7 +805,10 @@
       "champObligatoire": "This field is required.",
       "choisirEtudiant": "Choose the student.",
       "objetMotifObligatoires": "The subject and the reason are required.",
-      "issueObligatoire": "The outcome is required."
+      "issueObligatoire": "The outcome is required.",
+      "notesSignalees": "Flagged resit marks are waiting to be confirmed or excluded: handle them before opening the session.",
+      "juryInactif": "A jury member's account is deactivated or no longer belongs to the school: replace them before closing.",
+      "pvNonSigne": "The minutes of the closed deliberation are not signed: generate them and have the chair sign them before publishing."
     },
     "statuts": {
       "EN_PREPARATION": "In preparation",
@@ -1305,6 +1308,38 @@
       "resultatsPubliesLe": "results published on {date}",
       "resultatsNonPublies": "results not published",
       "reclamationsReservees": "Claims for this deliberation are reserved for the administrator (RECLAMATION_TRAITER) and the chair of its jury."
+    },
+    "controles": {
+      "titres": {
+        "OUVERTURE_SEANCE": "Ready to open the session?",
+        "CLOTURE": "Ready to close?",
+        "PUBLICATION": "Ready to publish?"
+      },
+      "pret": "Ready",
+      "pasPret": "Not ready yet",
+      "avertissement": "To check, not blocking",
+      "libelles": {
+        "PRE_DELIBERATION_ABSENTE": "Pre-deliberation run",
+        "JURY_NON_CONSTITUE": "Jury formed, with its chair",
+        "NOTES_SIGNALEES": "No flagged resit mark pending",
+        "DOSSIERS_EN_ATTENTE": "Every case to deliberate has a decision",
+        "INSCRITS_SANS_SITUATION": "Every enrolled student has a result",
+        "JURY_INACTIF": "Every jury member has an active account",
+        "DECISIONS_ECARTEES": "Decisions match the computed proposal",
+        "RELEVEMENTS_NOMBREUX": "No more than 3 mark adjustments per student",
+        "PV_NON_SIGNE": "Minutes signed by the chair after closing"
+      },
+      "aides": {
+        "PRE_DELIBERATION_ABSENTE": "Run the pre-deliberation.",
+        "JURY_NON_CONSTITUE": "Form the jury before opening the session.",
+        "NOTES_SIGNALEES": "Confirm or exclude them in “Resit results”: once the session is open, they can no longer be handled.",
+        "DOSSIERS_EN_ATTENTE": "The jury must decide on each one.",
+        "INSCRITS_SANS_SITUATION": "Run the pre-deliberation again.",
+        "JURY_INACTIF": "An account is deactivated or no longer belongs to the school: replace this member in the jury.",
+        "DECISIONS_ECARTEES": "Some jury decisions differ from the computed proposal.",
+        "RELEVEMENTS_NOMBREUX": "Some students have more than 3 mark adjustments.",
+        "PV_NON_SIGNE": "Generate the minutes after closing, then have the chair sign them."
+      }
     }
   },
   "referentiel": {

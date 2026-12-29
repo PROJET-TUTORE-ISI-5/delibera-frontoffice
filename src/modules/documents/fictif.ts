@@ -103,6 +103,17 @@ export function procesVerbauxFictifs(deliberationId: number): ProcesVerbalVue[] 
   );
 }
 
+/**
+ * Dernière version du PV signée et conforme aux résultats, comme le port SignaturePV de l'API
+ * (décision 0046) : la publication l'exige.
+ */
+export function pvSigneAJourFictif(deliberationId: number): boolean {
+  const derniere = procesVerbauxFictifs(deliberationId)[0];
+  return (
+    !!derniere?.dateSignature && derniere.empreinteContenu === empreinteContenu(deliberationId)
+  );
+}
+
 export function genererPVFictif(deliberationId: number): ProcesVerbalVue {
   const d = deliberationFictive(deliberationId);
   if (d.statut === "EN_PREPARATION") {
