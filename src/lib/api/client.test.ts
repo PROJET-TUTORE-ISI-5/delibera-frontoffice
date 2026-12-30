@@ -21,6 +21,15 @@ describe("api (appels du navigateur par le relais /app/api/v1)", () => {
     );
   });
 
+  it("répète un paramètre donné en liste", async () => {
+    const appel = simulerFetch(Response.json({ content: [] }));
+    await api.get("/imports/7/lignes", { correspondance: ["matricule:Mat.", "note:Note"] });
+    expect(appel).toHaveBeenCalledWith(
+      "/app/api/v1/imports/7/lignes?correspondance=matricule%3AMat.&correspondance=note%3ANote",
+      expect.anything(),
+    );
+  });
+
   it("envoie un corps JSON", async () => {
     const appel = simulerFetch(new Response(null, { status: 204 }));
     await api.post("/propositions/3/decision", { etat: "ADMIS", verrou: 2 });

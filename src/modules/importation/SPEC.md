@@ -24,7 +24,7 @@ Les quatre étapes (maquette 3) :
 
 1. **Type et année** : type de données (`ETUDIANTS_INSCRIPTIONS`, `MAQUETTE`, `INSCRIPTIONS_PEDAGOGIQUES`, `NOTES`, `NOTES_RATTRAPAGE`, `ACQUIS`), année académique **ouverte**. L'API ne demande ni niveau ni session : le fichier les porte (fiche 0010). Lien « Télécharger le modèle ». Les modèles sont **provisoires** (décision 0009) : la correspondance de l'étape 3 absorbe les écarts avec les exports des écoles.
 2. **Fichier** : `FileField` (glisser-déposer), `.xlsx` ou `.csv`, 10 Mo au plus (contrôle local avant l'envoi). Envoi par `api.televerser("/imports", formulaire)` : l'API renvoie l'**aperçu**.
-3. **Correspondance et contrôle** : correspondance proposée entre les colonnes du fichier et le modèle (modifiable) ; `DataGrid` des anomalies, avec le motif de chaque anomalie, et des 20 premières lignes ; `Checkbox` pour exclure une ligne affichée, champ de numéros (« 45, 102-104 ») pour les autres (décidé le 21/12/2026). Une ligne en anomalie n'est jamais importée. Si la correspondance est modifiée, les anomalies affichées valent pour la correspondance proposée : l'API recontrôle chaque ligne à la validation et le rapport donne les anomalies finales (décidé le 21/12/2026). Même fichier déjà importé (empreinte SHA-256) : `Alert` d'avertissement.
+3. **Correspondance et contrôle** : correspondance proposée entre les colonnes du fichier et le modèle (modifiable) ; `DataGrid` des anomalies, avec le motif de chaque anomalie ; onglet « Lignes du fichier » : toutes les lignes, 50 par page, filtre « lignes en anomalie seulement », et **toute cellule se corrige en place** (`TableauLignes`, décision 0049 de l'API : `GET`/`PATCH /imports/{id}/lignes`, l'API recontrôle la ligne et rend l'aperçu mis à jour ; une cellule corrigée montre la valeur du fichier au survol) ; `Checkbox` pour exclure une ligne affichée, champ de numéros (« 45, 102-104 ») pour les autres (décidé le 21/12/2026). Une ligne en anomalie n'est jamais importée. Si la correspondance est modifiée, les anomalies affichées valent pour la correspondance proposée : l'API recontrôle chaque ligne à la validation et le rapport donne les anomalies finales (décidé le 21/12/2026). Même fichier déjà importé (empreinte SHA-256) : `Alert` d'avertissement.
 4. **Validation et rapport** : nombre de lignes importées, exclues et en anomalie ; lien vers l'historique.
 
 L'aperçu est conservé **24 heures** par l'API (décision 0009). Passé ce délai, la validation échoue (404) : le client propose de téléverser à nouveau le fichier, en gardant le type et l'année choisis.
@@ -48,6 +48,8 @@ Règles :
 | GET | `/imports/modeles/{type}` | Télécharger le modèle (lien `api.url`) |
 | POST | `/imports` (multipart : `fichier`, `type`, `anneeId`) | Aperçu |
 | POST | `/imports/{id}/validation` (correspondance, lignes exclues) | Rapport |
+| GET | `/imports/{id}/lignes?page=&size=50&anomalies=&correspondance=colonne:en-tête` | Lignes corrigées, paginées |
+| PATCH | `/imports/{id}/lignes` (corrections, correspondance) | Aperçu recontrôlé |
 | GET | `/imports`, `/imports/{id}` | Historique, détail |
 | GET | `/etudiants`, `/etudiants/{id}`, `/inscriptions-annuelles?anneeId=&niveauId=` | Consultation (`DOSSIER_CONSULTER`) |
 | POST | `/notes` (inscription pédagogique, évaluation, valeur, statut) | Saisie ou correction d'une note (`NOTE_SAISIR`) (décision 0009) |

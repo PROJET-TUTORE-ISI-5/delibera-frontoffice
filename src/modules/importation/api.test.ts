@@ -4,11 +4,11 @@ import { ErreurApi } from "@/lib/api/probleme";
 import { texte } from "@/test/langue";
 
 const { client } = vi.hoisted(() => ({
-  client: { televerser: vi.fn(), post: vi.fn(), url: vi.fn() },
+  client: { televerser: vi.fn(), post: vi.fn(), url: vi.fn(), get: vi.fn(), patch: vi.fn() },
 }));
 vi.mock("@/lib/api/client", () => ({ api: client }));
 
-import { analyser, urlModele, valider } from "./api";
+import { analyser, corriger, lireLignes, urlModele, valider } from "./api";
 import { erreurImport } from "./erreurs";
 
 beforeEach(() => {
@@ -40,6 +40,47 @@ describe("appels de l'assistant", () => {
       correspondance: {},
       lignesExclues: [12],
     });
+  });
+
+  it("lit les lignes avec la correspondance choisie, une entrée par colonne", async () => {
+    client.get.mockResolvedValue({ content: [] });
+    await lireLignes(7, { page: 2, anomalies: true, correspondance: { matricule: "Mat." } });
+    expect(client.get).toHaveBeenCalledWith("/imports/7/lignes", {
+      page: 2,
+      size: 50,
+      anomalies: true,
+      correspondance: ["matricule:Mat."],
+    });
+  });
+
+  it("corrige des cellules par PATCH sur les lignes", async () => {
+    client.patch.mockResolvedValue({ id: 7 });
+    await corriger(7, [{ ligne: 3, colonne: 0, valeur: "ETU-0002" }], {});
+    expect(client.patch).toHaveBeenCalledWith("/imports/7/lignes", {
+      corrections: [{ ligne: 3, colonne: 0, valeur: "ETU-0002" }],
+      correspondance: {},
+    });
+  });
+
+  it("corrige en fictif : le matricule saisi lève l'anomalie, la valeur du fichier l'annule", async () => {
+    const apercu = await analyser(new File(["x"], "f.csv"), "NOTES", 3, true);
+    const corrige = await corriger(
+      apercu.id,
+      [{ ligne: 12, colonne: 0, valeur: "ETU-0099" }],
+      {},
+      true,
+    );
+    expect(corrige.nbCorrections).toBe(1);
+    expect(corrige.anomalies.map((a) => a.ligne)).toEqual([58]);
+    const lignes = await lireLignes(
+      apercu.id,
+      { page: 0, anomalies: false, correspondance: {} },
+      true,
+    );
+    expect(lignes.totalElements).toBe(apercu.nbLignes);
+    expect(lignes.content[10]).toMatchObject({ numero: 12, valeursFichier: { "0": "" } });
+    const annule = await corriger(apercu.id, [{ ligne: 12, colonne: 0, valeur: "" }], {}, true);
+    expect(annule.nbCorrections).toBe(0);
   });
 
   it("demande le modèle au format voulu", () => {

@@ -2383,9 +2383,7 @@
       "anomalie": "En anomalie",
       "exclues": "Exclues",
       "importer": "À importer",
-      "premieresLignes": "Premières lignes",
       "correspondanceColonnes": "Correspondance des colonnes",
-      "cochezLignesImporterSeules": "Cochez les lignes à ne pas importer. Seules les 20 premières lignes du fichier sont affichées : saisissez les autres numéros ci-dessous.",
       "autresLignesExclure": "Autres lignes à exclure",
       "ex45102104": "Ex. 45, 102-104",
       "correspondanceModifieeAnomaliesAffichees": "Correspondance modifiée : les anomalies affichées valent pour la correspondance proposée. Chaque ligne sera contrôlée de nouveau à l’import, et le rapport donnera les anomalies finales.",
@@ -2455,7 +2453,20 @@
       "lignes": "Lignes",
       "nImports": "{n, plural, one {# import} other {# imports}}",
       "date": "Date",
-      "anomaliesN": "Anomalies ({n, number})"
+      "anomaliesN": "Anomalies ({n, number})",
+      "lignesFichier": "Lignes du fichier",
+      "lignesCorrigees": "Lignes ({n, plural, one {# correction} other {# corrections}})",
+      "cliquezCelluleCorriger": "Cliquez une cellule pour la corriger : Délibéra contrôle de nouveau la ligne. Cochez les lignes à ne pas importer.",
+      "lignesAnomalieSeulement": "Lignes en anomalie seulement",
+      "ligne": "Ligne",
+      "anomalies": "Anomalies",
+      "chargement": "Chargement…",
+      "aucuneLigneAnomalie": "Aucune ligne à afficher",
+      "pageSur": "Page {page} sur {total}",
+      "celluleLigne": "{colonne}, ligne {ligne}",
+      "corrigerCellule": "Corriger {nom}",
+      "valeurFichier": "Dans le fichier : {valeur}",
+      "cellulesCorrigees": "Cellules corrigées"
     },
     "libelles": {
       "types": {
