@@ -14,6 +14,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import type { TraducteurLibre } from "@/i18n/cles";
 import { useFormatage } from "@/i18n/formatage";
 
+import { CartePushWeb } from "@/modules/push/composants/carte-push-web";
+
 import { libellePerimetre } from "../../composants/liste-acces";
 import type { Moi } from "../../types";
 import { libellePeriode } from "../../utilisateurs/libelles";
@@ -77,6 +79,7 @@ export function EcranMonCompte({
   const t = useTranslations("securite.monCompte.page");
   const tLangue = useTranslations("langue");
   const tAcces = useTranslations("securite.acces");
+  const tPush = useTranslations("pushWeb");
   const libre = useTranslations() as unknown as TraducteurLibre;
   const f = useFormatage();
   const fuseau = moi.ecole?.fuseauHoraire;
@@ -169,6 +172,12 @@ export function EcranMonCompte({
           <Carte titre={t("apparence")} description={t("apparenceAide")}>
             <ChoixTheme />
           </Carte>
+
+          {moi.ecole ? (
+            <Carte titre={tPush("titre")} description={tPush("description")}>
+              <CartePushWeb compteId={moi.id} />
+            </Carte>
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-6">

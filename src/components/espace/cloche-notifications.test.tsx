@@ -14,6 +14,13 @@ const actions = vi.hoisted(() => ({
   marquerToutesLues: vi.fn(),
 }));
 vi.mock("@/modules/notifications/actions", () => actions);
+vi.mock("@/modules/push/actions", () => ({
+  lireClePushWeb: vi.fn(),
+  inscrirePushWeb: vi.fn(),
+  retirerPushWeb: vi.fn(),
+}));
+const toasts = vi.hoisted(() => ({ info: vi.fn() }));
+vi.mock("@/components/ui/toast", () => ({ toast: toasts }));
 
 import { ClocheNotifications } from "./cloche-notifications";
 
@@ -104,5 +111,38 @@ describe("ClocheNotifications", () => {
     render(<ClocheNotifications />);
     await user.click(screen.getByRole("button", { name: "Notifications" }));
     expect(await screen.findByText("Aucune notification")).toBeInTheDocument();
+  });
+
+  it("se met à jour aussitôt quand le navigateur reçoit un push", async () => {
+    // Étant donné le service worker des notifications du navigateur
+    const travailleur = new EventTarget();
+    Object.defineProperty(navigator, "serviceWorker", { value: travailleur, configurable: true });
+    render(<ClocheNotifications />);
+    await screen.findByRole("button", { name: "Notifications, 1 non lue" });
+
+    // Quand il relaie une nouvelle notification
+    actions.compterNonLues.mockResolvedValue({ ok: true, valeur: 2 });
+    travailleur.dispatchEvent(
+      new MessageEvent("message", {
+        data: {
+          type: "delibera-notification",
+          titre: "Séance ouverte",
+          corps: "La séance est ouverte.",
+          donnees: { deliberationId: 12 },
+        },
+      }),
+    );
+
+    // Alors la pastille suit et un toast l'annonce, avec un lien vers la délibération
+    expect(
+      await screen.findByRole("button", { name: "Notifications, 2 non lues" }),
+    ).toBeInTheDocument();
+    expect(toasts.info).toHaveBeenCalledWith(
+      "Séance ouverte",
+      expect.objectContaining({ description: "La séance est ouverte." }),
+    );
+    toasts.info.mock.calls[0][1].action.onClick();
+    expect(push).toHaveBeenCalledWith("/deliberations/12");
+    Reflect.deleteProperty(navigator, "serviceWorker");
   });
 });

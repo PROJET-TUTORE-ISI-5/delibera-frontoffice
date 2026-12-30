@@ -79,7 +79,8 @@
       "REOUVERTURE_DEMANDEE": "Reopening to authorise",
       "REOUVERTURE_AUTORISEE": "Reopening authorised",
       "RECLAMATION_CLOTUREE": "Claim closed"
-    }
+    },
+    "ouvrir": "Open"
   },
   "utilisateur": {
     "monProfil": "My profile",
@@ -2882,5 +2883,18 @@
         "anneeIntrouvable": "This year is not published."
       }
     }
+  },
+  "pushWeb": {
+    "titre": "Browser notifications",
+    "description": "Each new bell notification also appears in the system, even with the tab closed.",
+    "recevoir": "Receive notifications in this browser",
+    "actives": "On: the bell updates instantly.",
+    "coupees": "Off: notifications stay in the bell.",
+    "enCours": "One moment…",
+    "lecture": "Reading the setting…",
+    "navigateurIncompatible": "This browser does not support notifications. On iPhone and iPad, add Délibéra to the home screen first.",
+    "nonConfigure": "Browser notifications are not configured on this platform yet.",
+    "refusees": "Notifications are blocked for this site in the browser settings. Allow them, then reload the page.",
+    "echec": "The setting could not be saved. Try again."
   }
 }
