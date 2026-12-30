@@ -2882,5 +2882,25 @@
         "anneeIntrouvable": "Cette année n’est pas publiée."
       }
     }
+  },
+  "recherche": {
+    "bouton": "Rechercher",
+    "ouvrir": "Rechercher (Ctrl+K)",
+    "titre": "Recherche globale",
+    "description": "Pages, étudiants, délibérations, comptes et réclamations de votre école, selon vos droits.",
+    "descriptionPages": "Pages du menu.",
+    "placeholder": "Matricule, nom, niveau, n° de réclamation, page…",
+    "placeholderPages": "Nom d’une page…",
+    "chargement": "Recherche…",
+    "aucun": "Aucun résultat.",
+    "echec": "La recherche n’a pas abouti. Les pages du menu restent proposées.",
+    "sansDossier": "aucun dossier visible",
+    "groupes": {
+      "pages": "Pages",
+      "etudiants": "Étudiants",
+      "deliberations": "Délibérations",
+      "comptes": "Comptes",
+      "reclamations": "Réclamations"
+    }
   }
 }
