@@ -2893,5 +2893,25 @@
         "anneeIntrouvable": "This year is not published."
       }
     }
+  },
+  "recherche": {
+    "bouton": "Search",
+    "ouvrir": "Search (Ctrl+K)",
+    "titre": "Global search",
+    "description": "Pages, students, deliberations, accounts and claims of your school, according to your rights.",
+    "descriptionPages": "Menu pages.",
+    "placeholder": "Student ID, name, level, claim number, page…",
+    "placeholderPages": "Page name…",
+    "chargement": "Searching…",
+    "aucun": "No results.",
+    "echec": "The search failed. Menu pages are still offered.",
+    "sansDossier": "no visible record",
+    "groupes": {
+      "pages": "Pages",
+      "etudiants": "Students",
+      "deliberations": "Deliberations",
+      "comptes": "Accounts",
+      "reclamations": "Claims"
+    }
   }
 }
