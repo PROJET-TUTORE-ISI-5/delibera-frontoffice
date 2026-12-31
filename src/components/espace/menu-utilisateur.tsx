@@ -7,6 +7,8 @@ import { useTransition } from "react";
 import { NavUser } from "@/components/ui/nav-user";
 import { ROUTES } from "@/lib/routes";
 import { basculerTheme } from "@/lib/theme/use-theme";
+import { retirerPushWeb } from "@/modules/push/actions";
+import { retirerALaDeconnexion } from "@/modules/push/navigateur";
 import { deconnecter } from "@/modules/securite/actions";
 
 /**
@@ -35,7 +37,13 @@ export function MenuUtilisateur({
       labels={{ profile: t("monProfil"), theme: t("changerTheme"), logout: t("seDeconnecter") }}
       onProfile={() => router.push(ROUTES.monCompte)}
       onToggleTheme={basculerTheme}
-      onLogout={() => demarrer(() => deconnecter())}
+      onLogout={() =>
+        demarrer(async () => {
+          // Session encore valable : la personne suivante ne reçoit pas ces notifications.
+          await retirerALaDeconnexion(retirerPushWeb);
+          await deconnecter();
+        })
+      }
     />
   );
 }

@@ -79,7 +79,8 @@
       "REOUVERTURE_DEMANDEE": "Réouverture à autoriser",
       "REOUVERTURE_AUTORISEE": "Réouverture autorisée",
       "RECLAMATION_CLOTUREE": "Réclamation clôturée"
-    }
+    },
+    "ouvrir": "Ouvrir"
   },
   "utilisateur": {
     "monProfil": "Mon profil",
@@ -2893,6 +2894,19 @@
         "anneeIntrouvable": "Cette année n’est pas publiée."
       }
     }
+  },
+  "pushWeb": {
+    "titre": "Notifications du navigateur",
+    "description": "Chaque nouvelle notification de la cloche s’affiche aussi dans le système, même onglet fermé.",
+    "recevoir": "Recevoir les notifications dans ce navigateur",
+    "actives": "Activées : la cloche se met à jour aussitôt.",
+    "coupees": "Coupées : les notifications restent dans la cloche.",
+    "enCours": "Un instant…",
+    "lecture": "Lecture du réglage…",
+    "navigateurIncompatible": "Ce navigateur ne permet pas les notifications. Sur iPhone et iPad, ajoutez d’abord Délibéra à l’écran d’accueil.",
+    "nonConfigure": "Les notifications du navigateur ne sont pas encore configurées sur cette plateforme.",
+    "refusees": "Les notifications sont bloquées pour ce site dans les réglages du navigateur. Autorisez-les, puis rechargez la page.",
+    "echec": "Le réglage n’a pas pu être enregistré. Réessayez."
   },
   "recherche": {
     "bouton": "Rechercher",

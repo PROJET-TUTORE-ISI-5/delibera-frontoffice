@@ -128,7 +128,7 @@ async function Recherche() {
 /** Cloche branchée sur M10 pour un compte d'école ; un compte de la plateforme n'en a pas (0016). */
 async function Cloche() {
   const moi = await lireMoi();
-  return moi.ecole ? <ClocheNotifications /> : <BoutonNotifications disabled />;
+  return moi.ecole ? <ClocheNotifications compteId={moi.id} /> : <BoutonNotifications disabled />;
 }
 
 async function BadgeEcole() {

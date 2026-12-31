@@ -3,12 +3,13 @@
 import { BellOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "@/components/ui/toast";
 import type { TraducteurLibre } from "@/i18n/cles";
 import { cn } from "@/lib/utils";
 import {
@@ -23,6 +24,7 @@ import {
   titreNotification,
 } from "@/modules/notifications/libelles";
 import type { NotificationVue } from "@/modules/notifications/types";
+import { reprendrePushWeb } from "@/modules/push/use-push-web";
 
 import { BoutonNotifications } from "./bouton-notifications";
 
@@ -33,8 +35,12 @@ export const INTERVALLE_MS = 60_000;
  * Cloche de la barre supérieure (décision 0016) : pastille quand une notification est non lue,
  * panneau des 20 plus récentes à l'ouverture. Le nombre est relu toutes les 60 s et au retour sur
  * l'onglet. Un clic marque la notification comme lue et ouvre la délibération concernée.
+ *
+ * En temps réel quand les notifications du navigateur sont allumées (décision 0051 de l'API) :
+ * le service worker relaie chaque push aux onglets ouverts, qui mettent la pastille à jour et
+ * affichent un toast.
  */
-export function ClocheNotifications() {
+export function ClocheNotifications({ compteId }: { compteId?: number }) {
   const t = useTranslations("notifications");
   const router = useRouter();
   const [ouvert, setOuvert] = useState(false);
@@ -42,6 +48,11 @@ export function ClocheNotifications() {
   const [notifications, setNotifications] = useState<NotificationVue[] | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, demarrer] = useTransition();
+  // Dernières valeurs pour le toast, sans réinstaller l'écoute à chaque rendu.
+  const pourToast = useRef({ router, ouvrirLibelle: t("ouvrir") });
+  useEffect(() => {
+    pourToast.current = { router, ouvrirLibelle: t("ouvrir") };
+  });
 
   useEffect(() => {
     let actif = true;
@@ -56,12 +67,42 @@ export function ClocheNotifications() {
       if (document.visibilityState === "visible") rafraichir();
     };
     document.addEventListener("visibilitychange", auRetour);
+    const travailleur = "serviceWorker" in navigator ? navigator.serviceWorker : null;
+    const auPush = (evenement: MessageEvent) => {
+      const donnees = evenement.data as {
+        type?: unknown;
+        titre?: unknown;
+        corps?: unknown;
+        donnees?: { deliberationId?: unknown };
+      };
+      if (donnees?.type !== "delibera-notification" || typeof donnees.titre !== "string") return;
+      rafraichir();
+      // Le panneau relira la liste à sa prochaine ouverture.
+      setNotifications(null);
+      const id = Number(donnees.donnees?.deliberationId);
+      const lien = Number.isInteger(id) && id > 0 ? lienNotification({ deliberationId: id }) : null;
+      toast.info(donnees.titre, {
+        description: typeof donnees.corps === "string" ? donnees.corps : undefined,
+        action: lien
+          ? {
+              label: pourToast.current.ouvrirLibelle,
+              onClick: () => pourToast.current.router.push(lien),
+            }
+          : undefined,
+      });
+    };
+    travailleur?.addEventListener("message", auPush);
     return () => {
       actif = false;
       window.clearInterval(minuterie);
       document.removeEventListener("visibilitychange", auRetour);
+      travailleur?.removeEventListener("message", auPush);
     };
   }, []);
+
+  useEffect(() => {
+    if (compteId !== undefined) void reprendrePushWeb(compteId);
+  }, [compteId]);
 
   function changerOuverture(valeur: boolean) {
     setOuvert(valeur);
