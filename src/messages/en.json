@@ -2384,9 +2384,7 @@
       "anomalie": "With anomalies",
       "exclues": "Excluded",
       "importer": "To import",
-      "premieresLignes": "First rows",
       "correspondanceColonnes": "Column mapping",
-      "cochezLignesImporterSeules": "Tick the rows not to import. Only the first 20 rows of the file are shown: enter the other row numbers below.",
       "autresLignesExclure": "Other rows to exclude",
       "ex45102104": "E.g. 45, 102-104",
       "correspondanceModifieeAnomaliesAffichees": "Mapping changed: the anomalies shown apply to the proposed mapping. Each row will be checked again on import, and the report will give the final anomalies.",
@@ -2456,7 +2454,20 @@
       "lignes": "Rows",
       "nImports": "{n, plural, one {# import} other {# imports}}",
       "date": "Date",
-      "anomaliesN": "Anomalies ({n, number})"
+      "anomaliesN": "Anomalies ({n, number})",
+      "lignesFichier": "File rows",
+      "lignesCorrigees": "Rows ({n, plural, one {# correction} other {# corrections}})",
+      "cliquezCelluleCorriger": "Click a cell to correct it: Délibéra checks the row again. Tick the rows not to import.",
+      "lignesAnomalieSeulement": "Rows with anomalies only",
+      "ligne": "Row",
+      "anomalies": "Anomalies",
+      "chargement": "Loading…",
+      "aucuneLigneAnomalie": "No rows to show",
+      "pageSur": "Page {page} of {total}",
+      "celluleLigne": "{colonne}, row {ligne}",
+      "corrigerCellule": "Correct {nom}",
+      "valeurFichier": "In the file: {valeur}",
+      "cellulesCorrigees": "Corrected cells"
     },
     "libelles": {
       "types": {
@@ -2896,5 +2907,25 @@
     "nonConfigure": "Browser notifications are not configured on this platform yet.",
     "refusees": "Notifications are blocked for this site in the browser settings. Allow them, then reload the page.",
     "echec": "The setting could not be saved. Try again."
+  },
+  "recherche": {
+    "bouton": "Search",
+    "ouvrir": "Search (Ctrl+K)",
+    "titre": "Global search",
+    "description": "Pages, students, deliberations, accounts and claims of your school, according to your rights.",
+    "descriptionPages": "Menu pages.",
+    "placeholder": "Student ID, name, level, claim number, page…",
+    "placeholderPages": "Page name…",
+    "chargement": "Searching…",
+    "aucun": "No results.",
+    "echec": "The search failed. Menu pages are still offered.",
+    "sansDossier": "no visible record",
+    "groupes": {
+      "pages": "Pages",
+      "etudiants": "Students",
+      "deliberations": "Deliberations",
+      "comptes": "Accounts",
+      "reclamations": "Claims"
+    }
   }
 }

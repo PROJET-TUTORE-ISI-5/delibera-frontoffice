@@ -38,7 +38,8 @@ import {
   lireNumeros,
   synthese,
 } from "../selection";
-import type { AnomalieVue, ApercuImport, LigneApercu, RapportImport, TypeDonnees } from "../types";
+import type { AnomalieVue, ApercuImport, RapportImport, TypeDonnees } from "../types";
+import { TableauLignes } from "./tableau-lignes";
 
 /**
  * Assistant d'import en quatre étapes (CU03, CU07 ; maquette 3, Figma « Écrans – Import des
@@ -333,7 +334,11 @@ export function AssistantImport({
               <TabsTrigger value="anomalies">
                 {tx("anomaliesN", { n: apercu.anomalies.length })}
               </TabsTrigger>
-              <TabsTrigger value="lignes">{tx("premieresLignes")}</TabsTrigger>
+              <TabsTrigger value="lignes">
+                {apercu.nbCorrections > 0
+                  ? tx("lignesCorrigees", { n: apercu.nbCorrections })
+                  : tx("lignesFichier")}
+              </TabsTrigger>
               <TabsTrigger value="colonnes">{tx("correspondanceColonnes")}</TabsTrigger>
             </TabsList>
             <TabsContent value="anomalies" className="pt-4">
@@ -343,15 +348,14 @@ export function AssistantImport({
               />
             </TabsContent>
             <TabsContent value="lignes" className="flex flex-col gap-4 pt-4">
-              <p className="text-sm text-fg-tertiary">{tx("cochezLignesImporterSeules")}</p>
-              <DataGrid<LigneApercu>
-                data={apercu.premieresLignes}
-                columns={colonnesLignes(apercu.colonnesFichier)}
-                getRowId={(l) => String(l.numero)}
-                selectable
-                selected={cochees}
-                onSelectedChange={setCochees}
-                maxHeight={420}
+              <TableauLignes
+                apercu={apercu}
+                correspondance={modifiee ? correspondance : {}}
+                cochees={cochees}
+                onCochees={setCochees}
+                onApercu={setApercu}
+                onErreur={setErreur}
+                fictif={fictif}
               />
               <Field invalid={numeros.refuses.length > 0}>
                 <FieldLabel htmlFor="lignes-exclues">{tx("autresLignesExclure")}</FieldLabel>
@@ -416,6 +420,10 @@ export function AssistantImport({
             <ListItem
               label={tx("correspondanceColonnes")}
               value={modifiee ? tx("modifiee") : tx("proposeeDelibera")}
+            />
+            <ListItem
+              label={tx("cellulesCorrigees")}
+              value={formaterNombre(apercu.nbCorrections)}
             />
           </List>
           {type === "NOTES" || type === "NOTES_RATTRAPAGE" ? (
@@ -615,17 +623,6 @@ function TableauAnomalies({ anomalies, vide }: { anomalies: AnomalieVue[]; vide:
       emptyTitle={vide}
     />
   );
-}
-
-function colonnesLignes(entetes: string[]): DataGridColumn<LigneApercu>[] {
-  return [
-    { id: "numero", header: "Ligne", accessor: (l) => l.numero, numeric: true },
-    ...entetes.map((entete, i) => ({
-      id: `c${i}`,
-      header: entete,
-      accessor: (l: LigneApercu) => l.valeurs[i] ?? "",
-    })),
-  ];
 }
 
 function Intitule({ titre, description }: { titre: string; description: string }) {
