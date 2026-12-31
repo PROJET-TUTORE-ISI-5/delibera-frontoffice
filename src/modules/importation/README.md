@@ -33,7 +33,7 @@ Limite : l'assistant garde ses imports fictifs dans la mémoire du navigateur, l
 | --- | --- |
 | `selection.test.ts` | numéros saisis et plages, lignes refusées ; synthèse sans double compte ; correspondance modifiée ; échéance UTC de l'aperçu |
 | `api.test.ts` | multipart vers `/imports` ; corps de la validation ; lien du modèle ; API fictive ; messages (aperçu expiré, année non ouverte, 413) |
-| `composants/assistant-import.test.tsx` | types permis ; aucune année ouverte ; comptes avec exclusions ; rien n'est importé avant l'étape 4 ; fichier déjà importé ; aperçu expiré repris sans perdre type et année |
+| `composants/assistant-import.test.tsx` | types permis ; aucune année ouverte ; comptes avec exclusions ; rien n'est importé avant l'étape 4 ; correction d'une cellule en place (un seul envoi, aperçu recontrôlé) ; fichier déjà importé ; aperçu expiré repris sans perdre type et année |
 
 ## Questions ouvertes
 

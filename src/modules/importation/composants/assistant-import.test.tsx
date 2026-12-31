@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ErreurApi } from "@/lib/api/probleme";
 
-import type { ApercuImport } from "../types";
+import type { ApercuImport, LigneCorrigee, PageLignes } from "../types";
 import { AssistantImport } from "./assistant-import";
 
 vi.stubGlobal(
@@ -20,9 +20,13 @@ vi.mock("@/components/ui/toast", () => ({ toast: { success: vi.fn() } }));
 
 const analyser = vi.fn();
 const valider = vi.fn();
+const lireLignes = vi.fn();
+const corriger = vi.fn();
 vi.mock("../api", () => ({
   analyser: (...args: unknown[]) => analyser(...args),
   valider: (...args: unknown[]) => valider(...args),
+  lireLignes: (...args: unknown[]) => lireLignes(...args),
+  corriger: (...args: unknown[]) => corriger(...args),
   urlModele: (type: string, format = "XLSX") =>
     `/app/api/v1/imports/modeles/${type}?format=${format}`,
 }));
@@ -55,9 +59,26 @@ function apercu(surcharge: Partial<ApercuImport> = {}): ApercuImport {
     ],
     dejaImporte: false,
     expireLe: "2099-01-01T00:00:00",
+    nbCorrections: 0,
     ...surcharge,
   };
 }
+
+/** Page de lignes rendue par l'API (GET /imports/{id}/lignes). */
+function page(content: LigneCorrigee[]): PageLignes {
+  return { content, number: 0, size: 50, totalElements: content.length, totalPages: 1 };
+}
+
+const LIGNES: LigneCorrigee[] = [
+  { numero: 2, valeurs: ["ETU-0001", "12.00"], valeursFichier: {}, anomalies: [] },
+  {
+    numero: 3,
+    valeurs: ["", "abc"],
+    valeursFichier: {},
+    anomalies: apercu().anomalies,
+  },
+  { numero: 4, valeurs: ["ETU-0003", "9.50"], valeursFichier: {}, anomalies: [] },
+];
 
 async function jusquAuControle(retour: ApercuImport = apercu()) {
   const user = userEvent.setup();
@@ -74,6 +95,9 @@ async function jusquAuControle(retour: ApercuImport = apercu()) {
 beforeEach(() => {
   analyser.mockReset();
   valider.mockReset();
+  lireLignes.mockReset();
+  corriger.mockReset();
+  lireLignes.mockResolvedValue(page(LIGNES));
 });
 
 describe("assistant d'import", () => {
@@ -98,8 +122,11 @@ describe("assistant d'import", () => {
     expect(screen.getByRole("button", { name: "Continuer avec 9 notes" })).toBeEnabled();
 
     // Quand on exclut la ligne 4 et, par saisie, les lignes 3 (déjà en anomalie) et 8 à 9
-    await user.click(screen.getByRole("tab", { name: "Premières lignes" }));
-    await user.click(within(screen.getByRole("row", { name: /ETU-0003/ })).getByRole("checkbox"));
+    await user.click(screen.getByRole("tab", { name: "Lignes du fichier" }));
+    await user.click(screen.getByRole("switch"));
+    await user.click(
+      within(await screen.findByRole("row", { name: /ETU-0003/ })).getByRole("checkbox"),
+    );
     await user.type(screen.getByLabelText("Autres lignes à exclure"), "3, 8-9");
 
     // Alors il en reste 6, et rien n'est encore importé
@@ -109,7 +136,7 @@ describe("assistant d'import", () => {
 
   it("importe à l'étape 4 avec les lignes exclues et la correspondance proposée", async () => {
     const user = await jusquAuControle();
-    await user.click(screen.getByRole("tab", { name: "Premières lignes" }));
+    await user.click(screen.getByRole("tab", { name: "Lignes du fichier" }));
     await user.type(screen.getByLabelText("Autres lignes à exclure"), "5");
     await user.click(screen.getByRole("button", { name: "Continuer avec 8 notes" }));
     valider.mockResolvedValue({
@@ -125,6 +152,45 @@ describe("assistant d'import", () => {
 
     expect(valider).toHaveBeenCalledWith(1001, { correspondance: {}, lignesExclues: [5] }, false);
     expect(await screen.findByText("Import terminé")).toBeInTheDocument();
+  });
+
+  it("corrige une cellule en place : l'API recontrôle la ligne et l'aperçu suit", async () => {
+    // Étant donné l'onglet des lignes, ouvert sur les lignes en anomalie
+    const user = await jusquAuControle();
+    await user.click(screen.getByRole("tab", { name: "Lignes du fichier" }));
+    expect(lireLignes).toHaveBeenLastCalledWith(
+      1001,
+      { page: 0, anomalies: true, correspondance: {} },
+      false,
+    );
+
+    // Quand le gestionnaire saisit le matricule absent de la ligne 3
+    corriger.mockResolvedValue(apercu({ anomalies: [apercu().anomalies[1]], nbCorrections: 1 }));
+    lireLignes.mockResolvedValue(
+      page([
+        {
+          numero: 3,
+          valeurs: ["ETU-0002", "abc"],
+          valeursFichier: { "0": "" },
+          anomalies: [apercu().anomalies[1]],
+        },
+      ]),
+    );
+    await user.click(await screen.findByRole("button", { name: "Corriger matricule, ligne 3" }));
+    await user.type(screen.getByLabelText("matricule, ligne 3"), "ETU-0002{Enter}");
+
+    // Alors la cellule part à l'API, une seule fois, et l'aperçu recontrôlé est affiché
+    expect(corriger).toHaveBeenCalledTimes(1);
+    expect(corriger).toHaveBeenCalledWith(
+      1001,
+      [{ ligne: 3, colonne: 0, valeur: "ETU-0002" }],
+      {},
+      false,
+    );
+    expect(await screen.findByRole("tab", { name: "Lignes (1 correction)" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Corriger matricule, ligne 3" }),
+    ).toHaveAttribute("title", "Dans le fichier : ∅");
   });
 
   it("signale un fichier déjà importé", async () => {

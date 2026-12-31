@@ -13,12 +13,14 @@ import { CODES_CLIENT, erreurDepuisReponse, ErreurApi } from "./probleme";
 
 const BASE = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/v1`;
 
-type Parametres = Record<string, string | number | boolean | undefined | null>;
+type Parametres = Record<string, string | number | boolean | readonly string[] | undefined | null>;
 
 function construireUrl(chemin: string, parametres?: Parametres): string {
   const recherche = new URLSearchParams();
   for (const [cle, valeur] of Object.entries(parametres ?? {})) {
-    if (valeur !== undefined && valeur !== null && valeur !== "")
+    // Paramètre répété (?correspondance=a&correspondance=b) : une entrée par valeur.
+    if (Array.isArray(valeur)) valeur.forEach((v) => recherche.append(cle, v));
+    else if (valeur !== undefined && valeur !== null && valeur !== "")
       recherche.set(cle, String(valeur));
   }
   const suffixe = recherche.size > 0 ? `?${recherche}` : "";

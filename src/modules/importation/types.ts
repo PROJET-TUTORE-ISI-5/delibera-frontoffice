@@ -56,7 +56,29 @@ export type ApercuImport = {
   dejaImporte: boolean;
   /** Fin de conservation de l'aperçu (UTC, 24 heures). */
   expireLe: string;
+  /** Cellules corrigées dans l'aperçu (décision 0049 de l'API). */
+  nbCorrections: number;
 };
+
+/** Ligne de l'aperçu, corrections appliquées (GET /imports/{id}/lignes, décision 0049). */
+export type LigneCorrigee = {
+  numero: number;
+  valeurs: string[];
+  /** Valeur du fichier des cellules corrigées, par position de colonne. */
+  valeursFichier: Record<string, string>;
+  anomalies: AnomalieVue[];
+};
+
+export type PageLignes = {
+  content: LigneCorrigee[];
+  number: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+};
+
+/** Cellule à corriger : ligne du fichier, position de la colonne (à partir de 0), valeur. */
+export type CorrectionSaisie = { ligne: number; colonne: number; valeur: string };
 
 /** Corps de POST /imports/{id}/validation. */
 export type DonneesValidation = {
@@ -89,6 +111,8 @@ export type ImportVue = {
   nbImportees: number;
   nbExclues: number;
   nbAnomalies: number;
+  /** Cellules corrigées dans l'aperçu avant la validation (décision 0049 de l'API). */
+  nbCorrections: number;
 };
 
 /** Page de Spring Data (GET /imports) : compteurs à la racine, `number` commence à 0. */
