@@ -26,6 +26,7 @@ const IMPORT: ImportVue = {
   nbImportees: 133,
   nbExclues: 0,
   nbAnomalies: 0,
+  nbCorrections: 0,
 };
 
 /** Page telle que l'API la renvoie : Page de Spring Data, compteurs à la racine. */

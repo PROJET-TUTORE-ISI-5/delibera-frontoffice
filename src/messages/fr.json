@@ -16,7 +16,9 @@
       "statistiques": "Statistiques",
       "utilisateurs": "Utilisateurs",
       "jurysDetail": "Un jury par délibération : un président et au moins un membre, choisis parmi les comptes actifs de l’école",
-      "statistiquesDetail": "Délibérations pré-délibérées · indicateurs par niveau, filière et année"
+      "statistiquesDetail": "Délibérations pré-délibérées · indicateurs par niveau, filière et année",
+      "accesEtudiants": "Accès étudiants",
+      "accesEtudiantsDetail": "Codes d’activation du portail étudiant, par niveau"
     }
   },
   "langue": {
@@ -50,7 +52,8 @@
       "roles": "Rôles et permissions",
       "jurys": "Composition des jurys",
       "tableauDeBordPlateforme": "Tableau de bord",
-      "ecoles": "Écoles clientes"
+      "ecoles": "Écoles clientes",
+      "accesEtudiants": "Accès étudiants"
     }
   },
   "notifications": {
@@ -76,7 +79,8 @@
       "REOUVERTURE_DEMANDEE": "Réouverture à autoriser",
       "REOUVERTURE_AUTORISEE": "Réouverture autorisée",
       "RECLAMATION_CLOTUREE": "Réclamation clôturée"
-    }
+    },
+    "ouvrir": "Ouvrir"
   },
   "utilisateur": {
     "monProfil": "Mon profil",
@@ -805,7 +809,15 @@
       "champObligatoire": "Ce champ est obligatoire.",
       "choisirEtudiant": "Choisissez l’étudiant.",
       "objetMotifObligatoires": "L’objet et le motif sont obligatoires.",
-      "issueObligatoire": "L’issue est obligatoire."
+      "issueObligatoire": "L’issue est obligatoire.",
+      "notesSignalees": "Des notes de rattrapage signalées attendent d’être confirmées ou exclues : traitez-les avant d’ouvrir la séance.",
+      "juryInactif": "Un membre du jury a un compte désactivé ou n’est plus rattaché à l’école : remplacez-le avant de clôturer.",
+      "pvNonSigne": "Le PV de la délibération clôturée n’est pas signé : générez-le puis faites-le signer par le président avant de publier.",
+      "simulationHorsSeance": "La simulation se fait pendant la séance.",
+      "conditionInconnue": "Cette condition n’appartient pas aux règles figées de la délibération : rechargez la simulation.",
+      "seuilLimiteInvalide": "Le seuil limite ne doit pas atteindre le seuil de la condition.",
+      "seuilLimiteSansDerogation": "Seule une condition dérogeable a un seuil limite.",
+      "seuilsInvalides": "Les seuils saisis sont invalides."
     },
     "statuts": {
       "EN_PREPARATION": "En préparation",
@@ -1305,6 +1317,66 @@
       "resultatsPubliesLe": "résultats publiés le {date}",
       "resultatsNonPublies": "résultats non publiés",
       "reclamationsReservees": "Les réclamations de cette délibération sont réservées au gestionnaire (RECLAMATION_TRAITER) et au président de son jury."
+    },
+    "controles": {
+      "titres": {
+        "OUVERTURE_SEANCE": "Prêt à ouvrir la séance ?",
+        "CLOTURE": "Prêt à clôturer ?",
+        "PUBLICATION": "Prêt à publier ?"
+      },
+      "pret": "Prêt",
+      "pasPret": "Pas encore prêt",
+      "avertissement": "À vérifier, sans bloquer",
+      "libelles": {
+        "PRE_DELIBERATION_ABSENTE": "Pré-délibération lancée",
+        "JURY_NON_CONSTITUE": "Jury constitué, avec son président",
+        "NOTES_SIGNALEES": "Aucune note de rattrapage signalée en attente",
+        "DOSSIERS_EN_ATTENTE": "Tous les dossiers à délibérer ont une décision",
+        "INSCRITS_SANS_SITUATION": "Tous les inscrits ont une situation",
+        "JURY_INACTIF": "Tous les membres du jury ont un compte actif",
+        "DECISIONS_ECARTEES": "Décisions conformes à la proposition calculée",
+        "RELEVEMENTS_NOMBREUX": "Pas plus de 3 relèvements par étudiant",
+        "PV_NON_SIGNE": "PV signé par le président après la clôture"
+      },
+      "aides": {
+        "PRE_DELIBERATION_ABSENTE": "Lancez la pré-délibération.",
+        "JURY_NON_CONSTITUE": "Composez le jury avant d’ouvrir la séance.",
+        "NOTES_SIGNALEES": "Confirmez ou excluez-les dans « Résultats de rattrapage » : après l’ouverture de la séance, elles ne se traitent plus.",
+        "DOSSIERS_EN_ATTENTE": "Le jury doit statuer sur chacun.",
+        "INSCRITS_SANS_SITUATION": "Relancez la pré-délibération.",
+        "JURY_INACTIF": "Un compte est désactivé ou n’est plus rattaché à l’école : remplacez ce membre dans le jury.",
+        "DECISIONS_ECARTEES": "Des décisions du jury diffèrent de la proposition calculée.",
+        "RELEVEMENTS_NOMBREUX": "Des étudiants ont plus de 3 relèvements de notes.",
+        "PV_NON_SIGNE": "Générez le PV après la clôture, puis faites-le signer par le président."
+      }
+    },
+    "comparaison": {
+      "titre": "Comparaison avec {annee}",
+      "resultat": "Résultat",
+      "cetteAnnee": "Cette année",
+      "ecart": "Écart",
+      "points": "{ecart} pt",
+      "effectifs": "Sur {maintenant} situations cette année et {avant} l’année précédente (délibération clôturée du même niveau)."
+    },
+    "simulation": {
+      "ouvrir": "Simuler des seuils",
+      "titre": "Simuler des seuils de la règle de passage",
+      "description": "Changez un seuil pour voir les propositions qui changeraient. Rien n’est enregistré : pour appliquer un seuil, modifiez la règle hors séance.",
+      "regle": "Règle {code} v{version}",
+      "valeur": "Seuil",
+      "seuilLimite": "Seuil limite",
+      "nombreAttendu": "Saisissez des nombres (seuil limite : vide pour aucun).",
+      "aucunChangement": "Modifiez au moins un seuil avant de simuler.",
+      "effet": "Effet sur les propositions",
+      "proposition": "Proposition",
+      "actuel": "Actuelle",
+      "simule": "Simulée",
+      "aucunEtudiant": "Aucun étudiant ne change de proposition.",
+      "changement": "{avant} → {apres}",
+      "decisionJury": "décision du jury : {etat}",
+      "rienEnregistre": "Simulation : rien n’a été enregistré, les décisions du jury ne changent pas.",
+      "fermer": "Fermer",
+      "simuler": "Simuler"
     }
   },
   "referentiel": {
@@ -2312,9 +2384,7 @@
       "anomalie": "En anomalie",
       "exclues": "Exclues",
       "importer": "À importer",
-      "premieresLignes": "Premières lignes",
       "correspondanceColonnes": "Correspondance des colonnes",
-      "cochezLignesImporterSeules": "Cochez les lignes à ne pas importer. Seules les 20 premières lignes du fichier sont affichées : saisissez les autres numéros ci-dessous.",
       "autresLignesExclure": "Autres lignes à exclure",
       "ex45102104": "Ex. 45, 102-104",
       "correspondanceModifieeAnomaliesAffichees": "Correspondance modifiée : les anomalies affichées valent pour la correspondance proposée. Chaque ligne sera contrôlée de nouveau à l’import, et le rapport donnera les anomalies finales.",
@@ -2384,7 +2454,20 @@
       "lignes": "Lignes",
       "nImports": "{n, plural, one {# import} other {# imports}}",
       "date": "Date",
-      "anomaliesN": "Anomalies ({n, number})"
+      "anomaliesN": "Anomalies ({n, number})",
+      "lignesFichier": "Lignes du fichier",
+      "lignesCorrigees": "Lignes ({n, plural, one {# correction} other {# corrections}})",
+      "cliquezCelluleCorriger": "Cliquez une cellule pour la corriger : Délibéra contrôle de nouveau la ligne. Cochez les lignes à ne pas importer.",
+      "lignesAnomalieSeulement": "Lignes en anomalie seulement",
+      "ligne": "Ligne",
+      "anomalies": "Anomalies",
+      "chargement": "Chargement…",
+      "aucuneLigneAnomalie": "Aucune ligne à afficher",
+      "pageSur": "Page {page} sur {total}",
+      "celluleLigne": "{colonne}, ligne {ligne}",
+      "corrigerCellule": "Corriger {nom}",
+      "valeurFichier": "Dans le fichier : {valeur}",
+      "cellulesCorrigees": "Cellules corrigées"
     },
     "libelles": {
       "types": {
@@ -2675,6 +2758,174 @@
       "erreurInattendueSurvenueReessayez": "Une erreur inattendue est survenue. Réessayez.",
       "deliberationInconnue": "Délibération inconnue.",
       "pvInconnu": "PV inconnu."
+    }
+  },
+  "portail": {
+    "acces": {
+      "annee": "Année",
+      "niveau": "Niveau",
+      "explication": "Chaque étudiant ouvre son espace avec le code de l’école, son matricule et un code d’activation, puis choisit son mot de passe. Un code ne sert qu’une fois et vaut 30 jours ; un nouveau code sert aussi en cas de mot de passe oublié.",
+      "codesManquants": "Codes manquants (PDF)",
+      "tousLesCodes": "Nouveaux codes pour tous",
+      "feuilleTelechargee": "Feuille des codes téléchargée : imprimez-la et distribuez chaque code à son étudiant.",
+      "aucunInscrit": "Aucun inscrit",
+      "aucunInscritDetail": "Personne n’est inscrit dans ce niveau cette année.",
+      "resume": "{actifs} accès actif(s) · {attente} code(s) en attente · {sans} sans accès",
+      "matricule": "Matricule",
+      "etudiant": "Étudiant",
+      "statut": "Accès",
+      "detail": "Détail",
+      "actions": "Actions",
+      "statuts": {
+        "SANS_ACCES": "Sans accès",
+        "CODE_EN_ATTENTE": "Code en attente",
+        "CODE_EXPIRE": "Code expiré",
+        "ACTIF": "Actif"
+      },
+      "expireLe": "Code valable jusqu’au {date}",
+      "derniereConnexion": "Dernière connexion le {date}",
+      "nouveauCode": "Nouveau code",
+      "codeDe": "Code d’activation de {nom}",
+      "codeUneFois": "Ce code ne s’affiche qu’une fois : remettez-le à l’étudiant. Il remplace le précédent et, une fois employé, son mot de passe.",
+      "codeEcole": "Code de l’école",
+      "code": "Code",
+      "valable": "Valable jusqu’au",
+      "fermer": "Fermer",
+      "serveur": {
+        "aucunCode": "Tous les étudiants de ce niveau ont déjà un accès actif ou un code en attente. Choisissez « Nouveaux codes pour tous » pour en émettre de nouveaux.",
+        "accesRefuse": "Vous ne gérez pas les accès des étudiants de ce niveau.",
+        "introuvable": "Aucun inscrit trouvé.",
+        "inattendue": "Une erreur inattendue s’est produite. Réessayez."
+      }
+    },
+    "etudiant": {
+      "acces": {
+        "ecole": "Code de l’école",
+        "ecoleExemple": "Ex. : ENSP",
+        "ecoleAide": "Il figure sur la feuille remise par votre école.",
+        "matricule": "Matricule",
+        "motDePasse": "Mot de passe",
+        "connexionTitre": "Espace étudiant",
+        "connexionIntroduction": "Consultez vos résultats publiés, votre relevé de notes et vos réclamations.",
+        "seConnecter": "Se connecter",
+        "jAiUnCode": "J’ai reçu un code d’activation",
+        "oubli": "Mot de passe oublié ? Demandez un nouveau code d’activation à votre école.",
+        "activationTitre": "Activer mon espace",
+        "activationIntroduction": "Saisissez le code remis par votre école, puis choisissez votre mot de passe. Le code ne sert qu’une fois.",
+        "code": "Code d’activation",
+        "activer": "Activer et me connecter",
+        "dejaActive": "J’ai déjà un mot de passe"
+      },
+      "coquille": {
+        "resultats": "Mes résultats",
+        "dettes": "Dettes à reprendre",
+        "reclamations": "Réclamations",
+        "deconnexion": "Se déconnecter",
+        "navigation": "Espace étudiant"
+      },
+      "parcours": {
+        "titre": "Mes résultats",
+        "description": "Vos années, de la plus récente à la plus ancienne. Un résultat s’affiche une fois publié par l’école.",
+        "aucuneAnnee": "Aucune année",
+        "aucuneAnneeDetail": "Aucune inscription n’est encore enregistrée.",
+        "nonPublie": "Les résultats de cette année ne sont pas encore publiés.",
+        "enRevision": "Les résultats de cette année sont en cours de révision après une réclamation.",
+        "moyenne": "Moyenne",
+        "creditsAnnee": "Crédits de l’année",
+        "creditsCumules": "Crédits cumulés",
+        "publieLe": "Publié le",
+        "ec": "EC",
+        "intitule": "Intitulé",
+        "note": "Note",
+        "credits": "Crédits acquis",
+        "releve": "Relevé de notes (PDF)",
+        "reclamer": "Déposer une réclamation",
+        "delai": "Jusqu’au {date}",
+        "delaiPasse": "Le délai de réclamation est passé."
+      },
+      "reclamation": {
+        "titre": "Réclamation — {annee} · {niveau}",
+        "description": "Le gestionnaire l’instruit comme une réclamation déposée au guichet ; vous en suivez le statut dans « Réclamations ».",
+        "ec": "EC concerné",
+        "toutLeResultat": "Le résultat de l’année",
+        "objet": "Objet",
+        "motif": "Motif",
+        "annuler": "Annuler",
+        "deposer": "Déposer",
+        "deposee": "Réclamation {numero} déposée.",
+        "voirSuivi": "Voir le suivi",
+        "fermer": "Fermer"
+      },
+      "dettes": {
+        "titre": "Dettes à reprendre",
+        "description": "EC non acquis d’après votre dernier résultat publié.",
+        "aucune": "Aucune dette",
+        "aucuneDetail": "Vous n’avez aucun EC à reprendre.",
+        "resume": "{nombre} EC · {credits} crédits à reprendre",
+        "ec": "EC",
+        "intitule": "Intitulé",
+        "credits": "Crédits",
+        "origine": "Origine"
+      },
+      "reclamations": {
+        "titre": "Réclamations",
+        "description": "Vos réclamations, déposées ici ou au guichet, et leur issue.",
+        "aucune": "Aucune réclamation",
+        "aucuneDetail": "Depuis « Mes résultats », vous pouvez réclamer pendant le délai qui suit la publication.",
+        "deposeeLe": "déposée le {date}",
+        "issue": "Issue :",
+        "statuts": {
+          "RECUE": "Reçue",
+          "EN_INSTRUCTION": "En instruction",
+          "ACCEPTEE": "Acceptée",
+          "REJETEE": "Rejetée"
+        }
+      },
+      "serveur": {
+        "requis": "Champ obligatoire.",
+        "identifiantsInvalides": "Code de l’école, matricule ou mot de passe incorrect.",
+        "codeInvalide": "Code de l’école, matricule ou code d’activation incorrect, ou code expiré.",
+        "ecoleSuspendue": "L’accès de votre école est suspendu. Adressez-vous à votre école.",
+        "confirmationDifferente": "Les deux mots de passe ne sont pas identiques.",
+        "inattendue": "Une erreur inattendue s’est produite. Réessayez.",
+        "champsInvalides": "Complétez l’objet et le motif.",
+        "horsDelai": "Le délai de réclamation est passé.",
+        "reclamationInvalide": "Cette réclamation n’est pas recevable (résultats en révision, ou EC d’une autre année).",
+        "anneeIntrouvable": "Cette année n’est pas publiée."
+      }
+    }
+  },
+  "pushWeb": {
+    "titre": "Notifications du navigateur",
+    "description": "Chaque nouvelle notification de la cloche s’affiche aussi dans le système, même onglet fermé.",
+    "recevoir": "Recevoir les notifications dans ce navigateur",
+    "actives": "Activées : la cloche se met à jour aussitôt.",
+    "coupees": "Coupées : les notifications restent dans la cloche.",
+    "enCours": "Un instant…",
+    "lecture": "Lecture du réglage…",
+    "navigateurIncompatible": "Ce navigateur ne permet pas les notifications. Sur iPhone et iPad, ajoutez d’abord Délibéra à l’écran d’accueil.",
+    "nonConfigure": "Les notifications du navigateur ne sont pas encore configurées sur cette plateforme.",
+    "refusees": "Les notifications sont bloquées pour ce site dans les réglages du navigateur. Autorisez-les, puis rechargez la page.",
+    "echec": "Le réglage n’a pas pu être enregistré. Réessayez."
+  },
+  "recherche": {
+    "bouton": "Rechercher",
+    "ouvrir": "Rechercher (Ctrl+K)",
+    "titre": "Recherche globale",
+    "description": "Pages, étudiants, délibérations, comptes et réclamations de votre école, selon vos droits.",
+    "descriptionPages": "Pages du menu.",
+    "placeholder": "Matricule, nom, niveau, n° de réclamation, page…",
+    "placeholderPages": "Nom d’une page…",
+    "chargement": "Recherche…",
+    "aucun": "Aucun résultat.",
+    "echec": "La recherche n’a pas abouti. Les pages du menu restent proposées.",
+    "sansDossier": "aucun dossier visible",
+    "groupes": {
+      "pages": "Pages",
+      "etudiants": "Étudiants",
+      "deliberations": "Délibérations",
+      "comptes": "Comptes",
+      "reclamations": "Réclamations"
     }
   }
 }

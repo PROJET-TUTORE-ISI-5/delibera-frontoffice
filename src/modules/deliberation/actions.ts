@@ -14,6 +14,7 @@ import {
   lancerPreDeliberationFictive,
   ouvrirSeanceFictive,
 } from "./fictif";
+import { exigerControlesFictifs } from "./fictif-controles";
 import type { DeliberationVue, RapportPreDeliberation, ResultatAction } from "./types";
 
 /**
@@ -24,9 +25,10 @@ import type { DeliberationVue, RapportPreDeliberation, ResultatAction } from "./
 const MESSAGES: Readonly<Partial<Record<string, string>>> = {
   ANNEE_NON_OUVERTE: "deliberation.serveur.anneeNonOuverte",
   DELIBERATION_EXISTANTE: "deliberation.serveur.deliberationExistante",
-  AUCUN_PARAMETRE_ACTIF: await texteServeur("deliberation.serveur.aucunParametreActif"),
+  AUCUN_PARAMETRE_ACTIF: "deliberation.serveur.aucunParametreActif",
   JURY_INVALIDE: "deliberation.serveur.juryInvalide",
-  PRE_DELIBERATION_A_RELANCER: await texteServeur("deliberation.serveur.preDeliberationARelancer"),
+  PRE_DELIBERATION_A_RELANCER: "deliberation.serveur.preDeliberationARelancer",
+  NOTES_SIGNALEES: "deliberation.serveur.notesSignalees",
   DELIBERATION_NON_MODIFIABLE: "deliberation.serveur.clotureeNonModifiable",
   RESSOURCE_INTROUVABLE: "deliberation.serveur.deliberationIntrouvable",
 };
@@ -88,6 +90,7 @@ export async function ouvrirSeance(id: number): Promise<ResultatAction<Deliberat
   if (!identifiant.safeParse(id).success)
     return { ok: false, message: await texteServeur("deliberation.serveur.deliberationInconnue") };
   try {
+    if (config.sessionFictive) exigerControlesFictifs(id, "NOTES_SIGNALEES");
     const valeur = config.sessionFictive
       ? ouvrirSeanceFictive(id)
       : await appelerApi<DeliberationVue>(`/deliberations/${id}/seance`, { methode: "POST" });

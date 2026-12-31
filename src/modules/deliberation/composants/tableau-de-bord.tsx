@@ -28,10 +28,13 @@ import { seuilCommun, versionsFigees } from "../reperes";
 import { alertes, dansVue, estCasCritique, estNonStatue, type VueDossiers } from "../dossiers";
 import { cleSituations, useSituations } from "../hooks/use-situations";
 import { cheminDeliberation, cheminDossier, estOuverteAuJury, libelleEtat } from "../libelles";
+import { CarteControles } from "./carte-controles";
 import { ActionsCloture, BandeauCloture } from "./cloture-deliberation";
 import { ConfirmationLot } from "./confirmation-lot";
+import { SimulationSeuils } from "./simulation-seuils";
 import {
   ETATS_DECISION,
+  type ControlesDeliberation,
   type DeliberationVue,
   type EtatDecision,
   type RapportPreDeliberation,
@@ -97,6 +100,8 @@ export function TableauDeBord({
   peutReclamations = false,
   peutDocuments = false,
   pvSigne,
+  controles,
+  peutSimuler = false,
   fictif,
   fuseau,
 }: {
@@ -118,6 +123,10 @@ export function TableauDeBord({
   peutDocuments?: boolean;
   /** Dernière version signée du PV, si l'utilisateur lit les PV. */
   pvSigne?: ProcesVerbalVue;
+  /** « Prêt à clôturer ? » (décision 0046), si l'utilisateur peut le lire. */
+  controles?: ControlesDeliberation | null;
+  /** DOSSIER_CONSULTER ou jury : simuler des seuils pendant la séance (décision 0047). */
+  peutSimuler?: boolean;
   fictif: boolean;
   fuseau: string;
 }) {
@@ -234,6 +243,7 @@ export function TableauDeBord({
         lienReclamations={peutReclamations}
         pvSigne={pvSigne}
       />
+      {controles ? <CarteControles controles={controles} /> : null}
       {rapport ? <RapportLancement rapport={rapport} /> : null}
       {lancement ? (
         <Alert variant="info">
@@ -422,6 +432,9 @@ export function TableauDeBord({
               <Gavel />
               {t("ouvrirSeance2")}
             </ConfirmButton>
+          ) : null}
+          {peutSimuler && estOuverteAuJury(d.statut) ? (
+            <SimulationSeuils deliberationId={d.id} />
           ) : null}
           <ActionsCloture
             deliberation={d}

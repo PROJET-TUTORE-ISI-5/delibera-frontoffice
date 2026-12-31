@@ -3,8 +3,11 @@ import { ErreurApi } from "@/lib/api/probleme";
 import type {
   ApercuImport,
   ColonneVue,
+  CorrectionSaisie,
   DonneesValidation,
   ImportVue,
+  LigneCorrigee,
+  PageLignes,
   RapportImport,
   TypeDonnees,
 } from "./types";
@@ -39,6 +42,8 @@ function colonnesModele(type: TypeDonnees): ColonneVue[] {
 function valeur(colonne: string, i: number): string {
   switch (colonne) {
     case "matricule":
+      // Ligne 12 du fichier (11e ligne de données) : matricule absent, comme l'anomalie.
+      if (i === 11) return "";
       return `ETU-${String(i).padStart(4, "0")}`;
     case "nom":
       return "Exemple";
@@ -72,6 +77,7 @@ const imports: ImportVue[] = [
     nbImportees: 125,
     nbExclues: 0,
     nbAnomalies: 7,
+    nbCorrections: 2,
   },
 ];
 const apercus = new Map<number, ApercuImport>();
@@ -110,8 +116,10 @@ export function analyserFictif(nomFichier: string, type: TypeDonnees, anneeId: n
     ],
     dejaImporte: imports.some((x) => x.nomFichier === nomFichier && x.statut === "VALIDE"),
     expireLe: new Date(Date.now() + 24 * 3600_000).toISOString().slice(0, 19),
+    nbCorrections: 0,
   };
   apercus.set(id, apercu);
+  corrections.set(id, new Map());
   imports.unshift({
     id,
     type,
@@ -125,7 +133,80 @@ export function analyserFictif(nomFichier: string, type: TypeDonnees, anneeId: n
     nbImportees: 0,
     nbExclues: 0,
     nbAnomalies: 2,
+    nbCorrections: 0,
   });
+  return structuredClone(apercu);
+}
+
+/** Corrections fictives par aperçu : « ligne:colonne » → valeur. */
+const corrections = new Map<number, Map<string, string>>();
+
+function apercuConnu(id: number): ApercuImport {
+  const apercu = apercus.get(id);
+  if (!apercu) {
+    throw new ErreurApi({
+      status: 404,
+      code: "RESSOURCE_INTROUVABLE",
+      title: "Import introuvable",
+    });
+  }
+  return apercu;
+}
+
+function ligneFictive(apercu: ApercuImport, numero: number): LigneCorrigee {
+  const propres = corrections.get(apercu.id) ?? new Map<string, string>();
+  const valeursFichier: Record<string, string> = {};
+  const valeurs = apercu.colonnesFichier.map((c, i) => {
+    const origine = valeur(c, numero - 1);
+    const corrigee = propres.get(`${numero}:${i}`);
+    if (corrigee === undefined) return origine;
+    valeursFichier[String(i)] = origine;
+    return corrigee;
+  });
+  return {
+    numero,
+    valeurs,
+    valeursFichier,
+    anomalies: apercu.anomalies.filter((a) => a.ligne === numero),
+  };
+}
+
+/** Lignes fictives, 50 par page, corrections appliquées. */
+export function lignesFictives(id: number, page: number, anomalies: boolean): PageLignes {
+  const apercu = apercuConnu(id);
+  const numeros = anomalies
+    ? [...new Set(apercu.anomalies.map((a) => a.ligne))].sort((a, b) => a - b)
+    : Array.from({ length: apercu.nbLignes }, (_, i) => i + 2);
+  const contenu = numeros.slice(page * 50, page * 50 + 50).map((n) => ligneFictive(apercu, n));
+  return {
+    content: contenu,
+    number: page,
+    size: 50,
+    totalElements: numeros.length,
+    totalPages: Math.max(1, Math.ceil(numeros.length / 50)),
+  };
+}
+
+/** Correction fictive : un matricule renseigné lève l'anomalie VALEUR_OBLIGATOIRE de sa ligne. */
+export function corrigerFictif(id: number, saisies: CorrectionSaisie[]): ApercuImport {
+  const apercu = apercuConnu(id);
+  const propres = corrections.get(id) ?? new Map<string, string>();
+  for (const s of saisies) {
+    const origine = valeur(apercu.colonnesFichier[s.colonne] ?? "", s.ligne - 1);
+    if (s.valeur.trim() === origine) propres.delete(`${s.ligne}:${s.colonne}`);
+    else propres.set(`${s.ligne}:${s.colonne}`, s.valeur.trim());
+  }
+  corrections.set(id, propres);
+  apercu.anomalies = apercu.anomalies.filter((a) => {
+    if (a.code !== "VALEUR_OBLIGATOIRE" || a.colonne === null) return true;
+    const i = apercu.colonnesFichier.indexOf(a.colonne);
+    return !propres.get(`${a.ligne}:${i}`);
+  });
+  apercu.nbCorrections = propres.size;
+  apercu.premieresLignes = apercu.premieresLignes.map((l) => ({
+    numero: l.numero,
+    valeurs: ligneFictive(apercu, l.numero).valeurs,
+  }));
   return structuredClone(apercu);
 }
 

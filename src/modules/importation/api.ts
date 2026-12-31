@@ -1,10 +1,12 @@
 import { api } from "@/lib/api/client";
 
-import { analyserFictif, validerFictif } from "./fictif";
+import { analyserFictif, corrigerFictif, lignesFictives, validerFictif } from "./fictif";
 import type {
   ApercuImport,
+  CorrectionSaisie,
   DonneesValidation,
   FormatModele,
+  PageLignes,
   RapportImport,
   TypeDonnees,
 } from "./types";
@@ -38,6 +40,40 @@ export async function valider(
 ): Promise<RapportImport> {
   if (fictif) return validerFictif(id, donnees);
   return api.post<RapportImport>(`/imports/${id}/validation`, donnees);
+}
+
+/** « colonne:en-tête » pour chaque colonne de la correspondance choisie. */
+function entreesCorrespondance(correspondance: Record<string, string>): string[] {
+  return Object.entries(correspondance).map(([colonne, entete]) => `${colonne}:${entete}`);
+}
+
+/**
+ * Étape 3 : lignes de l'aperçu, corrections appliquées, avec leurs anomalies (décision 0049 de
+ * l'API). `correspondance` vide : celle proposée par l'aperçu.
+ */
+export async function lireLignes(
+  id: number,
+  options: { page: number; anomalies: boolean; correspondance: Record<string, string> },
+  fictif = false,
+): Promise<PageLignes> {
+  if (fictif) return lignesFictives(id, options.page, options.anomalies);
+  return api.get<PageLignes>(`/imports/${id}/lignes`, {
+    page: options.page,
+    size: 50,
+    anomalies: options.anomalies,
+    correspondance: entreesCorrespondance(options.correspondance),
+  });
+}
+
+/** Étape 3 : corrige des cellules et rend l'aperçu recontrôlé (décision 0049 de l'API). */
+export async function corriger(
+  id: number,
+  corrections: CorrectionSaisie[],
+  correspondance: Record<string, string>,
+  fictif = false,
+): Promise<ApercuImport> {
+  if (fictif) return corrigerFictif(id, corrections);
+  return api.patch<ApercuImport>(`/imports/${id}/lignes`, { corrections, correspondance });
 }
 
 /** Lien de téléchargement du modèle d'un type de données. */

@@ -16,7 +16,9 @@
       "statistiques": "Statistics",
       "utilisateurs": "Users",
       "jurysDetail": "One jury per deliberation: a president and at least one member, chosen among the school’s active accounts",
-      "statistiquesDetail": "Pre-deliberated deliberations · indicators by level, track and year"
+      "statistiquesDetail": "Pre-deliberated deliberations · indicators by level, track and year",
+      "accesEtudiants": "Student access",
+      "accesEtudiantsDetail": "Student portal activation codes, by level"
     }
   },
   "langue": {
@@ -50,7 +52,8 @@
       "roles": "Roles and permissions",
       "jurys": "Jury membership",
       "tableauDeBordPlateforme": "Dashboard",
-      "ecoles": "Client schools"
+      "ecoles": "Client schools",
+      "accesEtudiants": "Student access"
     }
   },
   "notifications": {
@@ -76,7 +79,8 @@
       "REOUVERTURE_DEMANDEE": "Reopening to authorise",
       "REOUVERTURE_AUTORISEE": "Reopening authorised",
       "RECLAMATION_CLOTUREE": "Claim closed"
-    }
+    },
+    "ouvrir": "Open"
   },
   "utilisateur": {
     "monProfil": "My profile",
@@ -805,7 +809,15 @@
       "champObligatoire": "This field is required.",
       "choisirEtudiant": "Choose the student.",
       "objetMotifObligatoires": "The subject and the reason are required.",
-      "issueObligatoire": "The outcome is required."
+      "issueObligatoire": "The outcome is required.",
+      "notesSignalees": "Flagged resit marks are waiting to be confirmed or excluded: handle them before opening the session.",
+      "juryInactif": "A jury member's account is deactivated or no longer belongs to the school: replace them before closing.",
+      "pvNonSigne": "The minutes of the closed deliberation are not signed: generate them and have the chair sign them before publishing.",
+      "simulationHorsSeance": "Simulation is only available during the session.",
+      "conditionInconnue": "This condition does not belong to the deliberation's frozen rules: reload the simulation.",
+      "seuilLimiteInvalide": "The limit threshold must not reach the condition threshold.",
+      "seuilLimiteSansDerogation": "Only a waivable condition has a limit threshold.",
+      "seuilsInvalides": "The thresholds entered are invalid."
     },
     "statuts": {
       "EN_PREPARATION": "In preparation",
@@ -1305,6 +1317,66 @@
       "resultatsPubliesLe": "results published on {date}",
       "resultatsNonPublies": "results not published",
       "reclamationsReservees": "Claims for this deliberation are reserved for the administrator (RECLAMATION_TRAITER) and the chair of its jury."
+    },
+    "controles": {
+      "titres": {
+        "OUVERTURE_SEANCE": "Ready to open the session?",
+        "CLOTURE": "Ready to close?",
+        "PUBLICATION": "Ready to publish?"
+      },
+      "pret": "Ready",
+      "pasPret": "Not ready yet",
+      "avertissement": "To check, not blocking",
+      "libelles": {
+        "PRE_DELIBERATION_ABSENTE": "Pre-deliberation run",
+        "JURY_NON_CONSTITUE": "Jury formed, with its chair",
+        "NOTES_SIGNALEES": "No flagged resit mark pending",
+        "DOSSIERS_EN_ATTENTE": "Every case to deliberate has a decision",
+        "INSCRITS_SANS_SITUATION": "Every enrolled student has a result",
+        "JURY_INACTIF": "Every jury member has an active account",
+        "DECISIONS_ECARTEES": "Decisions match the computed proposal",
+        "RELEVEMENTS_NOMBREUX": "No more than 3 mark adjustments per student",
+        "PV_NON_SIGNE": "Minutes signed by the chair after closing"
+      },
+      "aides": {
+        "PRE_DELIBERATION_ABSENTE": "Run the pre-deliberation.",
+        "JURY_NON_CONSTITUE": "Form the jury before opening the session.",
+        "NOTES_SIGNALEES": "Confirm or exclude them in “Resit results”: once the session is open, they can no longer be handled.",
+        "DOSSIERS_EN_ATTENTE": "The jury must decide on each one.",
+        "INSCRITS_SANS_SITUATION": "Run the pre-deliberation again.",
+        "JURY_INACTIF": "An account is deactivated or no longer belongs to the school: replace this member in the jury.",
+        "DECISIONS_ECARTEES": "Some jury decisions differ from the computed proposal.",
+        "RELEVEMENTS_NOMBREUX": "Some students have more than 3 mark adjustments.",
+        "PV_NON_SIGNE": "Generate the minutes after closing, then have the chair sign them."
+      }
+    },
+    "comparaison": {
+      "titre": "Comparison with {annee}",
+      "resultat": "Result",
+      "cetteAnnee": "This year",
+      "ecart": "Gap",
+      "points": "{ecart} pt",
+      "effectifs": "Out of {maintenant} results this year and {avant} the previous year (closed deliberation of the same level)."
+    },
+    "simulation": {
+      "ouvrir": "Simulate thresholds",
+      "titre": "Simulate pass rule thresholds",
+      "description": "Change a threshold to see which proposals would change. Nothing is saved: to apply a threshold, edit the rule outside the session.",
+      "regle": "Rule {code} v{version}",
+      "valeur": "Threshold",
+      "seuilLimite": "Limit threshold",
+      "nombreAttendu": "Enter numbers (limit threshold: empty for none).",
+      "aucunChangement": "Change at least one threshold before simulating.",
+      "effet": "Effect on proposals",
+      "proposition": "Proposal",
+      "actuel": "Current",
+      "simule": "Simulated",
+      "aucunEtudiant": "No student's proposal changes.",
+      "changement": "{avant} → {apres}",
+      "decisionJury": "jury decision: {etat}",
+      "rienEnregistre": "Simulation: nothing was saved, jury decisions do not change.",
+      "fermer": "Close",
+      "simuler": "Simulate"
     }
   },
   "referentiel": {
@@ -2312,9 +2384,7 @@
       "anomalie": "With anomalies",
       "exclues": "Excluded",
       "importer": "To import",
-      "premieresLignes": "First rows",
       "correspondanceColonnes": "Column mapping",
-      "cochezLignesImporterSeules": "Tick the rows not to import. Only the first 20 rows of the file are shown: enter the other row numbers below.",
       "autresLignesExclure": "Other rows to exclude",
       "ex45102104": "E.g. 45, 102-104",
       "correspondanceModifieeAnomaliesAffichees": "Mapping changed: the anomalies shown apply to the proposed mapping. Each row will be checked again on import, and the report will give the final anomalies.",
@@ -2384,7 +2454,20 @@
       "lignes": "Rows",
       "nImports": "{n, plural, one {# import} other {# imports}}",
       "date": "Date",
-      "anomaliesN": "Anomalies ({n, number})"
+      "anomaliesN": "Anomalies ({n, number})",
+      "lignesFichier": "File rows",
+      "lignesCorrigees": "Rows ({n, plural, one {# correction} other {# corrections}})",
+      "cliquezCelluleCorriger": "Click a cell to correct it: Délibéra checks the row again. Tick the rows not to import.",
+      "lignesAnomalieSeulement": "Rows with anomalies only",
+      "ligne": "Row",
+      "anomalies": "Anomalies",
+      "chargement": "Loading…",
+      "aucuneLigneAnomalie": "No rows to show",
+      "pageSur": "Page {page} of {total}",
+      "celluleLigne": "{colonne}, row {ligne}",
+      "corrigerCellule": "Correct {nom}",
+      "valeurFichier": "In the file: {valeur}",
+      "cellulesCorrigees": "Corrected cells"
     },
     "libelles": {
       "types": {
@@ -2675,6 +2758,174 @@
       "erreurInattendueSurvenueReessayez": "An unexpected error occurred. Try again.",
       "deliberationInconnue": "Unknown deliberation.",
       "pvInconnu": "Unknown minutes."
+    }
+  },
+  "portail": {
+    "acces": {
+      "annee": "Year",
+      "niveau": "Level",
+      "explication": "Each student opens their space with the school code, their student ID and an activation code, then chooses a password. A code works once and lasts 30 days; a new code also resets a forgotten password.",
+      "codesManquants": "Missing codes (PDF)",
+      "tousLesCodes": "New codes for everyone",
+      "feuilleTelechargee": "Code sheet downloaded: print it and hand each code to its student.",
+      "aucunInscrit": "No enrolled students",
+      "aucunInscritDetail": "Nobody is enrolled in this level this year.",
+      "resume": "{actifs} active · {attente} pending code(s) · {sans} without access",
+      "matricule": "Student ID",
+      "etudiant": "Student",
+      "statut": "Access",
+      "detail": "Details",
+      "actions": "Actions",
+      "statuts": {
+        "SANS_ACCES": "No access",
+        "CODE_EN_ATTENTE": "Code pending",
+        "CODE_EXPIRE": "Code expired",
+        "ACTIF": "Active"
+      },
+      "expireLe": "Code valid until {date}",
+      "derniereConnexion": "Last sign-in {date}",
+      "nouveauCode": "New code",
+      "codeDe": "Activation code for {nom}",
+      "codeUneFois": "This code is shown only once: hand it to the student. It replaces the previous one and, once used, their password.",
+      "codeEcole": "School code",
+      "code": "Code",
+      "valable": "Valid until",
+      "fermer": "Close",
+      "serveur": {
+        "aucunCode": "Every student in this level already has active access or a pending code. Choose “New codes for everyone” to issue new ones.",
+        "accesRefuse": "You do not manage student access for this level.",
+        "introuvable": "No enrolled students found.",
+        "inattendue": "An unexpected error occurred. Try again."
+      }
+    },
+    "etudiant": {
+      "acces": {
+        "ecole": "School code",
+        "ecoleExemple": "e.g. ENSP",
+        "ecoleAide": "It is printed on the sheet your school gave you.",
+        "matricule": "Student ID",
+        "motDePasse": "Password",
+        "connexionTitre": "Student space",
+        "connexionIntroduction": "See your published results, your transcript and your complaints.",
+        "seConnecter": "Sign in",
+        "jAiUnCode": "I received an activation code",
+        "oubli": "Forgot your password? Ask your school for a new activation code.",
+        "activationTitre": "Activate my space",
+        "activationIntroduction": "Enter the code your school gave you, then choose your password. The code works only once.",
+        "code": "Activation code",
+        "activer": "Activate and sign in",
+        "dejaActive": "I already have a password"
+      },
+      "coquille": {
+        "resultats": "My results",
+        "dettes": "Courses to retake",
+        "reclamations": "Complaints",
+        "deconnexion": "Sign out",
+        "navigation": "Student space"
+      },
+      "parcours": {
+        "titre": "My results",
+        "description": "Your years, most recent first. A result appears once your school publishes it.",
+        "aucuneAnnee": "No year",
+        "aucuneAnneeDetail": "No enrolment is recorded yet.",
+        "nonPublie": "This year’s results are not published yet.",
+        "enRevision": "This year’s results are being revised after a complaint.",
+        "moyenne": "Average",
+        "creditsAnnee": "Credits this year",
+        "creditsCumules": "Total credits",
+        "publieLe": "Published on",
+        "ec": "Course",
+        "intitule": "Title",
+        "note": "Grade",
+        "credits": "Credits earned",
+        "releve": "Transcript (PDF)",
+        "reclamer": "File a complaint",
+        "delai": "Until {date}",
+        "delaiPasse": "The complaint period is over."
+      },
+      "reclamation": {
+        "titre": "Complaint — {annee} · {niveau}",
+        "description": "Staff handle it like a complaint filed at the desk; follow its status under “Complaints”.",
+        "ec": "Course concerned",
+        "toutLeResultat": "The year’s result",
+        "objet": "Subject",
+        "motif": "Reason",
+        "annuler": "Cancel",
+        "deposer": "File",
+        "deposee": "Complaint {numero} filed.",
+        "voirSuivi": "See status",
+        "fermer": "Close"
+      },
+      "dettes": {
+        "titre": "Courses to retake",
+        "description": "Courses not earned according to your latest published result.",
+        "aucune": "Nothing to retake",
+        "aucuneDetail": "You have no course to retake.",
+        "resume": "{nombre} course(s) · {credits} credits to retake",
+        "ec": "Course",
+        "intitule": "Title",
+        "credits": "Credits",
+        "origine": "From"
+      },
+      "reclamations": {
+        "titre": "Complaints",
+        "description": "Your complaints, filed here or at the desk, and their outcome.",
+        "aucune": "No complaint",
+        "aucuneDetail": "From “My results”, you can file one during the period after publication.",
+        "deposeeLe": "filed on {date}",
+        "issue": "Outcome:",
+        "statuts": {
+          "RECUE": "Received",
+          "EN_INSTRUCTION": "Under review",
+          "ACCEPTEE": "Accepted",
+          "REJETEE": "Rejected"
+        }
+      },
+      "serveur": {
+        "requis": "Required field.",
+        "identifiantsInvalides": "Incorrect school code, student ID or password.",
+        "codeInvalide": "Incorrect school code, student ID or activation code, or the code has expired.",
+        "ecoleSuspendue": "Your school’s access is suspended. Contact your school.",
+        "confirmationDifferente": "The two passwords do not match.",
+        "inattendue": "An unexpected error occurred. Try again.",
+        "champsInvalides": "Fill in the subject and the reason.",
+        "horsDelai": "The complaint period is over.",
+        "reclamationInvalide": "This complaint cannot be accepted (results under revision, or a course from another year).",
+        "anneeIntrouvable": "This year is not published."
+      }
+    }
+  },
+  "pushWeb": {
+    "titre": "Browser notifications",
+    "description": "Each new bell notification also appears in the system, even with the tab closed.",
+    "recevoir": "Receive notifications in this browser",
+    "actives": "On: the bell updates instantly.",
+    "coupees": "Off: notifications stay in the bell.",
+    "enCours": "One moment…",
+    "lecture": "Reading the setting…",
+    "navigateurIncompatible": "This browser does not support notifications. On iPhone and iPad, add Délibéra to the home screen first.",
+    "nonConfigure": "Browser notifications are not configured on this platform yet.",
+    "refusees": "Notifications are blocked for this site in the browser settings. Allow them, then reload the page.",
+    "echec": "The setting could not be saved. Try again."
+  },
+  "recherche": {
+    "bouton": "Search",
+    "ouvrir": "Search (Ctrl+K)",
+    "titre": "Global search",
+    "description": "Pages, students, deliberations, accounts and claims of your school, according to your rights.",
+    "descriptionPages": "Menu pages.",
+    "placeholder": "Student ID, name, level, claim number, page…",
+    "placeholderPages": "Page name…",
+    "chargement": "Searching…",
+    "aucun": "No results.",
+    "echec": "The search failed. Menu pages are still offered.",
+    "sansDossier": "no visible record",
+    "groupes": {
+      "pages": "Pages",
+      "etudiants": "Students",
+      "deliberations": "Deliberations",
+      "comptes": "Accounts",
+      "reclamations": "Claims"
     }
   }
 }

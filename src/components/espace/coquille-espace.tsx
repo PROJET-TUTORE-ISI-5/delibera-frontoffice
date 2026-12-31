@@ -25,6 +25,7 @@ import { ClocheNotifications } from "./cloche-notifications";
 import { DialogueSessionExpiree } from "./dialogue-session-expiree";
 import { MenuUtilisateur } from "./menu-utilisateur";
 import { NavigationLaterale } from "./navigation-laterale";
+import { RechercheGlobale } from "./recherche-globale";
 import { FournisseurModeMenu } from "./element-menu";
 import { SelecteurDeliberation } from "./selecteur-deliberation";
 import { TiroirMenu } from "./tiroir-menu";
@@ -68,6 +69,9 @@ export function CoquilleEspace({ children }: { children: React.ReactNode }) {
           }
           end={
             <>
+              <Suspense fallback={null}>
+                <Recherche />
+              </Suspense>
               <Suspense fallback={<BoutonNotifications disabled />}>
                 <Cloche />
               </Suspense>
@@ -115,10 +119,16 @@ async function GardeMotDePasse() {
   return null;
 }
 
+/** Recherche globale (Ctrl+K) : pages du menu de l'utilisateur ; données de l'école active. */
+async function Recherche() {
+  const moi = await lireMoi();
+  return <RechercheGlobale hrefs={hrefsVisibles(moi)} ecole={Boolean(moi.ecole)} />;
+}
+
 /** Cloche branchée sur M10 pour un compte d'école ; un compte de la plateforme n'en a pas (0016). */
 async function Cloche() {
   const moi = await lireMoi();
-  return moi.ecole ? <ClocheNotifications /> : <BoutonNotifications disabled />;
+  return moi.ecole ? <ClocheNotifications compteId={moi.id} /> : <BoutonNotifications disabled />;
 }
 
 async function BadgeEcole() {

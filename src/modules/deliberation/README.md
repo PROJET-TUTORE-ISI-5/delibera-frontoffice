@@ -71,6 +71,28 @@ Spécifications : [SPEC.md](SPEC.md). Choix et écarts avec Figma : [fiche 0011]
 
 `rattrapage.ts` lit les saisies (« 11,5 », « 11.50 », « ABS »), compte comme la maquette (les absences et les signalées à part des saisies), filtre par onglet et prépare les notes changées. « Importer le fichier RAT » ouvre `/import?type=NOTES_RATTRAPAGE`.
 
+## Contrôles avant la clôture (décision 0046 de l'API)
+
+| Méthode | Route | Où | Remarque |
+|---|---|---|---|
+| GET | `/deliberations/{id}/controles` | `serveur.ts` (`lireControles`), page du tableau de bord | `null` sur 403 |
+
+`CarteControles` affiche « Prêt à ouvrir la séance / à clôturer / à publier ? ».
+- Un contrôle bloquant non satisfait est en rouge, un avertissement en orange.
+- Les refus `NOTES_SIGNALEES`, `JURY_INACTIF` et `PV_NON_SIGNE` ont leur message traduit.
+- En session fictive, `fictif-controles.ts` reproduit les contrôles. Il refuse aussi l'ouverture et la publication comme l'API.
+
+## Simulation et comparaison N-1 (décision 0047 de l'API)
+
+| Méthode | Route | Où | Remarque |
+|---|---|---|---|
+| GET | `/deliberations/{id}/simulation` | `actions-simulation.ts` (`chargerSimulation`) | Règles figées et propositions actuelles |
+| POST | `/deliberations/{id}/simulation` | `actions-simulation.ts` (`simulerSeuils`) | Seuils modifiés seulement ; rien n'est enregistré |
+
+- **Simulation :** `SimulationSeuils` est un bouton du tableau de bord. Il apparaît pendant la séance, pour DOSSIER_CONSULTER ou le jury.
+- **Comparaison N-1 :** `ComparaisonAnneePrecedente` s'affiche dans le dialogue de validation. Il lit le champ `anneePrecedente` de la synthèse et montre la part de chaque résultat, avec l'écart en points.
+- **Session fictive :** `fictif-simulation.ts` déduit les propositions simulées des crédits annuels.
+
 ## Repères (lot C, décision 0033 de l'API)
 
 `GET /deliberations/{id}` donne les conditions des règles figées, `delaiReclamationJours`, `finDelaiReclamation` et `reouverture`. `reperes.ts` en tire :

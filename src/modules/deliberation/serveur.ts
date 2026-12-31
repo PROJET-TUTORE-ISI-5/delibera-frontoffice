@@ -9,11 +9,13 @@ import { config } from "@/lib/config";
 
 import { deliberationFictive, deliberationsFictives, situationsFictives } from "./fictif";
 import { comptesDesignablesFictifs } from "./fictif-cloture";
+import { controlesFictifs } from "./fictif-controles";
 import { dossierFictif } from "./fictif-dossier";
 import { rattrapageFictif } from "./fictif-rattrapage";
 import { reclamationsFictives } from "./fictif-reclamations";
 import type {
   CompteDesignable,
+  ControlesDeliberation,
   DeliberationVue,
   DossierVue,
   RattrapageVue,
@@ -130,6 +132,23 @@ export async function lireRattrapage(deliberationId: number): Promise<Rattrapage
       return rattrapageFictif(deliberationId);
     }
     return await lireApi<RattrapageVue>(`/deliberations/${deliberationId}/rattrapage`);
+  } catch (erreur) {
+    if (estErreurApi(erreur) && erreur.status === 403) return null;
+    throw erreur;
+  }
+}
+
+/**
+ * « Prêt à clôturer ? » (décision 0046 de l'API). `null` sans DOSSIER_CONSULTER ni PV_GENERER
+ * (403).
+ */
+export async function lireControles(deliberationId: number): Promise<ControlesDeliberation | null> {
+  try {
+    if (config.sessionFictive) {
+      await connection();
+      return controlesFictifs(deliberationId);
+    }
+    return await lireApi<ControlesDeliberation>(`/deliberations/${deliberationId}/controles`);
   } catch (erreur) {
     if (estErreurApi(erreur) && erreur.status === 403) return null;
     throw erreur;
