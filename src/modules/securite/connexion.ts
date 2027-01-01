@@ -1,6 +1,9 @@
 import "server-only";
 
 import type { ErreurApi } from "@/lib/api/probleme";
+import { config } from "@/lib/config";
+import { adresseConsole, adresseGenerale } from "@/lib/session/ecole-hote";
+import { origineClient } from "@/lib/session/origine";
 import { jetonsDepuisReponse } from "@/lib/session/cookies";
 import { memoriserEtape, ouvrirSession } from "@/lib/session/serveur";
 
@@ -30,6 +33,12 @@ export function enTetesNavigateur(requete: Headers): Record<string, string> {
   if (agent) enTetes["user-agent"] = agent;
   const ip = requete.get("x-real-ip") ?? requete.get("x-forwarded-for");
   if (ip) enTetes["x-forwarded-for"] = ip;
+  // Décision 0054 : l'API lit l'origine pour réserver la console aux comptes de la plateforme.
+  // Seulement avec un domaine : sans lui, l'origine (IP, localhost) n'est pas forcément admise.
+  if (config.domaine) {
+    const origine = origineClient(requete, undefined, config.cookiesSecurises ? "https" : "http");
+    if (origine) enTetes.origin = origine;
+  }
   return enTetes;
 }
 
@@ -41,6 +50,17 @@ export function enTetesNavigateur(requete: Headers): Record<string, string> {
 export function ecranDeRefus(erreur: ErreurApi, titulaire?: Titulaire): EcranRefus | undefined {
   if (erreur.code === CODES_SECURITE.COMPTE_DESACTIVE) return { type: "desactive", titulaire };
   if (erreur.code === CODES_SECURITE.ECOLE_SUSPENDUE) return { type: "suspendue", titulaire };
+  if (
+    erreur.code === CODES_SECURITE.CONSOLE_REQUISE ||
+    erreur.code === CODES_SECURITE.CONSOLE_RESERVEE
+  ) {
+    const requise = erreur.code === CODES_SECURITE.CONSOLE_REQUISE;
+    const protocole = config.cookiesSecurises ? "https" : "http";
+    const adresse = config.domaine
+      ? (requise ? adresseConsole : adresseGenerale)(protocole, config.domaine, config.basePath)
+      : undefined;
+    return { type: requise ? "console-requise" : "console-reservee", titulaire, adresse };
+  }
   if (erreur.code === CODES_SECURITE.COMPTE_VERROUILLE) {
     return {
       type: "verrouille",

@@ -11,16 +11,17 @@ import {
 } from "@/lib/routes";
 import {
   COOKIE_ACCES,
-  COOKIE_RENOUVELLEMENT,
   cookiesDeSession,
   cookiesEffaces,
   remplacerCookies,
 } from "@/lib/session/cookies";
 import {
   adresseGenerale,
+  adresseSansEcole,
   alignerSurEcole,
   codeEcoleDeLHote,
-  domaineDesCookies,
+  estAdresseConsole,
+  porteeCookies,
   hoteDeLaRequete,
 } from "@/lib/session/ecole-hote";
 import {
@@ -42,7 +43,9 @@ import { renouvelerJetons } from "@/lib/session/renouvellement";
  *  - toute page rendue est réécrite en interne vers /{langue}/… (décision 0019) : la langue vient
  *    du cookie DELIBERA_LANGUE, sinon de l'en-tête Accept-Language, sinon c'est le français ;
  *  - sur l'adresse d'une école (décision 0053 de l'API), le jeton renouvelé est aligné sur cette
- *    école ; un compte qui n'y a pas accès est conduit à l'accueil général.
+ *    école ; un compte qui n'y a pas accès est conduit à l'accueil général ;
+ *  - une adresse `<nom>.<domaine>` sans école active (nom invalide, code inconnu ou suspendu)
+ *    renvoie vers l'adresse générale, quelle que soit la page.
  *
  * Ce n'est qu'un confort de navigation : l'API vérifie chaque requête (algorithme A8). Les appels
  * du navigateur passent par le relais src/app/api/[...chemin]/route.ts, exclu d'ici, qui gère sa
@@ -53,10 +56,22 @@ export async function proxy(request: NextRequest) {
   const publique = estRoutePublique(chemin);
 
   if (reglages.sessionFictive) return poursuivre(request);
+
+  if (reglages.domaine) {
+    const hote = hoteDeLaRequete(request.headers, request.nextUrl);
+    if (await adresseSansEcole(hote, reglages.domaine, reglages.apiUrl, reglages.delaiApi)) {
+      const protocole = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+      return NextResponse.redirect(
+        adresseGenerale(protocole || request.nextUrl.protocol, reglages.domaine, reglages.basePath),
+      );
+    }
+  }
+
   if (estRouteEtudiant(chemin)) return gardeEtudiant(request, chemin);
 
+  const portee = porteeCookies(hoteDeLaRequete(request.headers, request.nextUrl), reglages.domaine);
   const acces = request.cookies.get(COOKIE_ACCES)?.value;
-  const renouvellement = request.cookies.get(COOKIE_RENOUVELLEMENT)?.value;
+  const renouvellement = request.cookies.get(portee.renouvellement)?.value;
 
   if (acces) {
     if (estRouteVisiteur(chemin)) return rediriger(request, ROUTES.accueil);
@@ -99,7 +114,8 @@ export async function proxy(request: NextRequest) {
         basePath: reglages.basePath,
         secure: reglages.cookiesSecurises,
         dureeRenouvellement: reglages.dureeRenouvellement,
-        domaine: domaineDesCookies(hote, reglages.domaine),
+        domaine: portee.domaine,
+        nomRenouvellement: portee.renouvellement,
       });
       if (refus) {
         // Pas d'accès à l'école de cette adresse : la session reste, l'accueil général y conduit.
@@ -113,7 +129,7 @@ export async function proxy(request: NextRequest) {
         );
         // Seul le renouvellement, partagé, est gardé : l'accès porte une autre école.
         for (const c of nouveaux) {
-          if (c.name === COOKIE_RENOUVELLEMENT) reponse.cookies.set(c.name, c.value, c.options);
+          if (c.name === portee.renouvellement) reponse.cookies.set(c.name, c.value, c.options);
         }
         return reponse;
       }
@@ -141,9 +157,14 @@ export async function proxy(request: NextRequest) {
   }
 
   const suite = `${chemin}${request.nextUrl.search}`;
+  // Sur la console (décision 0054 de l'API), pas de page d'accueil publique : la connexion.
+  const surConsole = estAdresseConsole(
+    hoteDeLaRequete(request.headers, request.nextUrl),
+    reglages.domaine,
+  );
   const reponse =
     chemin === ROUTES.accueil
-      ? rediriger(request, ROUTES.bienvenue)
+      ? rediriger(request, surConsole ? ROUTES.connexion : ROUTES.bienvenue)
       : rediriger(request, ROUTES.connexion, suite);
   if (renouvellement) effacerSession(reponse, request);
   return reponse;
@@ -216,11 +237,47 @@ function poursuivre(request: NextRequest, enTetes?: Headers) {
   const url = request.nextUrl.clone();
   const chemin = url.pathname;
   url.pathname = chemin === "/" ? `/${langue}` : `/${langue}${chemin}`;
-  // Derrière Nginx en https (X-Forwarded-Proto: https), nextUrl est en https, mais le serveur Next
-  // ne parle que http : une réécriture en https échoue (EPROTO, « wrong version number »). Le
-  // protocole de la cible interne est donc toujours http ; les en-têtes X-Forwarded-* restent.
-  url.protocol = "http:";
-  return NextResponse.rewrite(url, enTetes ? { request: { headers: enTetes } } : undefined);
+  return NextResponse.rewrite(
+    cibleInterne(request, url.href),
+    enTetes ? { request: { headers: enTetes } } : undefined,
+  );
+}
+
+/**
+ * Cible d'une réécriture, sur l'origine exacte que le serveur Next se donne pour la requête
+ * (`<protocole>://<HOSTNAME>:<PORT>`, le protocole suivant X-Forwarded-Proto).
+ *
+ * Next ne traite la réécriture comme interne que si ces origines sont égales. Sinon, il relaie la
+ * requête vers lui-même comme vers un site externe, et il omet l'en-tête `x-nextjs-rewritten-path`.
+ * Le routeur du navigateur prend alors le premier segment de l'URL visible pour la langue
+ * (`[locale]` = « audit », puis « statistiques »…), et toute la coquille est recréée à chaque clic.
+ *
+ * Derrière Nginx, le protocole de nextUrl suit X-Forwarded-Proto (https). La cible est donc
+ * reconstruite sur HOSTNAME et PORT, que le serveur autonome utilise aussi.
+ *
+ * Next normalise une adresse de boucle locale (127.x, ::1) en « localhost » dans la cible, mais pas
+ * dans sa propre origine : avec HOSTNAME=127.0.0.1, les deux ne sont jamais égales, et une cible en
+ * https serait relayée vers un serveur qui ne parle que http (EPROTO, erreur 500). D'où
+ * HOSTNAME=localhost dans deploy/compose.prod.yaml. Dans ce cas, comme sans HOSTNAME/PORT ou hors
+ * production, la cible reste en http, sur l'hôte de nextUrl : c'est l'ancien comportement, qui
+ * fonctionne mais recrée la coquille à chaque navigation.
+ */
+export function cibleInterne(
+  request: NextRequest,
+  href: string,
+  env: { NODE_ENV?: string; HOSTNAME?: string; PORT?: string } = process.env,
+): URL {
+  const cible = new URL(href);
+  const https = request.headers.get("x-forwarded-proto")?.includes("https") ?? false;
+  const bouclage = /^(127\.|::1$|\[::1\]$)/.test(env.HOSTNAME ?? "");
+  if (env.NODE_ENV === "production" && env.HOSTNAME && env.PORT && !bouclage) {
+    cible.protocol = https ? "https:" : "http:";
+    cible.hostname = env.HOSTNAME.includes(":") ? `[${env.HOSTNAME}]` : env.HOSTNAME;
+    cible.port = env.PORT;
+  } else {
+    cible.protocol = "http:";
+  }
+  return cible;
 }
 
 function rediriger(request: NextRequest, vers: string, suite?: string) {
@@ -232,12 +289,9 @@ function rediriger(request: NextRequest, vers: string, suite?: string) {
 }
 
 function effacerSession(reponse: NextResponse, request: NextRequest) {
-  const domaine = domaineDesCookies(
-    hoteDeLaRequete(request.headers, request.nextUrl),
-    reglages.domaine,
-  );
-  for (const c of cookiesEffaces(reglages.basePath, domaine)) {
-    if (c.name === COOKIE_ACCES || c.name === COOKIE_RENOUVELLEMENT) {
+  const portee = porteeCookies(hoteDeLaRequete(request.headers, request.nextUrl), reglages.domaine);
+  for (const c of cookiesEffaces(reglages.basePath, portee.domaine, portee.renouvellement)) {
+    if (c.name === COOKIE_ACCES || c.name === portee.renouvellement) {
       reponse.cookies.set(c.name, c.value, c.options);
     }
   }

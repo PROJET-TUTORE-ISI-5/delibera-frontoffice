@@ -99,6 +99,10 @@ export const CODES_SECURITE = {
   COMPTE_DESACTIVE: "COMPTE_DESACTIVE",
   /** 403, bon mot de passe, école suspendue : écran dédié. */
   ECOLE_SUSPENDUE: "ECOLE_SUSPENDUE",
+  /** 403, bon mot de passe, compte de la plateforme hors de la console (décision 0054). */
+  CONSOLE_REQUISE: "CONSOLE_REQUISE",
+  /** 403, bon mot de passe, compte d'école sur la console (décision 0054). */
+  CONSOLE_RESERVEE: "CONSOLE_RESERVEE",
   /**
    * 423, code TOTP faux de trop ; dans « Mon compte », aussi le 5e mot de passe actuel ou code
    * faux, et toute action pendant un verrouillage. Extension : verrouilleJusqua (UTC, sans fuseau).
@@ -130,7 +134,9 @@ export const CODES_SECURITE = {
 export type EcranRefus =
   | { type: "desactive"; titulaire?: Titulaire }
   | { type: "suspendue"; titulaire?: Titulaire }
-  | { type: "verrouille"; titulaire?: Titulaire; deverrouillageA?: string };
+  | { type: "verrouille"; titulaire?: Titulaire; deverrouillageA?: string }
+  /** Décision 0054 de l'API : compte de la plateforme hors de la console, ou l'inverse. */
+  | { type: "console-requise" | "console-reservee"; titulaire?: Titulaire; adresse?: string };
 
 /** Issue d'une connexion avec Google signalée à la page de connexion (cookie très court). */
 export type IssueGoogleAffichee =

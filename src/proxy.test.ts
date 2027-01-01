@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 
-import { cheminSansLangue, proxy } from "./proxy";
+import { cheminSansLangue, cibleInterne, proxy } from "./proxy";
 
 /** Requête vers une page du client web (basePath /app), avec ses cookies et en-têtes. */
 function requete(chemin: string, enTetes: Record<string, string> = {}) {
@@ -49,6 +49,58 @@ describe("proxy : derrière Nginx en https (décision 0053 de l'API)", () => {
     const cible = new URL(reponse.headers.get("x-middleware-rewrite") ?? "");
     expect(cible.protocol).toBe("http:");
     expect(cible.pathname).toBe("/app/fr/connexion");
+  });
+});
+
+describe("cibleInterne : réécriture interne, même origine que le serveur Next", () => {
+  const derriereNginx = new NextRequest(new URL("/app/audit", "https://sji.delibera.space"), {
+    headers: { "x-forwarded-proto": "https", "x-forwarded-host": "sji.delibera.space" },
+    nextConfig: { basePath: "/app" },
+  });
+  const href = "https://sji.delibera.space/app/fr/audit?onglet=2";
+
+  it("reprend le protocole de Nginx, HOSTNAME et PORT en production", () => {
+    const cible = cibleInterne(derriereNginx, href, {
+      NODE_ENV: "production",
+      HOSTNAME: "localhost",
+      PORT: "3002",
+    });
+    expect(cible.href).toBe("https://localhost:3002/app/fr/audit?onglet=2");
+  });
+
+  it("reste en http sur une adresse de boucle locale, que Next normalise (sinon EPROTO)", () => {
+    for (const HOSTNAME of ["127.0.0.1", "::1"]) {
+      const cible = cibleInterne(derriereNginx, href, {
+        NODE_ENV: "production",
+        HOSTNAME,
+        PORT: "3002",
+      });
+      expect(cible.protocol).toBe("http:");
+      expect(cible.host).toBe("sji.delibera.space");
+    }
+  });
+
+  it("reste en http hors production ou sans HOSTNAME/PORT", () => {
+    expect(
+      cibleInterne(derriereNginx, href, { NODE_ENV: "development", HOSTNAME: "h", PORT: "1" })
+        .protocol,
+    ).toBe("http:");
+    expect(cibleInterne(derriereNginx, href, { NODE_ENV: "production" }).href).toBe(
+      "http://sji.delibera.space/app/fr/audit?onglet=2",
+    );
+  });
+
+  it("suit un accès en http direct (adresse IP)", () => {
+    const direct = new NextRequest(new URL("/app/audit", "http://15.188.107.127"), {
+      nextConfig: { basePath: "/app" },
+    });
+    expect(
+      cibleInterne(direct, "http://15.188.107.127/app/fr/audit", {
+        NODE_ENV: "production",
+        HOSTNAME: "localhost",
+        PORT: "3002",
+      }).href,
+    ).toBe("http://localhost:3002/app/fr/audit");
   });
 });
 

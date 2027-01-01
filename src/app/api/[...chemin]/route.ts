@@ -3,11 +3,11 @@ import { type NextRequest } from "next/server";
 
 import { config } from "@/lib/config";
 import { CODES_CLIENT, reponseProbleme } from "@/lib/api/probleme";
-import { COOKIE_ACCES, COOKIE_RENOUVELLEMENT, cookiesDeSession } from "@/lib/session/cookies";
+import { COOKIE_ACCES, cookiesDeSession } from "@/lib/session/cookies";
 import {
   alignerSurEcole,
   codeEcoleDeLHote,
-  domaineDesCookies,
+  porteeCookies,
   hoteDeLaRequete,
 } from "@/lib/session/ecole-hote";
 import { origineClient } from "@/lib/session/origine";
@@ -76,8 +76,10 @@ async function relayer(request: NextRequest, { params }: Contexte): Promise<Resp
   }
 
   const magasin = await cookies();
+  const hote = hoteDeLaRequete(request.headers, request.nextUrl);
+  const portee = porteeCookies(hote, config.domaine);
   let jeton = magasin.get(COOKIE_ACCES)?.value;
-  const renouvellement = magasin.get(COOKIE_RENOUVELLEMENT)?.value;
+  const renouvellement = magasin.get(portee.renouvellement)?.value;
   let nouveauxCookies: ReturnType<typeof cookiesDeSession> = [];
 
   if (!jeton && renouvellement && !config.sessionFictive) {
@@ -89,7 +91,6 @@ async function relayer(request: NextRequest, { params }: Contexte): Promise<Resp
     );
     if (issue.statut === "renouvele") {
       // Sur l'adresse d'une école (décision 0053 de l'API), le jeton porte cette école.
-      const hote = hoteDeLaRequete(request.headers, request.nextUrl);
       const code = codeEcoleDeLHote(hote, config.domaine);
       let jetons = issue.jetons;
       if (code) {
@@ -118,9 +119,10 @@ async function relayer(request: NextRequest, { params }: Contexte): Promise<Resp
             basePath: config.basePath,
             secure: config.cookiesSecurises,
             dureeRenouvellement: config.dureeRenouvellement,
-            domaine: domaineDesCookies(hote, config.domaine),
+            domaine: portee.domaine,
+            nomRenouvellement: portee.renouvellement,
           })) {
-            if (c.name === COOKIE_RENOUVELLEMENT) {
+            if (c.name === portee.renouvellement) {
               refus.headers.append("set-cookie", serialiserCookie(c.name, c.value, c.options));
             }
           }
@@ -132,7 +134,8 @@ async function relayer(request: NextRequest, { params }: Contexte): Promise<Resp
         basePath: config.basePath,
         secure: config.cookiesSecurises,
         dureeRenouvellement: config.dureeRenouvellement,
-        domaine: domaineDesCookies(hote, config.domaine),
+        domaine: portee.domaine,
+        nomRenouvellement: portee.renouvellement,
       });
     }
   }

@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  adresseConsole,
   adresseGenerale,
+  estAdresseConsole,
+  porteeCookies,
+  adresseSansEcole,
   alignerSurEcole,
+  ecoleActive,
+  oublierEcoles,
   codeEcoleDeLHote,
   domaineDesCookies,
   hoteDeLaRequete,
@@ -94,5 +100,110 @@ describe("alignement de la session sur l'école de l'adresse", () => {
       throw new Error("injoignable");
     }) as unknown as typeof fetch;
     expect((await alignerSurEcole("http://api", "j", "SJI", 1000)).statut).toBe("inchange");
+  });
+});
+
+describe("adresse sans école active : renvoi vers l'adresse générale", () => {
+  const original = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = original;
+    oublierEcoles();
+  });
+
+  function vitrine(statuts: Record<string, number>) {
+    const appels: string[] = [];
+    globalThis.fetch = vi.fn(async (url: string) => {
+      appels.push(url);
+      const code = url.split("/").pop() ?? "";
+      const statut = statuts[code] ?? 404;
+      return statut === 200 ? Response.json({ code }) : new Response(null, { status: statut });
+    }) as unknown as typeof fetch;
+    return appels;
+  }
+
+  it("renvoie un nom impossible ou réservé sans interroger l'API", async () => {
+    const appels = vitrine({});
+    for (const nom of ["n_importe_quoi", "app", "mail", "a.b"]) {
+      expect(
+        await adresseSansEcole(`${nom}.delibera.space`, "delibera.space", "http://api", 1000),
+      ).toBe(true);
+    }
+    expect(appels).toHaveLength(0);
+  });
+
+  it("renvoie un code inconnu ou suspendu, garde une école active", async () => {
+    vitrine({ SJI: 200 });
+    expect(await adresseSansEcole("xyz.delibera.space", "delibera.space", "http://api", 1000)).toBe(
+      true,
+    );
+    expect(await adresseSansEcole("sji.delibera.space", "delibera.space", "http://api", 1000)).toBe(
+      false,
+    );
+  });
+
+  it("laisse l'adresse générale, l'IP et un site sans domaine", async () => {
+    const appels = vitrine({});
+    expect(await adresseSansEcole("delibera.space", "delibera.space", "http://api", 1000)).toBe(
+      false,
+    );
+    // La console de la plateforme (décision 0054 de l'API) n'est pas une école, mais elle est servie
+    expect(
+      await adresseSansEcole("admin.delibera.space", "delibera.space", "http://api", 1000),
+    ).toBe(false);
+    expect(await adresseSansEcole("15.188.107.127", "delibera.space", "http://api", 1000)).toBe(
+      false,
+    );
+    expect(await adresseSansEcole("xyz.delibera.space", "", "http://api", 1000)).toBe(false);
+    expect(appels).toHaveLength(0);
+  });
+
+  it("laisse passer si l'API ne répond pas, sans garder ce résultat", async () => {
+    vitrine({ SJI: 503 });
+    expect(await adresseSansEcole("sji.delibera.space", "delibera.space", "http://api", 1000)).toBe(
+      false,
+    );
+    vitrine({ SJI: 200 });
+    expect(await ecoleActive("http://api", "SJI", 1000)).toBe(true);
+  });
+
+  it("garde la réponse en mémoire : 5 min pour une école active, 1 min pour un code inconnu", async () => {
+    const appels = vitrine({ SJI: 200 });
+    const t0 = 1_000_000;
+    await ecoleActive("http://api", "SJI", 1000, t0);
+    await ecoleActive("http://api", "SJI", 1000, t0 + 4 * 60_000);
+    expect(appels).toHaveLength(1);
+    await ecoleActive("http://api", "SJI", 1000, t0 + 6 * 60_000);
+    expect(appels).toHaveLength(2);
+    await ecoleActive("http://api", "XYZ", 1000, t0);
+    await ecoleActive("http://api", "XYZ", 1000, t0 + 61_000);
+    expect(appels).toHaveLength(4);
+  });
+});
+
+describe("console de la plateforme (décision 0054 de l'API)", () => {
+  it("reconnaît admin.<domaine>, et lui seul", () => {
+    expect(estAdresseConsole("admin.delibera.space", "delibera.space")).toBe(true);
+    expect(estAdresseConsole("delibera.space", "delibera.space")).toBe(false);
+    expect(estAdresseConsole("sji.delibera.space", "delibera.space")).toBe(false);
+    expect(estAdresseConsole("admin.autre.space", "delibera.space")).toBe(false);
+    expect(estAdresseConsole("admin.delibera.space", "")).toBe(false);
+    expect(adresseConsole("https:", "delibera.space", "/app")).toBe(
+      "https://admin.delibera.space/app/",
+    );
+  });
+
+  it("isole la session : cookie de renouvellement à part, propre à la console", () => {
+    expect(porteeCookies("admin.delibera.space", "delibera.space")).toEqual({
+      domaine: undefined,
+      renouvellement: "delibera_console_renouvellement",
+    });
+    expect(porteeCookies("sji.delibera.space", "delibera.space")).toEqual({
+      domaine: "delibera.space",
+      renouvellement: "delibera_renouvellement",
+    });
+    expect(porteeCookies("15.188.107.127", "delibera.space")).toEqual({
+      domaine: undefined,
+      renouvellement: "delibera_renouvellement",
+    });
   });
 });

@@ -7,7 +7,6 @@ import { config } from "@/lib/config";
 import {
   COOKIE_ACCES,
   COOKIE_ETAPE,
-  COOKIE_RENOUVELLEMENT,
   cookiesDeSession,
   cookiesEffaces,
   optionsCookie,
@@ -17,7 +16,7 @@ import {
   adresseGenerale,
   alignerSurEcole,
   codeEcoleDeLHote,
-  domaineDesCookies,
+  porteeCookies,
   hoteDeLaRequete,
 } from "./ecole-hote";
 
@@ -29,14 +28,17 @@ export async function adresseCourante(): Promise<{
   hote: string | undefined;
   codeEcole: string | undefined;
   domaineCookies: string | undefined;
+  cookieRenouvellement: string;
   protocole: string;
 }> {
   const enTetes = await headers();
   const hote = hoteDeLaRequete(enTetes);
+  const portee = porteeCookies(hote, config.domaine);
   return {
     hote,
     codeEcole: codeEcoleDeLHote(hote, config.domaine),
-    domaineCookies: domaineDesCookies(hote, config.domaine),
+    domaineCookies: portee.domaine,
+    cookieRenouvellement: portee.renouvellement,
     protocole: enTetes.get("x-forwarded-proto")?.split(",")[0]?.trim() || "http",
   };
 }
@@ -70,6 +72,7 @@ export async function ouvrirSession(jetons: JetonsSession): Promise<string | und
     secure: config.cookiesSecurises,
     dureeRenouvellement: config.dureeRenouvellement,
     domaine: adresse.domaineCookies,
+    nomRenouvellement: adresse.cookieRenouvellement,
   })) {
     magasin.set(c.name, c.value, c.options);
   }
@@ -96,8 +99,8 @@ export async function remplacerJetonAcces(jetonAcces: string, expireDans: number
 /** Ferme la session côté navigateur (la révocation côté API est faite par deconnecter()). */
 export async function fermerSession(): Promise<void> {
   const magasin = await cookies();
-  const { domaineCookies } = await adresseCourante();
-  for (const c of cookiesEffaces(config.basePath, domaineCookies)) {
+  const { domaineCookies, cookieRenouvellement } = await adresseCourante();
+  for (const c of cookiesEffaces(config.basePath, domaineCookies, cookieRenouvellement)) {
     magasin.set(c.name, c.value, c.options);
   }
 }
@@ -107,7 +110,8 @@ export async function jetonAcces(): Promise<string | undefined> {
 }
 
 export async function jetonRenouvellement(): Promise<string | undefined> {
-  return (await cookies()).get(COOKIE_RENOUVELLEMENT)?.value;
+  const { cookieRenouvellement } = await adresseCourante();
+  return (await cookies()).get(cookieRenouvellement)?.value;
 }
 
 /**

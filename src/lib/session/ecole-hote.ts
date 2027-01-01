@@ -14,6 +14,8 @@
  * l'utilisent.
  */
 
+import { COOKIE_CONSOLE_RENOUVELLEMENT, COOKIE_RENOUVELLEMENT } from "./cookies";
+
 /** Premiers libellés réservés aux adresses de la plateforme (décision 0053 de l'API). */
 export const SOUS_DOMAINES_RESERVES: readonly string[] = [
   "www",
@@ -42,6 +44,94 @@ export function codeEcoleDeLHote(
   const libelle = hote.slice(0, -(domaine.length + 1));
   if (!LIBELLE_CODE.test(libelle) || SOUS_DOMAINES_RESERVES.includes(libelle)) return undefined;
   return libelle.toUpperCase();
+}
+
+/**
+ * École active d'un code, d'après la vitrine publique de l'API (GET /vitrine/ecoles/{code}) :
+ * `true` ou `false` ; `undefined` si l'API ne répond pas (on laisse alors passer). Les réponses
+ * sont gardées en mémoire un moment : la garde de navigation appelle ceci à chaque page.
+ */
+const CACHE_ECOLES = new Map<string, { active: boolean; expire: number }>();
+const DUREE_ACTIVE_MS = 5 * 60_000;
+const DUREE_INCONNUE_MS = 60_000;
+
+export async function ecoleActive(
+  apiUrl: string,
+  code: string,
+  delaiMs: number,
+  maintenant: number = Date.now(),
+): Promise<boolean | undefined> {
+  const memo = CACHE_ECOLES.get(code);
+  if (memo && memo.expire > maintenant) return memo.active;
+  let active: boolean;
+  try {
+    const reponse = await fetch(`${apiUrl}/api/v1/vitrine/ecoles/${encodeURIComponent(code)}`, {
+      headers: { accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(delaiMs),
+    });
+    if (reponse.ok) active = true;
+    else if (reponse.status === 404) active = false;
+    else return undefined;
+  } catch {
+    return undefined;
+  }
+  CACHE_ECOLES.set(code, {
+    active,
+    expire: maintenant + (active ? DUREE_ACTIVE_MS : DUREE_INCONNUE_MS),
+  });
+  return active;
+}
+
+/** Vide la mémoire des écoles (tests). */
+export function oublierEcoles() {
+  CACHE_ECOLES.clear();
+}
+
+/**
+ * Adresse `<nom>.<domaine>` sans école active derrière : nom qui ne peut pas être un code
+ * (« n_importe_quoi »), nom réservé servi par le client (app, admin, mail), ou code inconnu ou
+ * suspendu. La garde de navigation renvoie alors vers l'adresse générale.
+ */
+export async function adresseSansEcole(
+  hote: string | undefined,
+  domaine: string | undefined,
+  apiUrl: string,
+  delaiMs: number,
+): Promise<boolean> {
+  if (!hote || !domaine || !hote.endsWith(`.${domaine}`)) return false;
+  if (estAdresseConsole(hote, domaine)) return false;
+  const code = codeEcoleDeLHote(hote, domaine);
+  if (!code) return true;
+  return (await ecoleActive(apiUrl, code, delaiMs)) === false;
+}
+
+/** Premier libellé de la console de la plateforme (décision 0054 de l'API). */
+export const SOUS_DOMAINE_CONSOLE = "admin";
+
+/** `admin.<domaine>` : la console, où seuls les comptes de la plateforme se connectent. */
+export function estAdresseConsole(hote: string | undefined, domaine: string | undefined): boolean {
+  return !!hote && !!domaine && hote === `${SOUS_DOMAINE_CONSOLE}.${domaine}`;
+}
+
+/** Adresse de la console de la plateforme. */
+export function adresseConsole(protocole: string, domaine: string, basePath: string): string {
+  return `${protocole.replace(/:$/, "")}://${SOUS_DOMAINE_CONSOLE}.${domaine}${basePath}/`;
+}
+
+/**
+ * Portée des cookies de session selon l'adresse : sur la console (décision 0054 de l'API), un
+ * cookie de renouvellement à part, propre à son adresse ; ailleurs, le cookie partagé sur le
+ * domaine (décision 0053).
+ */
+export function porteeCookies(
+  hote: string | undefined,
+  domaine: string | undefined,
+): { domaine: string | undefined; renouvellement: string } {
+  if (estAdresseConsole(hote, domaine)) {
+    return { domaine: undefined, renouvellement: COOKIE_CONSOLE_RENOUVELLEMENT };
+  }
+  return { domaine: domaineDesCookies(hote, domaine), renouvellement: COOKIE_RENOUVELLEMENT };
 }
 
 /** Domaine des cookies partagés : le domaine configuré, si la requête y arrive ; sinon rien. */
