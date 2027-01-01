@@ -2926,5 +2926,17 @@
       "comptes": "Comptes",
       "reclamations": "Réclamations"
     }
+  },
+  "adresseEcole": {
+    "titre": "Choisir une école",
+    "introduction": "Votre compte est rattaché à plusieurs écoles. Chacune a sa propre adresse : choisissez celle où travailler.",
+    "ouvrir": "Ouvrir",
+    "active": "Dernière utilisée",
+    "sansAdresse": "Ouvrir ici",
+    "inconnue": "Aucune école active à cette adresse",
+    "inconnueAide": "Vérifiez l’adresse reçue de votre école, ou connectez-vous depuis l’adresse générale.",
+    "adresseGenerale": "Aller à l’adresse générale",
+    "logo": "Logo de {ecole}",
+    "ecoleDeLAdresse": "École : {code}"
   }
 }

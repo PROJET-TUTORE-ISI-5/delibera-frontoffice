@@ -312,6 +312,10 @@ describe("deconnecter (POST /auth/deconnexion)", () => {
     expect(enTetes.get("origin")).toBe("http://15.188.107.127");
     expect(enTetes.get("authorization")).toBeNull();
     expect(vers).toBe("/connexion");
-    expect(magasin.size).toBe(0);
+    // Cookies vidés, expirés aussitôt (avec le domaine qui les a posés, décision 0053)
+    expect([...magasin.values()].every((c) => c.value === "")).toBe(true);
+    expect(
+      [...magasin.values()].every((c) => (c.options as { maxAge?: number })?.maxAge === 0),
+    ).toBe(true);
   });
 });

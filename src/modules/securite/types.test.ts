@@ -77,6 +77,32 @@ describe("moiDepuisApi", () => {
     ]);
   });
 
+  it("lit l'adresse de chaque école, en http(s) seulement (décision 0053)", () => {
+    const moi = moiDepuisApi(
+      {
+        ...reponse,
+        ecole: {
+          id: 3,
+          nom: "École fictive I",
+          sigle: "EFI",
+          adresse: "https://efi.delibera.space/",
+        },
+        autresEcoles: [
+          { id: 7, nom: "École fictive M", sigle: "EFM", adresse: "https://efm.delibera.space" },
+          { id: 8, nom: "École fictive N", sigle: "EFN", adresse: "javascript:alert(1)" },
+          { id: 9, nom: "École fictive O", sigle: "EFO", adresse: null },
+        ],
+      },
+      "Africa/Douala",
+    );
+    expect(moi.ecole?.adresse).toBe("https://efi.delibera.space");
+    expect(moi.autresEcoles.map((e) => e.adresse)).toEqual([
+      "https://efm.delibera.space",
+      undefined,
+      undefined,
+    ]);
+  });
+
   it("présente l'administrateur de la plateforme (école nulle, aucun rôle)", () => {
     const moi = moiDepuisApi({ ...reponse, ecole: null, roles: [] }, "Africa/Douala");
     expect(moi.ecole).toBeUndefined();

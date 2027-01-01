@@ -21,7 +21,8 @@ import { VignetteEcole } from "./vignette-ecole";
 /**
  * École de la barre supérieure, avec le sélecteur des autres écoles du compte (décision 0044 de
  * l'API) : un compte rattaché à une seule école garde la simple vignette. Le choix ouvre l'autre
- * école dans la même session, puis le tableau de bord.
+ * école dans la même session, puis le tableau de bord. Quand l'école a sa propre adresse
+ * (décision 0053), le choix y conduit : la session y est partagée et s'aligne sur cette école.
  */
 export function SelecteurEcole({
   ecole,
@@ -38,6 +39,10 @@ export function SelecteurEcole({
   if (autres.length === 0) return vignette;
 
   function choisir(cible: EcoleAccessible) {
+    if (cible.adresse) {
+      window.location.assign(adresseDeLEcole(cible.adresse));
+      return;
+    }
     demarrer(async () => {
       const echec = await changerEcole(cible.id);
       if (echec) toast.error(echec.message);
@@ -74,4 +79,9 @@ export function SelecteurEcole({
       </DropdownMenuContent>
     </DropdownMenu>
   );
+}
+
+/** Accueil de l'école à son adresse, sous le chemin du client web. */
+export function adresseDeLEcole(adresse: string): string {
+  return `${adresse}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/`;
 }

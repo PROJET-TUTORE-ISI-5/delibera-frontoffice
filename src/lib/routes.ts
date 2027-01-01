@@ -22,6 +22,8 @@ export const ROUTES = {
   /** Étape ENROLEMENT_TOTP : enregistrer l'application d'authentification, avant la session. */
   enrolement: "/connexion/application",
   vosAcces: "/mon-compte/acces",
+  /** Adresse générale (décision 0053 de l'API) : choix de l'école d'un compte à plusieurs écoles. */
+  choixEcole: "/mon-compte/ecoles",
   /** « Mon compte » : informations, mot de passe, application d'authentification, sessions. */
   monCompte: "/mon-compte",
   deliberations: "/deliberations",

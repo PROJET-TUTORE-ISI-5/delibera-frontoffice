@@ -17,7 +17,11 @@ import { EnTeteEcran, Mention } from "@/modules/securite/composants/elements";
 
 import { activerEtudiant, connecterEtudiant, type EtatFormulaireEtudiant } from "../actions";
 
-function ChampsIdentite({ etat }: { etat: EtatFormulaireEtudiant }) {
+/**
+ * Code de l'école et matricule. Sur l'adresse d'une école (décision 0053 de l'API), son code est
+ * donné par l'adresse : le champ est rempli, et la saisie commence au matricule.
+ */
+function ChampsIdentite({ etat, codeEcole }: { etat: EtatFormulaireEtudiant; codeEcole?: string }) {
   const t = useTranslations("portail.etudiant.acces");
   return (
     <>
@@ -27,8 +31,8 @@ function ChampsIdentite({ etat }: { etat: EtatFormulaireEtudiant }) {
         autoComplete="organization"
         placeholder={t("ecoleExemple")}
         description={t("ecoleAide")}
-        defaultValue={etat.valeurs?.ecole}
-        autoFocus
+        defaultValue={etat.valeurs?.ecole ?? codeEcole}
+        autoFocus={!codeEcole}
         required
         error={etat.erreurs?.ecole}
       />
@@ -37,6 +41,7 @@ function ChampsIdentite({ etat }: { etat: EtatFormulaireEtudiant }) {
         name="matricule"
         autoComplete="username"
         defaultValue={etat.valeurs?.matricule}
+        autoFocus={Boolean(codeEcole)}
         required
         error={etat.erreurs?.matricule}
       />
@@ -45,7 +50,13 @@ function ChampsIdentite({ etat }: { etat: EtatFormulaireEtudiant }) {
 }
 
 /** Connexion de l'étudiant : code de l'école, matricule et mot de passe (décision 0048). */
-export function EcranConnexionEtudiant({ suite }: { suite: string }) {
+export function EcranConnexionEtudiant({
+  suite,
+  codeEcole,
+}: {
+  suite: string;
+  codeEcole?: string;
+}) {
   const t = useTranslations("portail.etudiant.acces");
   const [etat, action] = useActionState(connecterEtudiant, {});
   return (
@@ -56,7 +67,7 @@ export function EcranConnexionEtudiant({ suite }: { suite: string }) {
       <MessageFormulaire message={etat.message} />
       <form action={action} className="flex flex-col gap-4" noValidate>
         <input type="hidden" name="suite" value={suite} />
-        <ChampsIdentite etat={etat} />
+        <ChampsIdentite etat={etat} codeEcole={codeEcole} />
         <ChampMotDePasse
           label={t("motDePasse")}
           name="motDePasse"
@@ -81,7 +92,7 @@ export function EcranConnexionEtudiant({ suite }: { suite: string }) {
  * Activation : le code remis par l'école, puis le mot de passe choisi. Sert aussi après un mot de
  * passe oublié (nouveau code).
  */
-export function EcranActivationEtudiant() {
+export function EcranActivationEtudiant({ codeEcole }: { codeEcole?: string }) {
   const t = useTranslations("portail.etudiant.acces");
   const [etat, action] = useActionState(activerEtudiant, {});
   return (
@@ -91,7 +102,7 @@ export function EcranActivationEtudiant() {
       </EnTeteEcran>
       <MessageFormulaire message={etat.message} />
       <form action={action} className="flex flex-col gap-4" noValidate>
-        <ChampsIdentite etat={etat} />
+        <ChampsIdentite etat={etat} codeEcole={codeEcole} />
         <InputField
           label={t("code")}
           name="code"
