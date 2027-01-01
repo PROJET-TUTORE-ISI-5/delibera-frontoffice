@@ -47,6 +47,12 @@ export type ElementNavigation = {
    * tableau de bord de la console à la place.
    */
   ecoleSeulement?: boolean;
+  /**
+   * Ouverte aussi à l'administrateur de la plateforme. L'API ne lui montre aucune donnée d'une
+   * école (BNF13, ControleAccesServiceImpl) : seulement la gestion des écoles et le journal de la
+   * plateforme. Toute autre entrée lui est cachée, même si son rôle en porte la permission.
+   */
+  plateforme?: boolean;
 };
 
 /** Ce que le menu lit de l'utilisateur : ses habilitations et son école (absente : plateforme). */
@@ -79,8 +85,6 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
         module: "M7",
         permissions: ["DOSSIER_CONSULTER", "PREDELIB_LANCER", "JURY_CONSTITUER"],
         jury: true,
-        // Les délibérations appartiennent aux écoles : l'API les refuse à la plateforme.
-        ecoleSeulement: true,
       },
       {
         cle: "importation",
@@ -149,6 +153,7 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
         icone: ScrollText,
         module: "M9",
         permissions: ["AUDIT_CONSULTER"],
+        plateforme: true,
       },
     ],
   },
@@ -187,6 +192,7 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
         icone: LayoutDashboard,
         module: "M2",
         permissions: ["ECOLE_GERER"],
+        plateforme: true,
       },
       {
         cle: "ecoles",
@@ -194,6 +200,7 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
         icone: Building2,
         module: "M2",
         permissions: ["ECOLE_GERER"],
+        plateforme: true,
       },
     ],
   },
@@ -201,6 +208,7 @@ export const NAVIGATION: readonly GroupeNavigation[] = [
 
 export function estVisible(element: ElementNavigation, h: UtilisateurNavigation): boolean {
   if (element.ecoleSeulement && !h.ecole) return false;
+  if (!h.ecole && !element.plateforme) return false;
   if (!element.permissions) return true;
   return aUneDesPermissions(h, element.permissions) || (element.jury === true && estDansUnJury(h));
 }
