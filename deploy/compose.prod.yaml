@@ -24,6 +24,9 @@ services:
         required: false
     environment:
       PORT: "3002"
-      HOSTNAME: 127.0.0.1
+      # « localhost » (résolu en 127.0.0.1) et non « 127.0.0.1 » : Next normalise la cible d'une
+      # réécriture en « localhost ». Avec la même origine, la réécriture de langue reste interne et
+      # la navigation ne recrée pas la coquille (voir cibleInterne dans src/proxy.ts).
+      HOSTNAME: localhost
     # Arrêt propre : les requêtes en cours se terminent.
     stop_grace_period: 20s
