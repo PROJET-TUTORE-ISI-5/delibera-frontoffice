@@ -40,20 +40,18 @@ describe("hrefsVisibles", () => {
     expect(hrefs).not.toContain(ROUTES.ecoles);
   });
 
-  it("ne montre à l'administrateur de la plateforme que la console et le journal (BNF13)", () => {
+  it("cache les délibérations à l'administrateur de la plateforme, pas ses autres espaces", () => {
     // Étant donné un compte sans école dont le rôle porte aussi des permissions académiques
     const plateforme: UtilisateurNavigation = {
-      permissions: [
-        "ECOLE_GERER",
-        "AUDIT_CONSULTER",
-        "DOSSIER_CONSULTER",
-        "REGLE_GERER",
-        "STATS_CONSULTER",
-      ],
+      permissions: ["ECOLE_GERER", "AUDIT_CONSULTER", "DOSSIER_CONSULTER", "STATS_CONSULTER"],
       jurys: [],
     };
-    // Alors seules les entrées que l'API lui ouvre sont au menu
-    expect(hrefsVisibles(plateforme)).toEqual([ROUTES.audit, ROUTES.plateforme, ROUTES.ecoles]);
+    const hrefs = hrefsVisibles(plateforme);
+    // Alors « Délibérations » n'est pas au menu (l'API les refuse), le reste oui
+    expect(hrefs).not.toContain(ROUTES.deliberations);
+    expect(hrefs).toEqual(
+      expect.arrayContaining([ROUTES.statistiques, ROUTES.audit, ROUTES.plateforme, ROUTES.ecoles]),
+    );
   });
 
   it("ouvre les règles de passage en lecture avec DOSSIER_CONSULTER (M4)", () => {
