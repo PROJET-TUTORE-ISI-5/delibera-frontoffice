@@ -216,6 +216,10 @@ function poursuivre(request: NextRequest, enTetes?: Headers) {
   const url = request.nextUrl.clone();
   const chemin = url.pathname;
   url.pathname = chemin === "/" ? `/${langue}` : `/${langue}${chemin}`;
+  // Derrière Nginx en https (X-Forwarded-Proto: https), nextUrl est en https, mais le serveur Next
+  // ne parle que http : une réécriture en https échoue (EPROTO, « wrong version number »). Le
+  // protocole de la cible interne est donc toujours http ; les en-têtes X-Forwarded-* restent.
+  url.protocol = "http:";
   return NextResponse.rewrite(url, enTetes ? { request: { headers: enTetes } } : undefined);
 }
 
