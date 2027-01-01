@@ -1,6 +1,6 @@
 import "server-only";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import { config } from "@/lib/config";
 
@@ -9,24 +9,72 @@ import {
   COOKIE_ETAPE,
   COOKIE_RENOUVELLEMENT,
   cookiesDeSession,
+  cookiesEffaces,
   optionsCookie,
   type JetonsSession,
 } from "./cookies";
+import {
+  adresseGenerale,
+  alignerSurEcole,
+  codeEcoleDeLHote,
+  domaineDesCookies,
+  hoteDeLaRequete,
+} from "./ecole-hote";
 
 /** Durée de l'étape de connexion si l'API ne la précise pas (jeton d'étape de 5 min). */
 const DUREE_ETAPE_PAR_DEFAUT_S = 5 * 60;
 
-/** Ouvre (ou remplace) la session : à appeler depuis une Server Function, après une connexion réussie. */
-export async function ouvrirSession(jetons: JetonsSession): Promise<void> {
+/** Adresse de la requête en cours : nom d'hôte, école de l'adresse, domaine des cookies. */
+export async function adresseCourante(): Promise<{
+  hote: string | undefined;
+  codeEcole: string | undefined;
+  domaineCookies: string | undefined;
+  protocole: string;
+}> {
+  const enTetes = await headers();
+  const hote = hoteDeLaRequete(enTetes);
+  return {
+    hote,
+    codeEcole: codeEcoleDeLHote(hote, config.domaine),
+    domaineCookies: domaineDesCookies(hote, config.domaine),
+    protocole: enTetes.get("x-forwarded-proto")?.split(",")[0]?.trim() || "http",
+  };
+}
+
+/**
+ * Ouvre (ou remplace) la session : à appeler depuis une Server Function, après une connexion
+ * réussie. Sur l'adresse d'une école (décision 0053 de l'API), la session est d'abord alignée sur
+ * cette école. Renvoie l'adresse générale si le compte n'a pas accès à l'école de l'adresse : la
+ * session reste ouverte sur son école, et l'accueil général l'y conduit.
+ */
+export async function ouvrirSession(jetons: JetonsSession): Promise<string | undefined> {
+  const adresse = await adresseCourante();
+  let session = jetons;
+  let refus: string | undefined;
+  if (adresse.codeEcole && !config.sessionFictive) {
+    const alignement = await alignerSurEcole(
+      config.apiUrl,
+      jetons.jetonAcces,
+      adresse.codeEcole,
+      config.delaiApi,
+    );
+    if (alignement.statut === "change") {
+      session = { ...jetons, jetonAcces: alignement.jetonAcces, expireDans: alignement.expireDans };
+    } else if (alignement.statut === "inaccessible") {
+      refus = adresseGenerale(adresse.protocole, config.domaine, config.basePath);
+    }
+  }
   const magasin = await cookies();
-  for (const c of cookiesDeSession(jetons, {
+  for (const c of cookiesDeSession(session, {
     basePath: config.basePath,
     secure: config.cookiesSecurises,
     dureeRenouvellement: config.dureeRenouvellement,
+    domaine: adresse.domaineCookies,
   })) {
     magasin.set(c.name, c.value, c.options);
   }
   magasin.delete({ name: COOKIE_ETAPE, path: config.basePath || "/" });
+  return refus;
 }
 
 /**
@@ -48,8 +96,9 @@ export async function remplacerJetonAcces(jetonAcces: string, expireDans: number
 /** Ferme la session côté navigateur (la révocation côté API est faite par deconnecter()). */
 export async function fermerSession(): Promise<void> {
   const magasin = await cookies();
-  for (const nom of [COOKIE_ACCES, COOKIE_RENOUVELLEMENT, COOKIE_ETAPE]) {
-    magasin.delete({ name: nom, path: config.basePath || "/" });
+  const { domaineCookies } = await adresseCourante();
+  for (const c of cookiesEffaces(config.basePath, domaineCookies)) {
+    magasin.set(c.name, c.value, c.options);
   }
 }
 

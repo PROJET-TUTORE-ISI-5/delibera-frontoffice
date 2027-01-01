@@ -130,8 +130,11 @@ jobs:
           load: true
           push: false
           provenance: false
+          # Variable DELIBERA_A_LA_RACINE = true : le client est servi à la racine de ses adresses
+          # (décision 0053 de l'API, <code>.delibera.space), et non plus sous /app.
           build-args: |
             DELIBERA_VERSION=${{ steps.noms.outputs.version }}
+            DELIBERA_BASE_PATH=${{ vars.DELIBERA_A_LA_RACINE == 'true' && '' || '/app' }}
           tags: ${{ steps.noms.outputs.image }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
@@ -204,7 +207,7 @@ jobs:
       packages: read
     environment:
       name: production
-      url: http://${{ vars.EC2_HOST }}/app
+      url: ${{ vars.FRONT_URL || format('http://{0}/app', vars.EC2_HOST) }}
     concurrency:
       group: deploy-production-front
       cancel-in-progress: false
@@ -244,18 +247,22 @@ jobs:
       - name: Vérifier depuis Internet
         env:
           EC2_HOST: ${{ vars.EC2_HOST }}
+          # Adresse publique du client (ex. https://delibera.space) ; à défaut, l'IP sous /app.
+          FRONT_URL: ${{ vars.FRONT_URL }}
           VERSION: ${{ needs.image.outputs.version }}
         run: |
+          site="${FRONT_URL:-http://$EC2_HOST/app}"
+          site="${site%/}"
           # Nginx -> client web : la sonde doit annoncer la version qui vient d'être déployée.
           sante=""
           for _ in $(seq 1 10); do
-            sante="$(curl -fsS --max-time 5 "http://$EC2_HOST/app/sante" || true)"
+            sante="$(curl -fsS --max-time 5 "$site/sante" || true)"
             case "$sante" in *"\"version\":\"$VERSION\""*) break ;; esac
             sleep 3
           done
           case "$sante" in
-            *"\"version\":\"$VERSION\""*) echo "✔ client web en ligne : http://$EC2_HOST/app" ;;
-            *) echo "::error::réponse inattendue de http://$EC2_HOST/app/sante : ${sante:-aucune}"; exit 1 ;;
+            *"\"version\":\"$VERSION\""*) echo "✔ client web en ligne : $site" ;;
+            *) echo "::error::réponse inattendue de $site/sante : ${sante:-aucune}"; exit 1 ;;
           esac
 
       - name: Nettoyer la clé
@@ -269,7 +276,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: production
-      url: http://${{ vars.EC2_HOST }}/app
+      url: ${{ vars.FRONT_URL || format('http://{0}/app', vars.EC2_HOST) }}
     concurrency:
       group: deploy-production-front
       cancel-in-progress: false

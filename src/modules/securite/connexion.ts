@@ -68,8 +68,8 @@ export async function poursuivreConnexion(
   if (reponse.statut === "SESSION_OUVERTE") {
     const jetons = jetonsDepuisReponse(reponse.session, enTetes.getSetCookie());
     if (!jetons) return undefined;
-    await ouvrirSession(jetons);
-    return suite;
+    // Compte sans accès à l'école de l'adresse (décision 0053) : vers l'accueil général
+    return (await ouvrirSession(jetons)) ?? suite;
   }
   const etape = etapeDepuisReponse(reponse, parcours);
   if (!etape) return undefined;

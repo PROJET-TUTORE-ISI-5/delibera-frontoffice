@@ -13,8 +13,16 @@ import {
   COOKIE_ACCES,
   COOKIE_RENOUVELLEMENT,
   cookiesDeSession,
+  cookiesEffaces,
   remplacerCookies,
 } from "@/lib/session/cookies";
+import {
+  adresseGenerale,
+  alignerSurEcole,
+  codeEcoleDeLHote,
+  domaineDesCookies,
+  hoteDeLaRequete,
+} from "@/lib/session/ecole-hote";
 import {
   COOKIE_ETUDIANT_ACCES,
   COOKIE_ETUDIANT_RENOUVELLEMENT,
@@ -32,7 +40,9 @@ import { renouvelerJetons } from "@/lib/session/renouvellement";
  *  - visiteur sans session sur l'accueil : page d'accueil publique (/bienvenue) ;
  *  - utilisateur déjà connecté sur /connexion ou /bienvenue : retour à l'accueil ;
  *  - toute page rendue est réécrite en interne vers /{langue}/… (décision 0019) : la langue vient
- *    du cookie DELIBERA_LANGUE, sinon de l'en-tête Accept-Language, sinon c'est le français.
+ *    du cookie DELIBERA_LANGUE, sinon de l'en-tête Accept-Language, sinon c'est le français ;
+ *  - sur l'adresse d'une école (décision 0053 de l'API), le jeton renouvelé est aligné sur cette
+ *    école ; un compte qui n'y a pas accès est conduit à l'accueil général.
  *
  * Ce n'est qu'un confort de navigation : l'API vérifie chaque requête (algorithme A8). Les appels
  * du navigateur passent par le relais src/app/api/[...chemin]/route.ts, exclu d'ici, qui gère sa
@@ -65,11 +75,48 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(request.nextUrl.clone());
     }
     if (issue.statut === "renouvele") {
-      const nouveaux = cookiesDeSession(issue.jetons, {
+      const hote = hoteDeLaRequete(request.headers, request.nextUrl);
+      const code = codeEcoleDeLHote(hote, reglages.domaine);
+      let jetons = issue.jetons;
+      let refus = false;
+      if (code) {
+        const alignement = await alignerSurEcole(
+          reglages.apiUrl,
+          jetons.jetonAcces,
+          code,
+          reglages.delaiApi,
+        );
+        if (alignement.statut === "change") {
+          jetons = {
+            ...jetons,
+            jetonAcces: alignement.jetonAcces,
+            expireDans: alignement.expireDans,
+          };
+        }
+        refus = alignement.statut === "inaccessible";
+      }
+      const nouveaux = cookiesDeSession(jetons, {
         basePath: reglages.basePath,
         secure: reglages.cookiesSecurises,
         dureeRenouvellement: reglages.dureeRenouvellement,
+        domaine: domaineDesCookies(hote, reglages.domaine),
       });
+      if (refus) {
+        // Pas d'accès à l'école de cette adresse : la session reste, l'accueil général y conduit.
+        const protocole = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+        const reponse = NextResponse.redirect(
+          adresseGenerale(
+            protocole || request.nextUrl.protocol,
+            reglages.domaine,
+            reglages.basePath,
+          ),
+        );
+        // Seul le renouvellement, partagé, est gardé : l'accès porte une autre école.
+        for (const c of nouveaux) {
+          if (c.name === COOKIE_RENOUVELLEMENT) reponse.cookies.set(c.name, c.value, c.options);
+        }
+        return reponse;
+      }
       // La page rendue maintenant doit déjà voir les nouveaux jetons.
       const enTetes = new Headers(request.headers);
       enTetes.set(
@@ -89,7 +136,7 @@ export async function proxy(request: NextRequest) {
 
   if (publique) {
     const reponse = poursuivre(request);
-    if (renouvellement) effacerSession(reponse);
+    if (renouvellement) effacerSession(reponse, request);
     return reponse;
   }
 
@@ -98,7 +145,7 @@ export async function proxy(request: NextRequest) {
     chemin === ROUTES.accueil
       ? rediriger(request, ROUTES.bienvenue)
       : rediriger(request, ROUTES.connexion, suite);
-  if (renouvellement) effacerSession(reponse);
+  if (renouvellement) effacerSession(reponse, request);
   return reponse;
 }
 
@@ -180,9 +227,15 @@ function rediriger(request: NextRequest, vers: string, suite?: string) {
   return NextResponse.redirect(url);
 }
 
-function effacerSession(reponse: NextResponse) {
-  for (const nom of [COOKIE_ACCES, COOKIE_RENOUVELLEMENT]) {
-    reponse.cookies.set(nom, "", { path: reglages.basePath || "/", maxAge: 0 });
+function effacerSession(reponse: NextResponse, request: NextRequest) {
+  const domaine = domaineDesCookies(
+    hoteDeLaRequete(request.headers, request.nextUrl),
+    reglages.domaine,
+  );
+  for (const c of cookiesEffaces(reglages.basePath, domaine)) {
+    if (c.name === COOKIE_ACCES || c.name === COOKIE_RENOUVELLEMENT) {
+      reponse.cookies.set(c.name, c.value, c.options);
+    }
   }
 }
 

@@ -94,6 +94,7 @@ Ce qui est en place : la page d'accueil publique et l'authentification complète
 
 - **Chemin `/app`** : sur l'instance, Nginx sert le design system sur `/`, l'API sur `/api/` et le client web sur `/app/` (`docs/decisions/0003-chemin-app-sur-l-instance.md`).
 - **Jetons hors de portée du navigateur** : à la connexion, une Server Function reçoit les jetons de l'API et les place dans des cookies `httpOnly`, `SameSite=Strict`, limités à `/app`. Les Server Components lisent l'API côté serveur ; le navigateur passe par le relais `/app/api/v1/…`, qui ajoute le jeton (`docs/decisions/0004-bff-jetons-en-cookies.md`).
+- **Une adresse par école** : avec `DELIBERA_DOMAINE` (ex. `delibera.space`), `<code>.delibera.space` ouvre l'espace de l'école de ce code. Le jeton de renouvellement est partagé sur le domaine, et la session s'aligne sur l'école de l'adresse (`docs/decisions/0020-une-adresse-par-ecole.md`, décision 0053 de l'API).
 - **Session** : jeton d'accès de 15 min, renouvelé automatiquement par `proxy.ts` (navigation) ou par le relais (appels du navigateur) avec le jeton de renouvellement. L'inactivité de plus de 30 min et la révocation sont contrôlées par l'API.
 - **Permissions** : `/api/v1/moi` donne les permissions et les jurys de l'utilisateur ; le menu et les écrans s'y adaptent. La sécurité reste dans l'API (algorithme A8).
 

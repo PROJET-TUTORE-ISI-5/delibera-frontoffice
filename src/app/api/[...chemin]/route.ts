@@ -4,6 +4,12 @@ import { type NextRequest } from "next/server";
 import { config } from "@/lib/config";
 import { CODES_CLIENT, reponseProbleme } from "@/lib/api/probleme";
 import { COOKIE_ACCES, COOKIE_RENOUVELLEMENT, cookiesDeSession } from "@/lib/session/cookies";
+import {
+  alignerSurEcole,
+  codeEcoleDeLHote,
+  domaineDesCookies,
+  hoteDeLaRequete,
+} from "@/lib/session/ecole-hote";
 import { origineClient } from "@/lib/session/origine";
 import { renouvelerJetons } from "@/lib/session/renouvellement";
 
@@ -82,11 +88,51 @@ async function relayer(request: NextRequest, { params }: Contexte): Promise<Resp
       origineClient(request.headers, request.nextUrl),
     );
     if (issue.statut === "renouvele") {
-      jeton = issue.jetons.jetonAcces;
-      nouveauxCookies = cookiesDeSession(issue.jetons, {
+      // Sur l'adresse d'une école (décision 0053 de l'API), le jeton porte cette école.
+      const hote = hoteDeLaRequete(request.headers, request.nextUrl);
+      const code = codeEcoleDeLHote(hote, config.domaine);
+      let jetons = issue.jetons;
+      if (code) {
+        const alignement = await alignerSurEcole(
+          config.apiUrl,
+          jetons.jetonAcces,
+          code,
+          config.delaiApi,
+        );
+        if (alignement.statut === "change") {
+          jetons = {
+            ...jetons,
+            jetonAcces: alignement.jetonAcces,
+            expireDans: alignement.expireDans,
+          };
+        }
+        if (alignement.statut === "inaccessible") {
+          // Le renouvellement, déjà consommé par l'API, est remplacé ; l'accès porte une autre école.
+          const refus = reponseProbleme({
+            status: 403,
+            code: "ECOLE_INACCESSIBLE",
+            title: "École inaccessible",
+            detail: "Votre compte n'a pas accès à cette école.",
+          });
+          for (const c of cookiesDeSession(jetons, {
+            basePath: config.basePath,
+            secure: config.cookiesSecurises,
+            dureeRenouvellement: config.dureeRenouvellement,
+            domaine: domaineDesCookies(hote, config.domaine),
+          })) {
+            if (c.name === COOKIE_RENOUVELLEMENT) {
+              refus.headers.append("set-cookie", serialiserCookie(c.name, c.value, c.options));
+            }
+          }
+          return refus;
+        }
+      }
+      jeton = jetons.jetonAcces;
+      nouveauxCookies = cookiesDeSession(jetons, {
         basePath: config.basePath,
         secure: config.cookiesSecurises,
         dureeRenouvellement: config.dureeRenouvellement,
+        domaine: domaineDesCookies(hote, config.domaine),
       });
     }
   }
@@ -163,9 +209,18 @@ function estMemeOrigine(request: NextRequest): boolean {
 function serialiserCookie(
   nom: string,
   valeur: string,
-  o: { path: string; maxAge: number; secure: boolean; httpOnly: boolean; sameSite: string },
+  o: {
+    path: string;
+    maxAge: number;
+    secure: boolean;
+    httpOnly: boolean;
+    sameSite: string;
+    domain?: string;
+  },
 ): string {
   const parties = [`${nom}=${valeur}`, `Path=${o.path}`, `Max-Age=${o.maxAge}`, "SameSite=Strict"];
+  // Jeton de renouvellement partagé entre les adresses des écoles (décision 0053 de l'API)
+  if (o.domain) parties.push(`Domain=${o.domain}`);
   if (o.httpOnly) parties.push("HttpOnly");
   if (o.secure) parties.push("Secure");
   return parties.join("; ");

@@ -1,0 +1,28 @@
+# 0020 – Une adresse par école
+
+- **Date** : 01/01/2027
+- **Statut** : acceptée
+- **Lien** : décision 0053 de l'API (`delibera-core-api`)
+
+## Contexte
+
+Chaque école a sa propre adresse, `<code>.delibera.space`. L'adresse générale `delibera.space` sert l'accueil et la connexion générale. Un compte peut être rattaché à plusieurs écoles (décision 0044 de l'API). Le jeton d'accès porte une seule école active.
+
+## Décision
+
+1. **`DELIBERA_DOMAINE`** (ex. `delibera.space`) active ce fonctionnement. Vide, tout reste comme avant, avec un accès par l'IP.
+2. **L'école vient du nom d'hôte** : c'est le premier libellé, s'il est un code possible (lettres, chiffres, « - ») et non réservé (`www`, `api`, `ui`, `app`, `admin`, `mail`). Voir `src/lib/session/ecole-hote.ts`.
+3. **Cookies**
+   - Le jeton de **renouvellement** vaut pour tout le domaine (`Domain=delibera.space`) : la session est partagée entre les adresses, sans nouvelle connexion.
+   - Le jeton d'**accès** reste propre à chaque adresse. Il porte une seule école, et deux onglets sur deux écoles doivent garder chacun la leur.
+4. **Alignement**
+   - Après une connexion ou un renouvellement sur l'adresse d'une école, le serveur lit `GET /moi`. Si le jeton porte une autre école du compte, il appelle `POST /moi/ecole-active`.
+   - Un compte sans accès à l'école de l'adresse, la plateforme comprise, est conduit à l'adresse générale. Sa session reste ouverte, et le jeton de renouvellement déjà consommé est remplacé.
+   - Pour un appel du navigateur, le relais répond 403 `ECOLE_INACCESSIBLE`.
+5. **Sélecteur d'école** : quand l'autre école a une adresse (`adresse` dans `/moi`), le choix y conduit. Sinon, il change d'école dans la même adresse, comme avant.
+6. **Chemin** : le client est servi à la racine de ses adresses quand la variable de dépôt `DELIBERA_A_LA_RACINE` vaut `true` (construction sans `/app`). `FRONT_URL` donne l'adresse publique vérifiée après le déploiement.
+
+## Conséquences
+
+- Il faut mettre `DELIBERA_DOMAINE` et `DELIBERA_COOKIES_SECURISES=true` sur l'instance, avec le https et les blocs Nginx par nom d'hôte (lot infrastructure).
+- L'accueil général (redirection vers l'école après la connexion) et la vitrine de l'école sur sa page de connexion viennent au lot suivant.
