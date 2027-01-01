@@ -166,6 +166,8 @@ export type EcoleCourante = {
   nom: string;
   /** Identifiant IANA (Africa/Douala) : sert à afficher les dates. */
   fuseauHoraire: string;
+  /** Adresse de son espace web (https://<code>.delibera.space, décision 0053 de l'API). */
+  adresse?: string;
 };
 
 export type AffectationResume = {
@@ -205,10 +207,29 @@ export type Moi = {
 };
 
 /** École proposée par le sélecteur de la barre supérieure (décision 0044 de l'API). */
-export type EcoleAccessible = { id: number; code: string; nom: string };
+export type EcoleAccessible = {
+  id: number;
+  code: string;
+  nom: string;
+  /** Adresse de son espace web (décision 0053 de l'API) : le sélecteur y conduit. */
+  adresse?: string;
+};
 
 const TYPES_PERIMETRE = ["ECOLE", "CYCLE", "NIVEAU"] as const;
 const QUALITES_JURY = ["PRESIDENT", "MEMBRE"] as const;
+
+/** Adresse d'une école donnée par l'API : http(s) seulement, sans barre finale. */
+function adresseHttps(v: unknown): string | undefined {
+  if (typeof v !== "string") return undefined;
+  try {
+    const url = new URL(v);
+    return url.protocol === "https:" || url.protocol === "http:"
+      ? url.origin + url.pathname.replace(/\/$/, "")
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 function objet(v: unknown): Record<string, unknown> | undefined {
   return typeof v === "object" && v !== null && !Array.isArray(v)
@@ -246,6 +267,7 @@ export function moiDepuisApi(donnees: unknown, fuseauParDefaut: string): Moi {
             code: texte(ecole.sigle) ?? texte(ecole.nom) ?? "",
             nom: texte(ecole.nom) ?? texte(ecole.sigle) ?? "",
             fuseauHoraire: texte(ecole.fuseauHoraire) ?? fuseauParDefaut,
+            ...(adresseHttps(ecole.adresse) ? { adresse: adresseHttps(ecole.adresse) } : {}),
           }
         : undefined,
     permissions: liste(d.permissions).filter((p): p is string => typeof p === "string"),
@@ -284,7 +306,10 @@ export function moiDepuisApi(donnees: unknown, fuseauParDefaut: string): Moi {
       if (!ecole || typeof ecole.id !== "number") return [];
       const nom = texte(ecole.nom) ?? texte(ecole.sigle);
       if (!nom) return [];
-      return [{ id: ecole.id, code: texte(ecole.sigle) ?? nom, nom }];
+      const adresse = adresseHttps(ecole.adresse);
+      return [
+        { id: ecole.id, code: texte(ecole.sigle) ?? nom, nom, ...(adresse ? { adresse } : {}) },
+      ];
     }),
   };
 }

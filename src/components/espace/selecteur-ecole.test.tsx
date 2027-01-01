@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SelecteurEcole } from "./selecteur-ecole";
+import { adresseDeLEcole, SelecteurEcole } from "./selecteur-ecole";
 
 const changerEcole = vi.fn();
 const toastErreur = vi.fn();
@@ -41,6 +41,28 @@ describe("SelecteurEcole", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: /EFM · École fictive M/ }));
     // Alors la session passe sur cette école
     expect(changerEcole).toHaveBeenCalledWith(2);
+  });
+
+  it("conduit à l'adresse de l'autre école quand elle en a une (décision 0053)", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    try {
+      render(
+        <SelecteurEcole ecole={SJI} autres={[{ ...SJM, adresse: "https://efm.delibera.space" }]} />,
+      );
+      await userEvent.click(screen.getByRole("button", { name: /Changer d’école/ }));
+      await userEvent.click(screen.getByRole("menuitem", { name: /EFM/ }));
+      expect(assign).toHaveBeenCalledWith(adresseDeLEcole("https://efm.delibera.space"));
+      expect(changerEcole).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("met l'accueil de l'école sous le chemin du client web", () => {
+    expect(adresseDeLEcole("https://efm.delibera.space")).toBe(
+      `https://efm.delibera.space${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/`,
+    );
   });
 
   it("signale l'échec du changement", async () => {

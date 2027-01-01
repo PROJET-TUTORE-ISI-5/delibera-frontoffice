@@ -44,16 +44,34 @@ export type OptionsCookie = {
   secure: boolean;
   path: string;
   maxAge: number;
+  /** Domaine partagé (décision 0053 de l'API) ; absent : cookie propre à l'adresse. */
+  domain?: string;
 };
 
-export function optionsCookie(basePath: string, secure: boolean, maxAge: number): OptionsCookie {
-  return { httpOnly: true, sameSite: "strict", secure, path: basePath || "/", maxAge };
+export function optionsCookie(
+  basePath: string,
+  secure: boolean,
+  maxAge: number,
+  domaine?: string,
+): OptionsCookie {
+  const options: OptionsCookie = {
+    httpOnly: true,
+    sameSite: "strict",
+    secure,
+    path: basePath || "/",
+    maxAge,
+  };
+  return domaine ? { ...options, domain: domaine } : options;
 }
 
-/** Cookies à poser pour une session ouverte ou renouvelée. */
+/**
+ * Cookies à poser pour une session ouverte ou renouvelée. Avec `domaine` (décision 0053 de
+ * l'API), le jeton de renouvellement vaut pour toutes les adresses du domaine ; le jeton d'accès,
+ * qui porte une seule école, reste propre à l'adresse.
+ */
 export function cookiesDeSession(
   jetons: JetonsSession,
-  reglages: { basePath: string; secure: boolean; dureeRenouvellement: number },
+  reglages: { basePath: string; secure: boolean; dureeRenouvellement: number; domaine?: string },
 ): Array<{ name: string; value: string; options: OptionsCookie }> {
   const dureeAcces = Math.max(jetons.expireDans - MARGE_EXPIRATION_S, 1);
   // L'API reste seule juge de la fin de session : le cookie ne lui survit jamais.
@@ -70,9 +88,33 @@ export function cookiesDeSession(
     {
       name: COOKIE_RENOUVELLEMENT,
       value: jetons.jetonRenouvellement,
-      options: optionsCookie(reglages.basePath, reglages.secure, dureeRenouvellement),
+      options: optionsCookie(
+        reglages.basePath,
+        reglages.secure,
+        dureeRenouvellement,
+        reglages.domaine,
+      ),
     },
   ];
+}
+
+/**
+ * Cookies qui effacent la session : l'accès et l'étape de cette adresse, et le renouvellement,
+ * avec le même domaine que celui qui l'a posé (un cookie ne s'efface qu'avec ses attributs).
+ */
+export function cookiesEffaces(
+  basePath: string,
+  domaine?: string,
+): Array<{ name: string; value: ""; options: { path: string; maxAge: 0; domain?: string } }> {
+  const path = basePath || "/";
+  return [COOKIE_ACCES, COOKIE_RENOUVELLEMENT, COOKIE_ETAPE].map((name) => ({
+    name,
+    value: "" as const,
+    options:
+      name === COOKIE_RENOUVELLEMENT && domaine
+        ? { path, maxAge: 0 as const, domain: domaine }
+        : { path, maxAge: 0 as const },
+  }));
 }
 
 /** Valide la forme des jetons avant d'en faire des cookies. */
