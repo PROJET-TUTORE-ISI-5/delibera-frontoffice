@@ -33,8 +33,12 @@ FROM node:${NODE_VERSION}-alpine
 ARG DELIBERA_BASE_PATH=/app
 RUN addgroup -S -g 10001 delibera && adduser -S -u 10001 -G delibera -H -s /sbin/nologin delibera
 WORKDIR /application
+# NODE_OPTIONS : « localhost » (HOSTNAME de deploy/compose.prod.yaml) se résout en 127.0.0.1 même
+# si /etc/hosts cite ::1 d'abord (runner GitHub) ; sinon le serveur n'écouterait qu'en IPv6.
+# Un fichier d'environnement qui redéfinit NODE_OPTIONS doit garder cette option (infra).
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
+    NODE_OPTIONS=--dns-result-order=ipv4first \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
     TZ=UTC \
