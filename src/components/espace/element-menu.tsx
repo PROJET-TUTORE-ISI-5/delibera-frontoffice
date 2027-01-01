@@ -15,6 +15,14 @@ export type ModeMenu = "barre" | "tiroir";
 
 const ContexteMenu = createContext<ModeMenu>("barre");
 
+/**
+ * Au survol (ou au toucher) d'un lien du menu, Next.js prépare la page avec ses données, et plus
+ * seulement son squelette : le clic qui suit l'affiche presque aussitôt. Limité au menu : ailleurs
+ * (lignes des tableaux), le simple passage de la souris déclencherait trop d'appels à l'API.
+ * `unstable_dynamicOnHover` existe dans <Link> (Next.js 16.4) sans être encore dans ses types.
+ */
+const PRECHARGER_AU_SURVOL = { unstable_dynamicOnHover: true } as unknown as Record<never, never>;
+
 export function FournisseurModeMenu({
   mode,
   children,
@@ -90,7 +98,7 @@ export function ElementMenu({
           isActive={actif}
           className="barre-reduite:size-10 barre-reduite:justify-center barre-reduite:px-0"
         >
-          <Link href={href} aria-current={actif ? "page" : undefined}>
+          <Link href={href} aria-current={actif ? "page" : undefined} {...PRECHARGER_AU_SURVOL}>
             <Icone aria-hidden />
             <span className="barre-reduite:sr-only">{libelle}</span>
           </Link>

@@ -29,6 +29,12 @@ const nextConfig: NextConfig = {
   // Modèle de rendu de Next.js 16 (docs/decisions/0002-cache-components.md).
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // Une page déjà visitée est réaffichée sans nouvel aller-retour pendant 30 s (retour arrière,
+    // allers-retours dans le menu). Toute Server Function qui modifie des données appelle
+    // revalidatePath ou refresh(), ce qui vide ce cache : pas de donnée périmée après une action.
+    staleTimes: { dynamic: 30 },
+  },
   env: {
     NEXT_PUBLIC_BASE_PATH: basePath,
     NEXT_PUBLIC_DELIBERA_VERSION: version,
