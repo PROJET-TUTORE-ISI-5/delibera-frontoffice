@@ -2926,5 +2926,17 @@
       "comptes": "Accounts",
       "reclamations": "Claims"
     }
+  },
+  "adresseEcole": {
+    "titre": "Choose a school",
+    "introduction": "Your account belongs to several schools. Each has its own address: choose the one to work in.",
+    "ouvrir": "Open",
+    "active": "Last used",
+    "sansAdresse": "Open here",
+    "inconnue": "No active school at this address",
+    "inconnueAide": "Check the address sent by your school, or sign in from the main address.",
+    "adresseGenerale": "Go to the main address",
+    "logo": "{ecole} logo",
+    "ecoleDeLAdresse": "School: {code}"
   }
 }
