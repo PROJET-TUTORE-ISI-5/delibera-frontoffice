@@ -38,6 +38,20 @@ describe("proxy : langue de la page (décision 0019)", () => {
   });
 });
 
+describe("proxy : derrière Nginx en https (décision 0053 de l'API)", () => {
+  it("réécrit vers le serveur Next en http, même si la requête arrive en https", async () => {
+    const reponse = await proxy(
+      new NextRequest(new URL("/app/connexion", "https://efi.delibera.space"), {
+        headers: { "x-forwarded-proto": "https" },
+        nextConfig: { basePath: "/app" },
+      }),
+    );
+    const cible = new URL(reponse.headers.get("x-middleware-rewrite") ?? "");
+    expect(cible.protocol).toBe("http:");
+    expect(cible.pathname).toBe("/app/fr/connexion");
+  });
+});
+
 describe("proxy : seconde passe sur la requête réécrite", () => {
   it("laisse passer /fr/connexion sans session, sans renvoyer vers la connexion", async () => {
     // En production, le proxy revoit la requête réécrite vers /{langue}/… (test de fumée de la CI)
