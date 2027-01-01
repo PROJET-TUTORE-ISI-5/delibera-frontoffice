@@ -39,12 +39,12 @@ describe("ChampLogo", () => {
   it("affiche le refus et garde le logo actuel", async () => {
     deposerLogo.mockResolvedValue({
       ok: false,
-      message: "Le logo doit être carré (viewBox 0 0 20 10).",
+      message: "Le logo fait 1 Mo au plus.",
     });
     render(<ChampLogo id="logo" logo sigle="ECO" />);
     await userEvent.upload(entree(), fichier());
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Le logo doit être carré (viewBox 0 0 20 10). Le logo actuel reste en place.",
+      "Le logo fait 1 Mo au plus. Le logo actuel reste en place.",
     );
     expect(screen.getByRole("img", { name: "Logo de ECO" })).toHaveAttribute(
       "src",
