@@ -237,11 +237,47 @@ function poursuivre(request: NextRequest, enTetes?: Headers) {
   const url = request.nextUrl.clone();
   const chemin = url.pathname;
   url.pathname = chemin === "/" ? `/${langue}` : `/${langue}${chemin}`;
-  // Derrière Nginx en https (X-Forwarded-Proto: https), nextUrl est en https, mais le serveur Next
-  // ne parle que http : une réécriture en https échoue (EPROTO, « wrong version number »). Le
-  // protocole de la cible interne est donc toujours http ; les en-têtes X-Forwarded-* restent.
-  url.protocol = "http:";
-  return NextResponse.rewrite(url, enTetes ? { request: { headers: enTetes } } : undefined);
+  return NextResponse.rewrite(
+    cibleInterne(request, url.href),
+    enTetes ? { request: { headers: enTetes } } : undefined,
+  );
+}
+
+/**
+ * Cible d'une réécriture, sur l'origine exacte que le serveur Next se donne pour la requête
+ * (`<protocole>://<HOSTNAME>:<PORT>`, le protocole suivant X-Forwarded-Proto).
+ *
+ * Next ne traite la réécriture comme interne que si ces origines sont égales. Sinon, il relaie la
+ * requête vers lui-même comme vers un site externe, et il omet l'en-tête `x-nextjs-rewritten-path`.
+ * Le routeur du navigateur prend alors le premier segment de l'URL visible pour la langue
+ * (`[locale]` = « audit », puis « statistiques »…), et toute la coquille est recréée à chaque clic.
+ *
+ * Derrière Nginx, le protocole de nextUrl suit X-Forwarded-Proto (https). La cible est donc
+ * reconstruite sur HOSTNAME et PORT, que le serveur autonome utilise aussi.
+ *
+ * Next normalise une adresse de boucle locale (127.x, ::1) en « localhost » dans la cible, mais pas
+ * dans sa propre origine : avec HOSTNAME=127.0.0.1, les deux ne sont jamais égales, et une cible en
+ * https serait relayée vers un serveur qui ne parle que http (EPROTO, erreur 500). D'où
+ * HOSTNAME=localhost dans deploy/compose.prod.yaml. Dans ce cas, comme sans HOSTNAME/PORT ou hors
+ * production, la cible reste en http, sur l'hôte de nextUrl : c'est l'ancien comportement, qui
+ * fonctionne mais recrée la coquille à chaque navigation.
+ */
+export function cibleInterne(
+  request: NextRequest,
+  href: string,
+  env: { NODE_ENV?: string; HOSTNAME?: string; PORT?: string } = process.env,
+): URL {
+  const cible = new URL(href);
+  const https = request.headers.get("x-forwarded-proto")?.includes("https") ?? false;
+  const bouclage = /^(127\.|::1$|\[::1\]$)/.test(env.HOSTNAME ?? "");
+  if (env.NODE_ENV === "production" && env.HOSTNAME && env.PORT && !bouclage) {
+    cible.protocol = https ? "https:" : "http:";
+    cible.hostname = env.HOSTNAME.includes(":") ? `[${env.HOSTNAME}]` : env.HOSTNAME;
+    cible.port = env.PORT;
+  } else {
+    cible.protocol = "http:";
+  }
+  return cible;
 }
 
 function rediriger(request: NextRequest, vers: string, suite?: string) {
