@@ -69,16 +69,26 @@ describe("DialogueNouvelleEcole", () => {
     expect(onCreee).toHaveBeenCalledWith(9);
   });
 
-  it("refuse dès le choix un logo qui n'est pas carré", async () => {
+  it("refuse dès le choix un fichier qui n'est pas une image reconnue", async () => {
     render(<DialogueNouvelleEcole onFermer={() => {}} />);
-    const fichier = png(64);
-    const octets = new Uint8Array(await fichier.arrayBuffer());
+    await userEvent.upload(
+      document.querySelector('input[type="file"]') as HTMLInputElement,
+      new File(["GIF89a"], "logo.png", { type: "image/png" }),
+    );
+    expect(
+      await screen.findByText(/Le logo doit être un fichier PNG, JPEG ou SVG valide/),
+    ).toBeInTheDocument();
+  });
+
+  it("accepte un logo qui n'est pas carré", async () => {
+    render(<DialogueNouvelleEcole onFermer={() => {}} />);
+    const octets = new Uint8Array(await png(64).arrayBuffer());
     new DataView(octets.buffer).setUint32(20, 32);
     await userEvent.upload(
       document.querySelector('input[type="file"]') as HTMLInputElement,
-      new File([octets], "large.png", { type: "image/png" }),
+      new File([octets], "bandeau.png", { type: "image/png" }),
     );
-    expect(await screen.findByText(/Le logo doit être carré/)).toBeInTheDocument();
+    expect(screen.queryByText(/Le logo doit être/)).not.toBeInTheDocument();
   });
 
   it("met le code en majuscules et propose Africa/Douala par défaut", async () => {

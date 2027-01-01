@@ -1709,7 +1709,7 @@
   },
   "ecoles": {
     "ecrans": {
-      "pngOuSvgCarre": "Square PNG or SVG, 1 MB at most.",
+      "pngOuSvgCarre": "PNG, JPEG or SVG, 1 MB at most. Any proportions; reduced to 512 px if needed.",
       "retirer": "Remove",
       "retirerLogo": "Remove the logo?",
       "annuler": "Cancel",
@@ -1866,7 +1866,7 @@
         }
       },
       "ecoleCreeeActive": "The school is created active; its administrator receives an activation link.",
-      "hintLogoCreation": "Optional. Square PNG or SVG, 1 MB at most; uploaded after creation.",
+      "hintLogoCreation": "Optional. PNG, JPEG or SVG, 1 MB at most, any proportions; uploaded after creation.",
       "lienActivationEnvoye": "The activation link is sent there; it is used as the sign-in identifier.",
       "suspensionDetail": "Its accounts will no longer be able to sign in and their open sessions will be closed at once. Its data is kept; you can reactivate it.",
       "comptesBloques": "{n, plural, one {Its account can no longer sign in} other {Its # accounts can no longer sign in}}; its data is kept.",
@@ -1964,9 +1964,8 @@
       "administrateurIntrouvable": "This person is no longer an administrator of the school. Reload the page."
     },
     "logo": {
-      "logoDoitEtreFichier": "The logo must be a valid PNG or SVG file.",
-      "logoFait1Mo": "The logo is 1 MB at most.",
-      "logoDoitEtreCarre": "The logo must be square (width equal to height)."
+      "logoDoitEtreFichier": "The logo must be a valid PNG, JPEG or SVG file.",
+      "logoFait1Mo": "The logo is 1 MB at most."
     },
     "pages": {
       "titres": {

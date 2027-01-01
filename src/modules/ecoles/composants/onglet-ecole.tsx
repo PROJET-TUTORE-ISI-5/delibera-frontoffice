@@ -233,7 +233,8 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
                         logo
                         sigle={sigleApercu}
                         version={logo.version}
-                        className="size-6 border-0"
+                        taille={6}
+                        className="border-0"
                       />
                     ) : null}
                     <span className="truncate">{nomApercu}</span>
@@ -244,7 +245,7 @@ export function OngletEcole({ ecole }: { ecole: EcoleCouranteReponse }) {
                     logo={logo.present}
                     sigle={sigleApercu}
                     version={logo.version}
-                    className="size-10"
+                    taille={10}
                   />
                   <span className="text-sm font-semibold text-fg-primary">{nomApercu}</span>
                   <span className="text-xs text-fg-tertiary">{t("procesVerbalDeliberation")}</span>

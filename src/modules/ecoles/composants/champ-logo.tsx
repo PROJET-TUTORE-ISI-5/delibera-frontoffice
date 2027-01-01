@@ -24,18 +24,31 @@ import { cn } from "@/lib/utils";
 
 import { deposerLogo, retirerLogo, urlLogo } from "../logo";
 
+/**
+ * Taille de l'aperçu : le logo a une hauteur fixe et une largeur selon ses proportions (jusqu'à
+ * trois fois la hauteur, décision 0052 de l'API) ; le sigle de repli reste carré.
+ */
+const TAILLES = {
+  6: { image: "h-6 max-w-18", sigle: "size-6" },
+  8: { image: "h-8 max-w-24", sigle: "size-8" },
+  10: { image: "h-10 max-w-30", sigle: "size-10" },
+  12: { image: "h-12 max-w-36", sigle: "size-12" },
+} as const;
+
 /** Logo déposé, ou le sigle sur fond de couleur (repli de la maquette). */
 export function ApercuLogo({
   logo,
   sigle,
   ecoleId,
   version,
+  taille = 12,
   className,
 }: {
   logo: boolean;
   sigle: string;
   ecoleId?: number;
   version?: number;
+  taille?: keyof typeof TAILLES;
   className?: string;
 }) {
   const t = useTranslations("ecoles.ecrans");
@@ -46,7 +59,8 @@ export function ApercuLogo({
         src={urlLogo(ecoleId, version)}
         alt={t("logo2", { sigle })}
         className={cn(
-          "size-12 shrink-0 rounded-(--radius-row) border border-border-subtle bg-white object-contain",
+          "w-auto shrink-0 rounded-(--radius-row) border border-border-subtle bg-white object-contain",
+          TAILLES[taille].image,
           className,
         )}
       />
@@ -55,7 +69,8 @@ export function ApercuLogo({
   return (
     <span
       className={cn(
-        "flex size-12 shrink-0 items-center justify-center rounded-(--radius-row) bg-brand-blue text-xs font-semibold text-white",
+        "flex shrink-0 items-center justify-center rounded-(--radius-row) bg-brand-blue text-xs font-semibold text-white",
+        TAILLES[taille].sigle,
         className,
       )}
       aria-hidden
@@ -155,7 +170,7 @@ export function ChampLogo({
       </div>
       <FileField
         id={id}
-        accept=".png,.svg"
+        accept=".png,.jpg,.jpeg,.svg"
         maxSizeMb={1}
         value={[]}
         onChange={deposer}

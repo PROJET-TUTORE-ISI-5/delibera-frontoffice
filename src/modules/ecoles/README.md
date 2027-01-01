@@ -53,10 +53,10 @@ Design system installé pour ces écrans : `ToggleGroup` (et `Toggle`), `FileFie
 - `schemas.test.ts` : contraintes de création, de suspension, de modification et des réglages ; `champsModifies`.
 - `libelles.test.ts` : filtre, comptes, actions de l'historique, dernière suspension, mois et période, volume, part, synthèse du tableau de bord, classement par comptes, lignes du graphique.
 - `actions.test.ts` : corps envoyés et codes d'erreur de l'API pour la création, la suspension, la réactivation, la modification (seuls les champs transmis, revalidations) et les réglages (`/ecoles/courante`, sans identifiant d'école).
-- `composants/dialogue-nouvelle-ecole.test.tsx` : étape 2 seulement après une étape 1 valide, retour à l'étape 1 sur un code pris, logo déposé après la création, logo non carré refusé dès le choix.
+- `composants/dialogue-nouvelle-ecole.test.tsx` : étape 2 seulement après une étape 1 valide, retour à l'étape 1 sur un code pris, logo déposé après la création, fichier non reconnu refusé dès le choix, logo non carré accepté.
 - `composants/champ-logo.test.tsx` : dépôt dès le choix puis logo affiché (adresse rechargée), refus affiché avec l'ancien logo gardé, retrait confirmé.
-- `logo-controle.test.ts` : PNG et SVG carrés acceptés ; non carré, trop gros, autre format, DTD refusés.
-- `fictif-logo.test.ts` : dépôt, lecture (type, politique stricte), retrait journalisé, refus non carré, 404, routes laissées au relais.
+- `logo-controle.test.ts` : PNG, JPEG et SVG de toutes proportions acceptés ; trop gros (plus de 8 192 px de côté ou 1 Mo), SVG sans dimensions, autre format, DTD refusés.
+- `fictif-logo.test.ts` : dépôt, lecture (type, politique stricte), retrait journalisé, logo non carré accepté, SVG sans dimensions refusé, 404, routes laissées au relais.
 - `composants/ecran-ecoles.test.tsx` : colonne « Comptes », filtre, motif obligatoire, réactivation seule pour une école suspendue.
 - `composants/tableau-de-bord-plateforme.test.tsx` : chiffres par statut, rappel « Aucune donnée académique », tableau des connexions pour les lecteurs d'écran, classement par comptes et lien vers la fiche, état vide.
 - `composants/fiche-ecole.test.tsx` : bandeau de suspension (date, motif), Réactiver ou Suspendre selon le statut, modification limitée aux champs changés, refus de l'API sous le nom.
