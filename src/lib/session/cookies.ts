@@ -10,6 +10,11 @@
 export const COOKIE_ACCES = "delibera_acces";
 export const COOKIE_RENOUVELLEMENT = "delibera_renouvellement";
 /**
+ * Jeton de renouvellement sur la console de la plateforme (décision 0054 de l'API) : autre nom, et
+ * propre à son adresse, pour ne jamais croiser la session partagée des écoles.
+ */
+export const COOKIE_CONSOLE_RENOUVELLEMENT = "delibera_console_renouvellement";
+/**
  * Étape de connexion en cours (code TOTP, changement de mot de passe, enrôlement) : jeton d'étape
  * remis par l'API, valable 5 min, et identité de la personne dont le mot de passe a été vérifié.
  */
@@ -71,7 +76,14 @@ export function optionsCookie(
  */
 export function cookiesDeSession(
   jetons: JetonsSession,
-  reglages: { basePath: string; secure: boolean; dureeRenouvellement: number; domaine?: string },
+  reglages: {
+    basePath: string;
+    secure: boolean;
+    dureeRenouvellement: number;
+    domaine?: string;
+    /** Nom du cookie de renouvellement (décision 0054 : autre nom sur la console). */
+    nomRenouvellement?: string;
+  },
 ): Array<{ name: string; value: string; options: OptionsCookie }> {
   const dureeAcces = Math.max(jetons.expireDans - MARGE_EXPIRATION_S, 1);
   // L'API reste seule juge de la fin de session : le cookie ne lui survit jamais.
@@ -86,7 +98,7 @@ export function cookiesDeSession(
       options: optionsCookie(reglages.basePath, reglages.secure, dureeAcces),
     },
     {
-      name: COOKIE_RENOUVELLEMENT,
+      name: reglages.nomRenouvellement ?? COOKIE_RENOUVELLEMENT,
       value: jetons.jetonRenouvellement,
       options: optionsCookie(
         reglages.basePath,
@@ -105,13 +117,14 @@ export function cookiesDeSession(
 export function cookiesEffaces(
   basePath: string,
   domaine?: string,
+  nomRenouvellement: string = COOKIE_RENOUVELLEMENT,
 ): Array<{ name: string; value: ""; options: { path: string; maxAge: 0; domain?: string } }> {
   const path = basePath || "/";
-  return [COOKIE_ACCES, COOKIE_RENOUVELLEMENT, COOKIE_ETAPE].map((name) => ({
+  return [COOKIE_ACCES, nomRenouvellement, COOKIE_ETAPE].map((name) => ({
     name,
     value: "" as const,
     options:
-      name === COOKIE_RENOUVELLEMENT && domaine
+      name === nomRenouvellement && domaine
         ? { path, maxAge: 0 as const, domain: domaine }
         : { path, maxAge: 0 as const },
   }));

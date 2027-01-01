@@ -18,9 +18,9 @@ import { oublierEcoles } from "@/lib/session/ecole-hote";
 import { proxy } from "./proxy";
 
 /** Page du client demandée sur une adresse de delibera.space, derrière Nginx en https. */
-function requete(hote: string, chemin: string) {
+function requete(hote: string, chemin: string, cookie?: string) {
   return new NextRequest(new URL(`/app${chemin}`, `https://${hote}`), {
-    headers: { host: hote, "x-forwarded-proto": "https" },
+    headers: { host: hote, "x-forwarded-proto": "https", ...(cookie ? { cookie } : {}) },
     nextConfig: { basePath: "/app" },
   });
 }
@@ -57,5 +57,41 @@ describe("proxy : adresse sans école active (décision 0053 de l'API)", () => {
     expect(ecole.headers.get("location")).toBeNull();
     const generale = await proxy(requete("delibera.space", "/connexion"));
     expect(generale.headers.get("location")).toBeNull();
+  });
+
+  it("sert la console : un visiteur va à la connexion, la session des écoles est ignorée", async () => {
+    const appel = vi.fn();
+    globalThis.fetch = appel as unknown as typeof fetch;
+    const visiteur = await proxy(
+      requete("admin.delibera.space", "/", "delibera_renouvellement=session-ecole"),
+    );
+    expect(visiteur.status).toBe(307);
+    expect(visiteur.headers.get("location")).toMatch(
+      /^https:\/\/admin\.delibera\.space\/app\/connexion\/?$/,
+    );
+    // Ni vitrine ni renouvellement : le cookie partagé des écoles n'est pas celui de la console
+    expect(appel).not.toHaveBeenCalled();
+    const connexion = await proxy(requete("admin.delibera.space", "/connexion"));
+    expect(connexion.headers.get("location")).toBeNull();
+  });
+
+  it("renouvelle la session de la console avec son propre cookie, sans domaine", async () => {
+    globalThis.fetch = vi.fn(async () =>
+      Response.json(
+        { jetonAcces: "acces-2", expireDans: 900 },
+        {
+          headers: {
+            "set-cookie": "delibera_renouvellement=r-2; Path=/api/v1/auth; Max-Age=43200; HttpOnly",
+          },
+        },
+      ),
+    ) as unknown as typeof fetch;
+    const reponse = await proxy(
+      requete("admin.delibera.space", "/ecoles", "delibera_console_renouvellement=r-1"),
+    );
+    const poses = reponse.headers.getSetCookie().join("\n");
+    expect(poses).toContain("delibera_console_renouvellement=r-2");
+    expect(poses).not.toMatch(/Domain=/i);
+    expect(poses).not.toMatch(/(^|\n)delibera_renouvellement=/);
   });
 });

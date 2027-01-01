@@ -14,6 +14,8 @@
  * l'utilisent.
  */
 
+import { COOKIE_CONSOLE_RENOUVELLEMENT, COOKIE_RENOUVELLEMENT } from "./cookies";
+
 /** Premiers libellés réservés aux adresses de la plateforme (décision 0053 de l'API). */
 export const SOUS_DOMAINES_RESERVES: readonly string[] = [
   "www",
@@ -98,9 +100,38 @@ export async function adresseSansEcole(
   delaiMs: number,
 ): Promise<boolean> {
   if (!hote || !domaine || !hote.endsWith(`.${domaine}`)) return false;
+  if (estAdresseConsole(hote, domaine)) return false;
   const code = codeEcoleDeLHote(hote, domaine);
   if (!code) return true;
   return (await ecoleActive(apiUrl, code, delaiMs)) === false;
+}
+
+/** Premier libellé de la console de la plateforme (décision 0054 de l'API). */
+export const SOUS_DOMAINE_CONSOLE = "admin";
+
+/** `admin.<domaine>` : la console, où seuls les comptes de la plateforme se connectent. */
+export function estAdresseConsole(hote: string | undefined, domaine: string | undefined): boolean {
+  return !!hote && !!domaine && hote === `${SOUS_DOMAINE_CONSOLE}.${domaine}`;
+}
+
+/** Adresse de la console de la plateforme. */
+export function adresseConsole(protocole: string, domaine: string, basePath: string): string {
+  return `${protocole.replace(/:$/, "")}://${SOUS_DOMAINE_CONSOLE}.${domaine}${basePath}/`;
+}
+
+/**
+ * Portée des cookies de session selon l'adresse : sur la console (décision 0054 de l'API), un
+ * cookie de renouvellement à part, propre à son adresse ; ailleurs, le cookie partagé sur le
+ * domaine (décision 0053).
+ */
+export function porteeCookies(
+  hote: string | undefined,
+  domaine: string | undefined,
+): { domaine: string | undefined; renouvellement: string } {
+  if (estAdresseConsole(hote, domaine)) {
+    return { domaine: undefined, renouvellement: COOKIE_CONSOLE_RENOUVELLEMENT };
+  }
+  return { domaine: domaineDesCookies(hote, domaine), renouvellement: COOKIE_RENOUVELLEMENT };
 }
 
 /** Domaine des cookies partagés : le domaine configuré, si la requête y arrive ; sinon rien. */

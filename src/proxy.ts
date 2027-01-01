@@ -11,7 +11,6 @@ import {
 } from "@/lib/routes";
 import {
   COOKIE_ACCES,
-  COOKIE_RENOUVELLEMENT,
   cookiesDeSession,
   cookiesEffaces,
   remplacerCookies,
@@ -21,7 +20,8 @@ import {
   adresseSansEcole,
   alignerSurEcole,
   codeEcoleDeLHote,
-  domaineDesCookies,
+  estAdresseConsole,
+  porteeCookies,
   hoteDeLaRequete,
 } from "@/lib/session/ecole-hote";
 import {
@@ -69,8 +69,9 @@ export async function proxy(request: NextRequest) {
 
   if (estRouteEtudiant(chemin)) return gardeEtudiant(request, chemin);
 
+  const portee = porteeCookies(hoteDeLaRequete(request.headers, request.nextUrl), reglages.domaine);
   const acces = request.cookies.get(COOKIE_ACCES)?.value;
-  const renouvellement = request.cookies.get(COOKIE_RENOUVELLEMENT)?.value;
+  const renouvellement = request.cookies.get(portee.renouvellement)?.value;
 
   if (acces) {
     if (estRouteVisiteur(chemin)) return rediriger(request, ROUTES.accueil);
@@ -113,7 +114,8 @@ export async function proxy(request: NextRequest) {
         basePath: reglages.basePath,
         secure: reglages.cookiesSecurises,
         dureeRenouvellement: reglages.dureeRenouvellement,
-        domaine: domaineDesCookies(hote, reglages.domaine),
+        domaine: portee.domaine,
+        nomRenouvellement: portee.renouvellement,
       });
       if (refus) {
         // Pas d'accès à l'école de cette adresse : la session reste, l'accueil général y conduit.
@@ -127,7 +129,7 @@ export async function proxy(request: NextRequest) {
         );
         // Seul le renouvellement, partagé, est gardé : l'accès porte une autre école.
         for (const c of nouveaux) {
-          if (c.name === COOKIE_RENOUVELLEMENT) reponse.cookies.set(c.name, c.value, c.options);
+          if (c.name === portee.renouvellement) reponse.cookies.set(c.name, c.value, c.options);
         }
         return reponse;
       }
@@ -155,9 +157,14 @@ export async function proxy(request: NextRequest) {
   }
 
   const suite = `${chemin}${request.nextUrl.search}`;
+  // Sur la console (décision 0054 de l'API), pas de page d'accueil publique : la connexion.
+  const surConsole = estAdresseConsole(
+    hoteDeLaRequete(request.headers, request.nextUrl),
+    reglages.domaine,
+  );
   const reponse =
     chemin === ROUTES.accueil
-      ? rediriger(request, ROUTES.bienvenue)
+      ? rediriger(request, surConsole ? ROUTES.connexion : ROUTES.bienvenue)
       : rediriger(request, ROUTES.connexion, suite);
   if (renouvellement) effacerSession(reponse, request);
   return reponse;
@@ -246,12 +253,9 @@ function rediriger(request: NextRequest, vers: string, suite?: string) {
 }
 
 function effacerSession(reponse: NextResponse, request: NextRequest) {
-  const domaine = domaineDesCookies(
-    hoteDeLaRequete(request.headers, request.nextUrl),
-    reglages.domaine,
-  );
-  for (const c of cookiesEffaces(reglages.basePath, domaine)) {
-    if (c.name === COOKIE_ACCES || c.name === COOKIE_RENOUVELLEMENT) {
+  const portee = porteeCookies(hoteDeLaRequete(request.headers, request.nextUrl), reglages.domaine);
+  for (const c of cookiesEffaces(reglages.basePath, portee.domaine, portee.renouvellement)) {
+    if (c.name === COOKIE_ACCES || c.name === portee.renouvellement) {
       reponse.cookies.set(c.name, c.value, c.options);
     }
   }
