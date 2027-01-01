@@ -4,6 +4,8 @@ import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { valeurParametre } from "@/lib/routes";
+import { adresseCourante } from "@/lib/session/serveur";
+import { BandeauVitrine } from "@/modules/ecoles/composants/bandeau-vitrine";
 import { EcranConnexionEtudiant } from "@/modules/portail/etudiant/composants/ecrans-acces";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,6 +25,10 @@ export default function PageConnexionEtudiant({
 async function Connexion({
   searchParams,
 }: Pick<PageProps<"/[locale]/etudiant/connexion">, "searchParams">) {
-  const { suite } = await searchParams;
-  return <EcranConnexionEtudiant suite={valeurParametre(suite)} />;
+  const [{ suite }, { codeEcole }] = await Promise.all([searchParams, adresseCourante()]);
+  return (
+    <BandeauVitrine>
+      <EcranConnexionEtudiant suite={valeurParametre(suite)} codeEcole={codeEcole} />
+    </BandeauVitrine>
+  );
 }

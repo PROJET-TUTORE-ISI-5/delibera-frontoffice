@@ -4,6 +4,9 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
 import { lireTexte } from "@/i18n/serveur";
+import { config } from "@/lib/config";
+import { adresseCourante } from "@/lib/session/serveur";
+import { cibleDepuisAdresseGenerale } from "@/modules/securite/adresse-generale";
 import { AppShell, Topbar } from "@/components/ui/app-shell";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { Separator } from "@/components/ui/separator";
@@ -107,6 +110,9 @@ export function CoquilleEspace({ children }: { children: React.ReactNode }) {
       <Suspense fallback={null}>
         <GardeMotDePasse />
       </Suspense>
+      <Suspense fallback={null}>
+        <GardeAdresse />
+      </Suspense>
       {children}
     </AppShell>
   );
@@ -116,6 +122,19 @@ export function CoquilleEspace({ children }: { children: React.ReactNode }) {
 async function GardeMotDePasse() {
   const moi = await lireMoi();
   if (moi.doitChangerMotDePasse) redirect(ROUTES.changerMotDePasse);
+  return null;
+}
+
+/**
+ * Adresse générale (décision 0053 de l'API) : un compte d'école travaille à l'adresse de son école ;
+ * seule la plateforme reste ici. Sans domaine configuré (accès par l'IP), rien ne change.
+ */
+async function GardeAdresse() {
+  if (!config.domaine) return null;
+  const adresse = await adresseCourante();
+  if (adresse.codeEcole || adresse.hote !== config.domaine) return null;
+  const cible = cibleDepuisAdresseGenerale(await lireMoi(), config.basePath);
+  if (cible) redirect(cible);
   return null;
 }
 
