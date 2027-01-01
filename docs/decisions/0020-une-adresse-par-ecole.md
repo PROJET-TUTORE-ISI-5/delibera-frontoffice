@@ -25,6 +25,8 @@ Chaque école a sa propre adresse, `<code>.delibera.space`. L'adresse générale
 7. **Adresse générale** : un compte d'école connecté sur `delibera.space` est conduit à l'adresse de son école, ou à « Choisir une école » (`/mon-compte/ecoles`) s'il en a plusieurs avec une adresse. Seule la plateforme travaille à l'adresse générale. Voir `cibleDepuisAdresseGenerale`.
 8. **Pages de connexion d'une école** : elles montrent sa vitrine (logo, nom, sigle), lue sans jeton par `GET /vitrine/ecoles/{code}`. Pour un code inconnu ou une école suspendue, un message conduit à l'adresse générale et remplace le formulaire. La connexion et l'activation étudiant y ont le code de l'école déjà rempli.
 
+9. **Adresse sans école active** : `<nom>.<domaine>` renvoie toute page vers l'adresse générale (`https://<domaine>/app/`). C'est le cas d'un nom qui ne peut pas être un code (« n_importe_quoi »), d'un nom réservé servi par le client (`app`, `admin`, `mail`) ou d'un code inconnu ou suspendu. L'existence est lue dans la vitrine de l'API et gardée en mémoire 5 min (école active) ou 1 min (code inconnu). Si l'API ne répond pas, la page passe. Choix de l'utilisateur du 01/01/2027.
+
 ## Conséquences
 
 - Il faut mettre `DELIBERA_DOMAINE` et `DELIBERA_COOKIES_SECURISES=true` sur l'instance, avec le https et les blocs Nginx par nom d'hôte (lot infrastructure).
