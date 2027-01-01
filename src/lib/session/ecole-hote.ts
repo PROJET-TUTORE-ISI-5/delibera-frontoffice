@@ -44,6 +44,65 @@ export function codeEcoleDeLHote(
   return libelle.toUpperCase();
 }
 
+/**
+ * École active d'un code, d'après la vitrine publique de l'API (GET /vitrine/ecoles/{code}) :
+ * `true` ou `false` ; `undefined` si l'API ne répond pas (on laisse alors passer). Les réponses
+ * sont gardées en mémoire un moment : la garde de navigation appelle ceci à chaque page.
+ */
+const CACHE_ECOLES = new Map<string, { active: boolean; expire: number }>();
+const DUREE_ACTIVE_MS = 5 * 60_000;
+const DUREE_INCONNUE_MS = 60_000;
+
+export async function ecoleActive(
+  apiUrl: string,
+  code: string,
+  delaiMs: number,
+  maintenant: number = Date.now(),
+): Promise<boolean | undefined> {
+  const memo = CACHE_ECOLES.get(code);
+  if (memo && memo.expire > maintenant) return memo.active;
+  let active: boolean;
+  try {
+    const reponse = await fetch(`${apiUrl}/api/v1/vitrine/ecoles/${encodeURIComponent(code)}`, {
+      headers: { accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(delaiMs),
+    });
+    if (reponse.ok) active = true;
+    else if (reponse.status === 404) active = false;
+    else return undefined;
+  } catch {
+    return undefined;
+  }
+  CACHE_ECOLES.set(code, {
+    active,
+    expire: maintenant + (active ? DUREE_ACTIVE_MS : DUREE_INCONNUE_MS),
+  });
+  return active;
+}
+
+/** Vide la mémoire des écoles (tests). */
+export function oublierEcoles() {
+  CACHE_ECOLES.clear();
+}
+
+/**
+ * Adresse `<nom>.<domaine>` sans école active derrière : nom qui ne peut pas être un code
+ * (« n_importe_quoi »), nom réservé servi par le client (app, admin, mail), ou code inconnu ou
+ * suspendu. La garde de navigation renvoie alors vers l'adresse générale.
+ */
+export async function adresseSansEcole(
+  hote: string | undefined,
+  domaine: string | undefined,
+  apiUrl: string,
+  delaiMs: number,
+): Promise<boolean> {
+  if (!hote || !domaine || !hote.endsWith(`.${domaine}`)) return false;
+  const code = codeEcoleDeLHote(hote, domaine);
+  if (!code) return true;
+  return (await ecoleActive(apiUrl, code, delaiMs)) === false;
+}
+
 /** Domaine des cookies partagés : le domaine configuré, si la requête y arrive ; sinon rien. */
 export function domaineDesCookies(
   hote: string | undefined,

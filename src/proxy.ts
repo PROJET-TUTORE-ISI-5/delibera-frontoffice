@@ -18,6 +18,7 @@ import {
 } from "@/lib/session/cookies";
 import {
   adresseGenerale,
+  adresseSansEcole,
   alignerSurEcole,
   codeEcoleDeLHote,
   domaineDesCookies,
@@ -42,7 +43,9 @@ import { renouvelerJetons } from "@/lib/session/renouvellement";
  *  - toute page rendue est réécrite en interne vers /{langue}/… (décision 0019) : la langue vient
  *    du cookie DELIBERA_LANGUE, sinon de l'en-tête Accept-Language, sinon c'est le français ;
  *  - sur l'adresse d'une école (décision 0053 de l'API), le jeton renouvelé est aligné sur cette
- *    école ; un compte qui n'y a pas accès est conduit à l'accueil général.
+ *    école ; un compte qui n'y a pas accès est conduit à l'accueil général ;
+ *  - une adresse `<nom>.<domaine>` sans école active (nom invalide, code inconnu ou suspendu)
+ *    renvoie vers l'adresse générale, quelle que soit la page.
  *
  * Ce n'est qu'un confort de navigation : l'API vérifie chaque requête (algorithme A8). Les appels
  * du navigateur passent par le relais src/app/api/[...chemin]/route.ts, exclu d'ici, qui gère sa
@@ -53,6 +56,17 @@ export async function proxy(request: NextRequest) {
   const publique = estRoutePublique(chemin);
 
   if (reglages.sessionFictive) return poursuivre(request);
+
+  if (reglages.domaine) {
+    const hote = hoteDeLaRequete(request.headers, request.nextUrl);
+    if (await adresseSansEcole(hote, reglages.domaine, reglages.apiUrl, reglages.delaiApi)) {
+      const protocole = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+      return NextResponse.redirect(
+        adresseGenerale(protocole || request.nextUrl.protocol, reglages.domaine, reglages.basePath),
+      );
+    }
+  }
+
   if (estRouteEtudiant(chemin)) return gardeEtudiant(request, chemin);
 
   const acces = request.cookies.get(COOKIE_ACCES)?.value;

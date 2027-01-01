@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   adresseGenerale,
+  adresseSansEcole,
   alignerSurEcole,
+  ecoleActive,
+  oublierEcoles,
   codeEcoleDeLHote,
   domaineDesCookies,
   hoteDeLaRequete,
@@ -94,5 +97,78 @@ describe("alignement de la session sur l'école de l'adresse", () => {
       throw new Error("injoignable");
     }) as unknown as typeof fetch;
     expect((await alignerSurEcole("http://api", "j", "SJI", 1000)).statut).toBe("inchange");
+  });
+});
+
+describe("adresse sans école active : renvoi vers l'adresse générale", () => {
+  const original = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = original;
+    oublierEcoles();
+  });
+
+  function vitrine(statuts: Record<string, number>) {
+    const appels: string[] = [];
+    globalThis.fetch = vi.fn(async (url: string) => {
+      appels.push(url);
+      const code = url.split("/").pop() ?? "";
+      const statut = statuts[code] ?? 404;
+      return statut === 200 ? Response.json({ code }) : new Response(null, { status: statut });
+    }) as unknown as typeof fetch;
+    return appels;
+  }
+
+  it("renvoie un nom impossible ou réservé sans interroger l'API", async () => {
+    const appels = vitrine({});
+    for (const nom of ["n_importe_quoi", "app", "admin", "mail", "a.b"]) {
+      expect(
+        await adresseSansEcole(`${nom}.delibera.space`, "delibera.space", "http://api", 1000),
+      ).toBe(true);
+    }
+    expect(appels).toHaveLength(0);
+  });
+
+  it("renvoie un code inconnu ou suspendu, garde une école active", async () => {
+    vitrine({ SJI: 200 });
+    expect(await adresseSansEcole("xyz.delibera.space", "delibera.space", "http://api", 1000)).toBe(
+      true,
+    );
+    expect(await adresseSansEcole("sji.delibera.space", "delibera.space", "http://api", 1000)).toBe(
+      false,
+    );
+  });
+
+  it("laisse l'adresse générale, l'IP et un site sans domaine", async () => {
+    const appels = vitrine({});
+    expect(await adresseSansEcole("delibera.space", "delibera.space", "http://api", 1000)).toBe(
+      false,
+    );
+    expect(await adresseSansEcole("15.188.107.127", "delibera.space", "http://api", 1000)).toBe(
+      false,
+    );
+    expect(await adresseSansEcole("xyz.delibera.space", "", "http://api", 1000)).toBe(false);
+    expect(appels).toHaveLength(0);
+  });
+
+  it("laisse passer si l'API ne répond pas, sans garder ce résultat", async () => {
+    vitrine({ SJI: 503 });
+    expect(await adresseSansEcole("sji.delibera.space", "delibera.space", "http://api", 1000)).toBe(
+      false,
+    );
+    vitrine({ SJI: 200 });
+    expect(await ecoleActive("http://api", "SJI", 1000)).toBe(true);
+  });
+
+  it("garde la réponse en mémoire : 5 min pour une école active, 1 min pour un code inconnu", async () => {
+    const appels = vitrine({ SJI: 200 });
+    const t0 = 1_000_000;
+    await ecoleActive("http://api", "SJI", 1000, t0);
+    await ecoleActive("http://api", "SJI", 1000, t0 + 4 * 60_000);
+    expect(appels).toHaveLength(1);
+    await ecoleActive("http://api", "SJI", 1000, t0 + 6 * 60_000);
+    expect(appels).toHaveLength(2);
+    await ecoleActive("http://api", "XYZ", 1000, t0);
+    await ecoleActive("http://api", "XYZ", 1000, t0 + 61_000);
+    expect(appels).toHaveLength(4);
   });
 });
