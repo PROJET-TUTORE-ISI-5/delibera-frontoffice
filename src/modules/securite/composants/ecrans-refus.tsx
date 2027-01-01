@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Lock, MailX, PauseCircle } from "lucide-react";
+import { Clock, Lock, MailX, PauseCircle, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -25,6 +25,9 @@ function variables(titulaire?: Titulaire) {
 /** Écran dédié choisi d'après le code de l'API (le mot de passe a déjà été vérifié). */
 export function EcranRefusConnexion({ ecran }: { ecran: EcranRefus }) {
   if (ecran.type === "verrouille") return <EcranCompteVerrouille {...ecran} />;
+  if (ecran.type === "console-requise" || ecran.type === "console-reservee") {
+    return <EcranAdresseConsole type={ecran.type} adresse={ecran.adresse} />;
+  }
   return ecran.type === "desactive" ? (
     <EcranCompteDesactive titulaire={ecran.titulaire} />
   ) : (
@@ -55,6 +58,38 @@ export function EcranEcoleSuspendue({ titulaire }: { titulaire?: Titulaire }) {
         <p>{t("suspendu", variables(titulaire))}</p>
       </EnTeteEcran>
       <p className="text-xs text-fg-tertiary">{t("suspenduAide")}</p>
+      <LienRetour />
+    </div>
+  );
+}
+
+/**
+ * Décision 0054 de l'API : un compte de la plateforme se connecte sur la console seule, et la
+ * console n'accepte qu'eux. Lien vers la bonne adresse, quand le domaine est connu.
+ */
+export function EcranAdresseConsole({
+  type,
+  adresse,
+}: {
+  type: "console-requise" | "console-reservee";
+  adresse?: string;
+}) {
+  const t = useTranslations("securite.refus");
+  const requise = type === "console-requise";
+  return (
+    <div className="flex flex-col gap-5" data-testid={`ecran-${type}`}>
+      <EnTeteEcran
+        titre={t(requise ? "consoleRequiseTitre" : "consoleReserveeTitre")}
+        icone={<ShieldAlert />}
+        ton="neutre"
+      >
+        <p>{t(requise ? "consoleRequise" : "consoleReservee")}</p>
+      </EnTeteEcran>
+      {adresse ? (
+        <a href={adresse} className={buttonVariants({ variant: "primary" })}>
+          {t(requise ? "allerConsole" : "allerAdresseGenerale")}
+        </a>
+      ) : null}
       <LienRetour />
     </div>
   );

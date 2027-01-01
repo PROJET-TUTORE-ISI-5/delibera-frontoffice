@@ -27,6 +27,12 @@ Chaque école a sa propre adresse, `<code>.delibera.space`. L'adresse générale
 
 9. **Adresse sans école active** : `<nom>.<domaine>` renvoie toute page vers l'adresse générale (`https://<domaine>/app/`). C'est le cas d'un nom qui ne peut pas être un code (« n_importe_quoi »), d'un nom réservé servi par le client (`app`, `admin`, `mail`) ou d'un code inconnu ou suspendu. L'existence est lue dans la vitrine de l'API et gardée en mémoire 5 min (école active) ou 1 min (code inconnu). Si l'API ne répond pas, la page passe. Choix de l'utilisateur du 01/01/2027.
 
+10. **Console de la plateforme sur `admin.<domaine>`** (décision 0054 de l'API, choix de l'utilisateur du 01/01/2027). Les comptes de la plateforme ne se connectent sur le web que là, et la console n'accepte qu'eux.
+    - L'API le vérifie à partir de l'en-tête `Origin`. Le client l'envoie aux routes de connexion quand un domaine est configuré.
+    - Les refus `CONSOLE_REQUISE` et `CONSOLE_RESERVEE` ont un écran dédié, avec un lien vers la bonne adresse.
+    - Sur la console, la session est isolée : le cookie de renouvellement s'appelle `delibera_console_renouvellement` et n'a pas de domaine. Celui des écoles y est ignoré.
+    - Un visiteur de la console est conduit à la connexion, et non à la page de bienvenue.
+
 ## Conséquences
 
 - Il faut mettre `DELIBERA_DOMAINE` et `DELIBERA_COOKIES_SECURISES=true` sur l'instance, avec le https et les blocs Nginx par nom d'hôte (lot infrastructure).

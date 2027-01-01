@@ -152,6 +152,17 @@ describe("connecter (POST /auth/connexion)", () => {
     expect(etat.message).toContain("incorrect");
   });
 
+  it("affiche l'écran de la console pour CONSOLE_REQUISE et CONSOLE_RESERVEE (décision 0054)", async () => {
+    fetchApi.mockResolvedValueOnce(probleme(403, "CONSOLE_REQUISE"));
+    expect((await actions.connecter({}, formulaire(saisie))).ecran).toMatchObject({
+      type: "console-requise",
+    });
+    fetchApi.mockResolvedValueOnce(probleme(403, "CONSOLE_RESERVEE"));
+    expect((await actions.connecter({}, formulaire(saisie))).ecran).toMatchObject({
+      type: "console-reservee",
+    });
+  });
+
   it("affiche l'écran dédié à un compte désactivé", async () => {
     fetchApi.mockResolvedValueOnce(probleme(403, "COMPTE_DESACTIVE"));
     const etat = await actions.connecter({}, formulaire(saisie));

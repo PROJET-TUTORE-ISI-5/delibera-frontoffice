@@ -268,7 +268,13 @@
       "deverrouille": "The account is accessible again.",
       "oublieTitre": "Forgot your password?",
       "oublieAide": "You can already request a reset link. The lock stays active until the 15 minutes are over.",
-      "reinitialiser": "Reset my password"
+      "reinitialiser": "Reset my password",
+      "consoleRequiseTitre": "Sign in on the console",
+      "consoleRequise": "Platform accounts sign in only at the console address.",
+      "allerConsole": "Go to the console",
+      "consoleReserveeTitre": "Address reserved for the platform",
+      "consoleReservee": "This address is reserved for platform administration. Sign in at the general address or at your school’s address.",
+      "allerAdresseGenerale": "Go to the general address"
     },
     "oubli": {
       "titre": "Forgot password",

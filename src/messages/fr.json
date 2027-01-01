@@ -268,7 +268,13 @@
       "deverrouille": "Le compte est de nouveau accessible.",
       "oublieTitre": "Mot de passe oublié ?",
       "oublieAide": "Vous pouvez déjà demander un lien de réinitialisation. Le verrouillage reste actif jusqu’à la fin des 15 minutes.",
-      "reinitialiser": "Réinitialiser mon mot de passe"
+      "reinitialiser": "Réinitialiser mon mot de passe",
+      "consoleRequiseTitre": "Connexion sur la console",
+      "consoleRequise": "Les comptes de la plateforme se connectent uniquement sur l’adresse de la console.",
+      "allerConsole": "Aller à la console",
+      "consoleReserveeTitre": "Adresse réservée à la plateforme",
+      "consoleReservee": "Cette adresse est réservée à l’administration de la plateforme. Connectez-vous sur l’adresse générale ou sur celle de votre école.",
+      "allerAdresseGenerale": "Aller à l’adresse générale"
     },
     "oubli": {
       "titre": "Mot de passe oublié",

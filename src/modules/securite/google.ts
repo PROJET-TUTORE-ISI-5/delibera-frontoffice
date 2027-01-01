@@ -147,7 +147,7 @@ export async function terminerConnexionGoogle(request: NextRequest): Promise<Nex
         });
       }
       const ecran = ecranDeRefus(erreur);
-      if (ecran && ecran.type !== "verrouille") {
+      if (ecran && (ecran.type === "desactive" || ecran.type === "suspendue")) {
         return terminer(request, ROUTES.connexion, ecran);
       }
     }
