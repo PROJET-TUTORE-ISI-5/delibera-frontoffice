@@ -218,7 +218,7 @@ export function DialogueNouvelleEcole({
                   <Label htmlFor="logo-ecole">{t("logo")}</Label>
                   <FileField
                     id="logo-ecole"
-                    accept=".png,.svg"
+                    accept=".png,.jpg,.jpeg,.svg"
                     maxSizeMb={1}
                     value={logo ? [logo] : []}
                     onChange={(fichiers) => void choisirLogo(fichiers)}

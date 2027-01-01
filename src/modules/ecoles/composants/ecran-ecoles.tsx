@@ -69,7 +69,7 @@ export function EcranEcoles({ ecoles }: { ecoles: Ecole[] }) {
       accessor: (e) => `${e.sigle} ${e.nom}`,
       cell: (e) => (
         <div className="flex min-w-0 items-center gap-3">
-          <ApercuLogo logo={e.logo ?? false} sigle={e.sigle} ecoleId={e.id} className="size-8" />
+          <ApercuLogo logo={e.logo ?? false} sigle={e.sigle} ecoleId={e.id} taille={8} />
           <div className="flex min-w-0 flex-col">
             <Link
               href={routeFicheEcole(e.id)}

@@ -42,15 +42,14 @@ describe("logo en session fictive, joué par le relais", () => {
     expect(ficheFictive(idEcoleSessionFictive())?.historique[0]?.resume).toBe("Logo retiré");
   });
 
-  it("refuse un logo non carré comme l'API, et laisse les autres routes au relais", async () => {
+  it("accepte un logo non carré, refuse un SVG sans dimensions comme l'API, et laisse les autres routes au relais", async () => {
     const id = ecolesFictives()[0]!.id;
-    const refus = await reponseLogoFictive(
-      "PUT",
-      ["v1", "ecoles", String(id), "logo"],
-      corps('<svg viewBox="0 0 20 10"/>'),
-    );
+    const chemin = ["v1", "ecoles", String(id), "logo"];
+    const large = await reponseLogoFictive("PUT", chemin, corps('<svg viewBox="0 0 20 10"/>'));
+    expect(large?.status).toBe(200);
+    const refus = await reponseLogoFictive("PUT", chemin, corps("<svg/>"));
     expect(refus?.status).toBe(422);
-    expect(await refus?.json()).toMatchObject({ code: "LOGO_NON_CARRE" });
+    expect(await refus?.json()).toMatchObject({ code: "LOGO_FORMAT_INVALIDE" });
     expect(await reponseLogoFictive("GET", ["v1", "ecoles", "courante"], vide)).toBeUndefined();
     expect((await reponseLogoFictive("GET", ["v1", "ecoles", "999", "logo"], vide))?.status).toBe(
       404,

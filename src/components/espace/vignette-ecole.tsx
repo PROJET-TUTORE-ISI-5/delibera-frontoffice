@@ -15,7 +15,11 @@ export function VignetteEcole({ code, nom, logo }: { code: string; nom: string; 
     >
       {logo ? (
         // eslint-disable-next-line @next/next/no-img-element -- image servie par le relais, avec la session
-        <img src={logo} alt="" className="size-6 shrink-0 rounded-sm bg-white object-contain" />
+        <img
+          src={logo}
+          alt=""
+          className="h-6 w-auto max-w-18 shrink-0 rounded-sm bg-white object-contain"
+        />
       ) : (
         <Building2 className="size-4 shrink-0" aria-hidden />
       )}
