@@ -135,7 +135,7 @@ async function relayer(request: NextRequest, { params }: Contexte): Promise<Resp
         secure: config.cookiesSecurises,
         dureeRenouvellement: config.dureeRenouvellement,
         domaine: portee.domaine,
-            nomRenouvellement: portee.renouvellement,
+        nomRenouvellement: portee.renouvellement,
       });
     }
   }
