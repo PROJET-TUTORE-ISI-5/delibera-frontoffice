@@ -40,6 +40,22 @@ describe("hrefsVisibles", () => {
     expect(hrefs).not.toContain(ROUTES.ecoles);
   });
 
+  it("ne montre à l'administrateur de la plateforme que la console et le journal (BNF13)", () => {
+    // Étant donné un compte sans école dont le rôle porte aussi des permissions académiques
+    const plateforme: UtilisateurNavigation = {
+      permissions: [
+        "ECOLE_GERER",
+        "AUDIT_CONSULTER",
+        "DOSSIER_CONSULTER",
+        "REGLE_GERER",
+        "STATS_CONSULTER",
+      ],
+      jurys: [],
+    };
+    // Alors seules les entrées que l'API lui ouvre sont au menu
+    expect(hrefsVisibles(plateforme)).toEqual([ROUTES.audit, ROUTES.plateforme, ROUTES.ecoles]);
+  });
+
   it("ouvre les règles de passage en lecture avec DOSSIER_CONSULTER (M4)", () => {
     const lecteur: UtilisateurNavigation = {
       ecole: ECOLE,
